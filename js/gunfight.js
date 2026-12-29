@@ -2,7 +2,7 @@
 // magnet in, and hold the hill while it charges. The more it charges the more it pulls: their hats, their lids, them, and then the cake. Who comes, when, and how many; the clock; and the hill.
 // decks.js calls this instead of finale.js (deckplan.js FIVE; ?fight=0 is how it was). foes.js and bosses.js have what they do, tiers.js where it is, gunview.js what you see. No three.js.
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
-import { CANDLE, CHASING, GLUTTON, STAGGERED, KNEELER, WISHER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
+import { CANDLE, GLUTTON, KNEELER, WISHER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
 import { BLOCKS, COVER_GATES, CRATES, DOMES, ISLES, HILL, MODULE, PLUG, RIFTS, TIERS, VEIL_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
@@ -14,11 +14,12 @@ import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
 export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
-  par: [58, 95, 150, 190], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
+  par: [70, 108, 163, 206], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
   many: [1, 1], alone: 0.7, // how many Franks, at the bottom and in the middle: times what's written below
-  quiet: [4, 5, 0, 10], // s of nothing after each
-  won: 7.5, // (and how long it takes to lose: doom.js)
+  quiet: [4, 3.5, 0, 10], // s of nothing after each
+  first: 2.2, hold: 4.5, // s till anybody comes at all; and s the first of the ones who shoot are there before they do (the Groom, Dec 29: “at least a few seconds of reprieve for players before flak starts flying”)
+  won: 13, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 1.6, sing: 0.5, pulls: [0.25, 0.5, 0.75], every: 3.6 },
 };
 const DOWN = [[-15, 0, Z(20.4)], [20, 0, Z(20.4)]]; // where they come up on the bottom tier: this side of the veil
@@ -35,7 +36,7 @@ export function layFive(world, V, d) {
   V.f_ = 1;
   for (const g of [...COVER_GATES, ...VEIL_GATES]) world.gates[g] = 1;
 }
-// (the ones who had hold of you: ambush.js)
+// (Kneelers, first of all: twelve, for four of you)
 export const praying = (V, many) => Math.round(3 + 2.6 * many ** 0.9 * V.ease);
 
 export function stepFive(world, V, dt, many, up, d) {
@@ -47,7 +48,7 @@ export function stepFive(world, V, dt, many, up, d) {
   }
   V.clock -= dt, (V.spent += dt), (V.legT += dt);
   // (on your own, not as many again; and a team that's well ahead gets more of all of them)
-  const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.6));
+  const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.5));
   V.long = T.hill.long * (many > 1 ? 1 : 0.7);
   V.kneelers = (n) => { for (let j = 0; j < n; j++) over(world, V, up); };
   if (V.clock <= 0) {
@@ -84,6 +85,25 @@ function squads(world, V, left, list) {
   return !V.queue.length;
 }
 const some = (v) => Math.max(0, Math.round(v));
+// Somebody says something. (Nobody does in here but where he's asked for it: the Groom, Dec 29. So it goes straight out, and doesn't wait its turn: director.js)
+const says = (world, id) => world.events.push({ k: 'say', id, cut: 1 });
+// Whoever `come` brings, they're there a while before they do anything about it
+function held(V, come) {
+  const was = new Set(V.f.all.keys());
+  come();
+  for (const [id, f] of V.f.all) if (!was.has(id)) f.cd = Math.max(f.cd, T.hold + 0.35 * (f.cd % 1));
+}
+// The first of them: Kneelers, up through the deck in front of you, and straight at you. Something easy to shoot (his: “giving them some easy target practice before the game becomes much harder”)
+export function swarm(world, of) {
+  const solid = [...CRATES, ...BLOCKS];
+  let at = 0;
+  for (let n = 0; n < of; n++) {
+    let x, z;
+    do { const k = at++; (x = (k % 2 ? 1 : -1) * (1.6 + 1.9 * Math.floor((k % 12) / 2)) + 0.5 * Math.sin(k * 5)), (z = 17.2 + 1.5 * (k % 3) - 1.6 * Math.floor(k / 12)); } while (solid.some(([x0, x1, z0, z1]) => x > x0 - 0.7 && x < x1 + 0.7 && z > z0 - 0.7 && z < z1 + 0.7) && at < 90);
+    const i = spawnHotdog(world.horde, KNEELER, { kind: 'hole', x, y: 0, z: Z(z), yaw: Math.PI, spread: 0 }, true, world.rand);
+    if (i >= 0) (world.horde.aggro[i] = 1), say(world, 'climb', { x: r1(x), z: r1(Z(z)) });
+  }
+}
 
 // A wall of lids, and whoever's looking after it, out on what's floating off the sides of the tier. posts: 'l' or 'r', behind the wall out there, so somebody's got to go; or 'L' or 'R', on the near edge, where you can see it
 function procession(world, V, at, lids, ushers, posts) {
@@ -105,31 +125,36 @@ function outside(world, V, tier, e, kinds) {
 const times = (kind, n) => Array(some(n)).fill(kind);
 const busy = (V, ...kinds) => [...V.f.all.values()].some((f) => kinds.includes(f.kind));
 
-// The bottom, one thing at a time (the Groom, Dec 28: he couldn't tell what the Chaperones were doing, with everything going on at once): people who shoot; a wall of lids, and that's all; a sniper; and then a Chaperone, on its
+// The bottom, one thing at a time. First Kneelers, and that's all; a breath; then the ones who shoot, who don't, to begin with; then a row of Pallbearers, down the steps from the tier above, with nobody looking after them: you can't
+// just shoot your way through this (all his, Dec 29). And as it was before that (the Groom, Dec 28: he couldn't tell what the Chaperones were doing, with everything going on at once): people who shoot; a wall of lids, and that's all; a sniper; and then a Chaperone, on its
 // own, out in the open, a long way from who it's looking after. And nobody ever comes from behind the veil: you couldn't get at them there
 function bottom(world, V, dt, { k, left, next, d, many }) {
   const f = V.f_ * T.many[0] * (many > 1 ? 1 : T.alone);
   const [a, b] = DOWN;
-  const alone = () => !V.walls?.length;
+  // (stood there looking at them won't keep everybody else away for ever)
+  const alone = () => !V.walls?.length || V.legT > 56;
+  if (V.legT > 0.7 && !V.told) (V.told = 1), says(world, 'five1');
   const out = squads(world, V, left, [
-    [1.2, 99, () => (mob(world, V, a, some(0.6 + 0.5 * k * f)), squad(world, V, USHER, b, 1 + some(0.65 * k), 2.4), squad(world, V, WISHER, [b[0] - 9, 0, b[2] - 0.6], 1 + some(0.32 * k), 3))],
-    [13, 2 + 0.6 * k, () => addWall(world, V, [0, 0, Z(16.6)], 2 + some(0.6 * k), 1 + some(0.45 * k))],
+    [T.first, -1, () => swarm(world, praying(V, many))],
+    [17, 1, () => held(V, () => (mob(world, V, a, some(0.6 + 0.5 * k * f)), squad(world, V, USHER, b, 1 + some(0.65 * k), 2.4), squad(world, V, WISHER, [b[0] - 9, 0, b[2] - 0.6], 1 + some(0.32 * k), 3)))],
+    [26, 3 + 0.7 * k, () => addWall(world, V, [0, 2, Z(35)], 3 + some(0.35 * k), 0, 16.4)],
     // (somebody who shoots, from the side of it, if you're all stood in front of that)
-    [18, 4 + k, () => squad(world, V, WISHER, a, some(0.4 * k), 3)],
-    [26, 3 + k, () => ((V.singers = 1), mob(world, V, b, some(0.3 * k * f)), squad(world, V, USHER, a, some(0.6 * k), 2.4), outside(world, V, 0, 1, times(USHER, 0.4 + 0.3 * k)), V.kneelers(some(0.8 * k))), alone],
+    [33, 4 + k, () => (squad(world, V, WISHER, a, 1 + some(0.35 * k), 3), squad(world, V, USHER, b, some(0.6 * k), 2.4))],
+    [40, 3 + k, () => ((V.singers = 1), mob(world, V, b, some(0.3 * k * f)), squad(world, V, USHER, a, some(0.6 * k), 2.4), outside(world, V, 0, 1, times(USHER, 0.4 + 0.3 * k)), V.kneelers(some(0.8 * k))), alone],
     // (it's there, on the left, in plain sight, before anybody's put behind it)
-    [38, 2 + 0.5 * k, () => ((V.singers = 0), procession(world, V, [15, 0, Z(16.6)], 2 + some(0.5 * k), 0, ['L']))],
-    [43, 4 + k, () => squad(world, V, WISHER, b, some(0.35 * k), 3)],
-    [50, 3 + k, () => (mob(world, V, a, some(0.6 + 0.4 * k * f)), squad(world, V, WISHER, b, some(0.4 * k), 3), squad(world, V, USHER, a, some(0.6 * k), 2.4), squad(world, V, GLUTTON, b, some(0.5 * k), 2.4), V.kneelers(some(0.4 * k))), alone],
+    [48, 2.5 + 0.7 * k, () => ((V.singers = 0), procession(world, V, [15, 0, Z(16.6)], 2 + some(0.5 * k), 0, ['L']))],
+    [56, 3 + k, () => (mob(world, V, a, some(0.6 + 0.4 * k * f)), squad(world, V, WISHER, b, some(0.4 * k), 3), squad(world, V, USHER, a, some(0.6 * k), 2.4), squad(world, V, GLUTTON, b, some(0.5 * k), 2.4), V.kneelers(some(0.4 * k))), alone],
   ]);
   choir(world, V, dt);
-  if (out && V.legT > 34 && alone() && left <= 1 + 0.6 * k) (V.singers = 0), next('vurst', 0.2);
+  if (out && V.legT > 42 && alone() && left <= 1 + 0.6 * k) (V.singers = 0), next('vurst', 0.2);
   void d, dt;
 }
 function vurst(world, V, dt, { many, k, left, next, d, up }) {
   if (!V.started) (V.started = true), (V.more = 4), wakeBoss(world, V, 'vurst', many);
+  // (his vow, from the jumps: the Groom's own words)
+  if (V.legT > 0.35 && V.vowed !== 1) (V.vowed = 1), says(world, 'w_v');
   if (V.boss?.dead) {
-    bossGone(world, V);
+    bossGone(world, V), says(world, 'five2');
     return unseal(world, 0), paced(V, 1), next('middle', T.quiet[1]);
   }
   if (BUSY.includes(V.boss?.do) && V.boss.do !== 'stun') return;
@@ -154,8 +179,9 @@ function middle(world, V, dt, { k, left, next, many }) {
 function futlong(world, V, dt, { many, k, left, next, d }) {
   if (!V.started) (V.started = true), (V.more = 8), (V.wrecks = [0, 1, 2, 3]), wakeBoss(world, V, 'futlong', many);
   choir(world, V, dt);
+  if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
   if (V.boss?.dead) {
-    bossGone(world, V);
+    bossGone(world, V), says(world, 'five3');
     return paced(V, 3), (V.singers = 0), next('plug', 2.5);
   }
   if ((V.more -= dt) <= 0) (V.more = 7), left < 4 + 2 * k && (V.kneelers(some(0.3 * k)), mob(world, V, RIFTS[2 + ((V.lots = (V.lots ?? 0) + 1) % 2)], some(0.7 + 0.5 * k * V.f_), false));
@@ -165,7 +191,7 @@ function plug(world, V, dt, { up, next }) {
   const by = up.find((p) => p.m.y > HILL.y && Math.hypot(p.m.x - PLUG.x, p.m.z - PLUG.z) < 3.2);
   if (!by) return;
   (V.plug = PLUG), (V.charge = 0), (V.pulled = 0), (V.wrecks = [2, 3]);
-  say(world, 'plug', { p: by.id });
+  say(world, 'plug', { p: by.id }), says(world, 'five4');
   next('hill', 1.4);
 }
 function hill(world, V, dt, { k, many, up, left, next, d }) {
@@ -181,7 +207,7 @@ function hill(world, V, dt, { k, many, up, left, next, d }) {
   if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * V.long) {
     V.pulled++;
     pull(world, V, ['hats', 'lids', 'franks'][V.pulled - 1]);
-    if (V.pulled === 2) wakeBoss(world, V, 'ghrill', many);
+    if (V.pulled === 2) wakeBoss(world, V, 'ghrill', many), says(world, 'five5');
     if (V.pulled === 3) addPair(world, V, [0, 2, Z(33)]), many > 5 && addPair(world, V, [-9, 2, Z(36)]);
   }
   if (V.boss?.dead) bossGone(world, V), V.kneelers(some(1 + k));
@@ -275,25 +301,8 @@ export { guard as guardFive };
 export function fiveEvent(world, V, e) {
   if (e.k === 'kill') killed(world, V, e);
 }
-// From the bottom, you come to where they had you (ambush.js), and the ones who weren't thrown clear are still all round you, getting over it: more of them in front than behind. n: the how-manyth of how many
-export const DAZED = [0, 0.3]; // s till the first of them's on you, and the last: straight away (the Groom, Dec 28: “they are IMMEDIATELY attacking us, forcing us to try our weapons immediately”)
-export function ringed(n, of) {
-  const e = n % 2 ? 1 : -1;
-  const u = of > 1 ? Math.floor(n / 2) / Math.max(1, Math.ceil(of / 2) - 1) : 0;
-  for (let k = 0; k < 17; k++) {
-    const a = e * (0.16 + 2.6 * u ** 1.7 + 0.1 * k * (k % 2 ? 1 : -1));
-    const r = 5.4 + 1.3 * (n % 3);
-    const [x, z] = [FRONT[0] + Math.sin(a) * r * 1.15, 9 + Math.cos(a) * r];
-    if (z > 1 && !(z < 9 && Math.abs(x) < 4.4) /* (the back rows of you) */ && ![...CRATES, ...BLOCKS].some(([x0, x1, z0, z1]) => x > x0 - 0.7 && x < x1 + 0.7 && z > z0 - 0.7 && z < z1 + 0.7)) return [x, Z(z), Math.atan2(x - FRONT[0], Z(z) - FRONT[1])];
-  }
-  return [0, Z(16 + n), 0];
-}
-export function daze(world) {
-  const h = world.horde;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.state[i] = STAGGERED), (h.t[i] = DAZED[0] + (DAZED[1] - DAZED[0]) * world.rand()), (h.cd[i] = 0);
-}
+// From the bottom, you come to where they had you (ambush.js), and there's nobody there: the ones who had you were all thrown clear (the Groom, Dec 29: “don't have any enemies surrounding us to start with”)
 export const startAt = (V, k) => { const [x, y, z] = [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
-void CHASING;
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({

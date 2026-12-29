@@ -1,7 +1,7 @@
 // The altar encounter. One arena, from the entrance to the magnet.
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, FIVE, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
-import { T as FIVES, fiveEvent, guardFive, layFive, daze, packFive, praying, ringed, startAt, stepFive } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
+import { T as FIVES, fiveEvent, guardFive, layFive, packFive, startAt, stepFive } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
 import { inside as onTier } from './tiers.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
 import { G, GUNS, gunOf } from './guns.js';
@@ -43,11 +43,10 @@ function lay(world, d, n) {
   const o = DECKS[n];
   // the ones who are praying: rows of them, some way in
   if (FIVE) layFive(world, V, d);
-  const pray = FIVE ? praying(V, many) : layFinale(world, V, many, d);
+  const pray = FIVE ? 0 : layFinale(world, V, many, d);
   if (FIVE) V.guns = 1;
   const wide = 7;
   for (let k = 0; k < pray; k++) {
-    if (FIVE) { const [x, z, yaw] = ringed(k, pray); crawl(world, { kind: 'walk', x, y: 0, z, yaw, spread: 0 }, KNEELER); continue; }
     const row = Math.floor(k / wide);
     const of = Math.min(wide, pray - row * wide);
     crawl(world, { kind: 'walk', x: ((k % wide) - (of - 1) / 2) * (V.guns ? 4 : 3) + (row % 2 ? 0.8 : 0), y: 0, z: o.z1 - (V.guns ? G.crowd.from : 10.5) - row * (V.guns ? 3.3 : 2.6), yaw: 0, spread: 0.3 }, KNEELER);
@@ -173,7 +172,6 @@ function begin(world, V, { tell }) {
     else if ((FIVE || !onDeck(V.n, p.m.x, p.m.z)) && !(V.out.get(p.id) > 0)) put(world, V, p, k++), beat(world, 'fetched', { p: p.id });
   }
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.aggro[i] = 1), (h.state[i] = CHASING), (h.yaw[i] += world.rand() - 0.5);
-  if (FIVE) daze(world);
   beat(world, 'begin', { n: V.n });
   V.woke = (L) => finaleWoke(V, L, tell);
 }

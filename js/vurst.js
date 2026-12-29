@@ -13,18 +13,18 @@ export const U = {
   come: [0.9, 2.5, 3.5, 4.2, 5.6], // s in: up out of the deck, behind the veil; at it, with his hands in it; through it; down; and on you
   walk: 3.4, turn: 2.7, rest: [1.15, 0.85, 0.55], quick: [1, 0.88, 0.76], // (each third: how long he waits, and how long he takes over it)
   charge: { wind: 1.05, lock: 0.32, run: [15, 17, 19], long: 34, wide: 1.5, dmg: 92, shove: 14, jam: 1.2 },
-  slam: { wind: 1.0, after: 0.95, near: 9, dmg: 70, again: 0.5, ring: { far: 15, v: 12.5, dmg: 55, out: 11, up: 5.2 }, under: 2.6 },
+  slam: { wind: 1.0, after: 0.95, near: 9, dmg: 70, again: 0.62, twice: [0.3, 0.45, 0.65], ring: { far: 15, v: 12.5, dmg: 55, out: 11, up: 5.2 }, under: 2.6 },
   sweep: { wind: 0.62, after: 0.75, near: 6.6, arc: 1.15, dmg: 78, shove: 12 },
   rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 66 },
   leap: { from: 9, far: 30, long: 1.2, high: 8, under: 2.8 },
-  stun: 4, jammed: 4.8, rise: 1.5, dying: 2.4,
+  stun: 4, jammed: 4.8, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
 const IN = [-26.2, 26.2, 1.8, 22.2]; // where he can go: [x0, x1, z0, z1]
 export const BUSY = ['emerge', 'stun', 'getup', 'dying'];
 
 export function wakeVurst(world, V, L, many) {
-  const n = many > 1 ? many ** 0.9 : 0.6;
+  const n = many > 1 ? many ** 0.9 : 0.48;
   Object.assign(L, { shield: Math.round(U.shield * n), full: Math.round(U.shield * n), last: '', tired: 0 });
   doing(L, 'emerge', U.come[4]);
   say(world, 'emerge', { id: L.id });
@@ -102,7 +102,12 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   if (L.do === 'charge') return charge(world, V, L, i, dt, s, hit, all);
   if (L.do === 'raise') {
     if (L.t > 0.3) face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 1.8, dt);
-    if (L.t <= 0) { const at = ring(); under(at, U.slam.under, U.slam.dmg); if (s === 2) ring(U.slam.again); after(U.slam.after + (s === 2 ? 0.3 : 0)); }
+    if (L.t <= 0) { const at = ring(); under(at, U.slam.under, U.slam.dmg); if (world.rand() < U.slam.twice[s]) doing(L, 'again', U.slam.again), say(world, 'warn', { id: L.id, w: 'again', t: U.slam.again, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) }); else after(U.slam.after); }
+    return;
+  }
+  // (sometimes that's only the first of them: the Groom, Dec 29)
+  if (L.do === 'again') {
+    if (L.t <= 0) { const at = ring(); under(at, U.slam.under, U.slam.dmg), after(U.slam.after + 0.25); }
     return;
   }
   if (L.do === 'sweep') {

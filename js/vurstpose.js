@@ -127,16 +127,25 @@ const GETUP = [
   [1.36, 'soft', { chest: [-0.5, 0, 0] }],
   [1.5, 'soft', { z: 0, chest: [-0.1, 0, 0], head: [0, 0, 0], ...both([0, 0.3, 0], [0, 0.3, 0]) }],
 ];
-// (it's got hold of him by the back, and it's pulling)
-const DYING = [
-  [0, 'lin', { sq: 1.15, z: -0.4, chest: [0.2, 0, 0] }],
-  [0.35, 'out', { sq: 0.5, z: -1, chest: [-0.7, 0.2, 0], head: [-0.6, 0, 0], ...both([1.3, 0.3, -0.4], [1.5, 0.3, -0.5]), r: 0.6, l: 0.2 }],
-  [1.1, 'soft', { sq: 0.3, z: -1.7, chest: [-0.85, -0.2, 0.1], ...both([1.5, 0.4, -0.5], [1.7, 0.5, -0.5]), r: 0.2, l: 0.6 }],
-  [1.5, 'hit', { sq: 1.2, z: -1.4, chest: [-0.2, 0, 0], head: [0.4, 0, 0], ...both([-0.3, 0.4, 0.2], [0, 0.4, 0]), r: 0, l: 0 }],
-  [1.9, 'hit', { sq: 1.25, z: -0.7, hip: [0.15, 0, 0], chest: [0.85, 0, 0.1], head: [0.7, 0, 0.2], ...both([-0.9, 0.2, 0], [-0.4, 0.4, 0]) }],
-  [2.4, 'soft', { chest: [0.95, 0, 0.14] }],
+// (straight back up out of the first one, and down again)
+const AGAIN = [
+  [0, 'lin', { z: 0.7, sq: 0.8, hip: [0.2, 0, 0], chest: [0.96, 0, 0], head: [-0.35, 0, 0], ...both([0.45, -0.1, -0.35], [0.55, 0, -0.45]), r: 0.2, l: -0.3 }],
+  [0.34, 'out', { sq: 0, y: 0.75, z: 0.2, hip: [-0.14, 0, 0], chest: [-0.72, 0, 0], head: [-0.4, 0, 0], ...both([1.6, -0.3, -0.2], [2.5, -0.2, -0.25]), r: 0.4, l: 0.3 }],
+  [0.48, 'lin', { y: 0.8 }],
+  [0.62, 'hit', { y: -0.15, z: 0.9, sq: 0.9, hip: [0.22, 0, 0], chest: [0.98, 0, 0], head: [-0.4, 0, 0], ...both([0.5, -0.1, -0.35], [0.6, 0, -0.45]), r: 0.2, l: -0.3 }],
 ];
-const AFTER = { raise: RAISED, leap: RAISED, sweep: SWEPT, rend: RENT, charge: SWEPT };
+// (up off his knees; every arm he's got flung out, and his head back, roaring, for as long as it lasts; and then down, on to his knees, and on to his face)
+const DYING = [
+  [0, 'lin', { sq: 1.15, z: -0.4, chest: [0.4, 0, 0], head: [0.4, 0, 0] }],
+  [0.3, 'out', { sq: 0.1, z: -0.3, y: 0.1, hip: [-0.1, 0, 0], chest: [-0.8, 0, 0], head: [-0.75, 0, 0], ...both([0.9, 1.15, -0.4], [0.5, 1.5, -0.3]), r: 0.25, l: -0.15 }],
+  [1.3, 'soft', { z: -0.8, chest: [-0.92, 0.15, 0.08], head: [-0.85, 0.1, 0], ...both([1.15, 1.2, -0.45], [0.7, 1.6, -0.35]), r: -0.1, l: 0.3 }],
+  [2.1, 'soft', { z: -1, chest: [-0.8, -0.1, -0.08], head: [-0.8, 0, 0], ...both([1, 1, -0.2], [0.6, 1.3, -0.1]) }],
+  [2.5, 'hit', { sq: 1.2, z: -0.9, y: 0, hip: [0, 0, 0], chest: [-0.1, 0, 0], head: [0.4, 0, 0], ...both([-0.3, 0.4, 0.2], [0, 0.4, 0]), r: 0, l: 0 }],
+  [2.75, 'soft', {}],
+  [3.1, 'hit', { sq: 1.25, z: -0.2, hip: [0.15, 0, 0], chest: [0.85, 0, 0.1], head: [0.7, 0, 0.2], ...both([-0.9, 0.2, 0], [-0.4, 0.4, 0]) }],
+  [3.6, 'soft', { chest: [0.95, 0, 0.14] }],
+];
+const AFTER = { raise: RAISED, again: RAISED, leap: RAISED, sweep: SWEPT, rend: RENT, charge: SWEPT };
 
 // o.quick: how much quicker than he was to begin with; o.was: what he was doing before this
 export function vurst(P, R, o) {
@@ -162,13 +171,14 @@ export function vurst(P, R, o) {
       return;
     }
     case 'raise': set(P, R, key(t, RAISE)), P.turn(CHEST, 0.03 * shake(o.t, clamp((t - 0.55) / 0.1) * (t < 0.88 ? 1 : 0))); return;
+    case 'again': set(P, R, key(o.t, AGAIN)); return;
     case 'sweep': set(P, R, key(t, SWEEP)); return;
     case 'rend': set(P, R, key(t, REND)), P.turn(CHEST, 0.05 * shake(o.t, clamp((t - 0.5) / 0.1) * (t < 0.98 ? 1 : 0))); return;
     case 'leap': set(P, R, key(o.t, LEAP)); return;
     case 'after': set(P, R, key(t, AFTER[o.was] ?? RAISED)); return;
     case 'stun': set(P, R, key(o.t, STUN)), P.turn(CHEST, 0.05 * sin(o.t * 3.4) + 0.012 * shake(o.t), 0, 0), P.turn(HEAD, 0.05 * sin(o.t * 3.4 + 0.6), 0.1 * sin(o.t * 1.3)); return;
     case 'getup': set(P, R, key(o.t, GETUP)), P.turn(CHEST, 0.05 * shake(o.t, clamp((o.t - 0.98) / 0.06) * (1 - clamp((o.t - 1.3) / 0.1)))); return;
-    case 'dying': set(P, R, key(o.t, DYING)), P.turn(CHEST, 0.04 * shake(o.t, 1 - clamp((o.t - 1.4) / 0.2))); return;
+    case 'dying': set(P, R, key(o.t, DYING)), P.turn(CHEST, 0.07 * shake(o.t, 1 - clamp((o.t - 2.1) / 0.2))), P.turn(HEAD, 0.05 * shake(o.t + 2, 1 - clamp((o.t - 2.1) / 0.2)), 0.12 * sin(o.t * 5) * (1 - clamp((o.t - 2.1) / 0.2))); return;
   }
   const k = clamp(o.v / 2.2);
   walk(P, R, o.ph * 0.42, k);

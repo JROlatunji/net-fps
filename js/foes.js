@@ -29,7 +29,7 @@ export const P = {
   mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
-export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend'];
+export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again'];
 export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple', [CHAPERONE]: 'chaperone', [CANDLE]: 'candle', [WISHER]: 'wisher' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne

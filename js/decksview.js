@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
+import { CakeMeter } from './cakemeter.js';
 import { ALTAR, DECKS, FIVE, IN, OUT, ROOM, STANDS, STORY, WAYS } from './deckplan.js';
 import { FoesView } from './foesview.js'; // (the last fight as a gunfight: everybody in it,
 import { TiersView, tiersCandles, tiersLook } from './tiersview.js'; // and where it is)
@@ -274,6 +275,7 @@ export class DecksView {
     this.charge = make("position:absolute;top:calc(32px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 15px monospace;color:#ffe2a5;background:#071023c9;padding:1px 9px",this.el);
     // (it's looking at you: how long you've got)
     this.clock = make('position:absolute;left:50%;top:calc(88px + env(safe-area-inset-top));transform:translateX(-50%);font-weight:800;color:#ff8a3a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #2a0c00,0 0 14px #ff5a1088', this.el);
+    this.meter = new CakeMeter(this.el);
     this.night = make('position:absolute;inset:0;z-index:-2;opacity:0;background:#000', this.el);
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
   }
@@ -695,7 +697,7 @@ export class DecksView {
       if (b.name.textContent !== name) b.name.textContent = name;
       b.fill.style.width = `${100 * o.hp}%`;
     });
-    if (this.jets.hidden !== (!me || act === 'late')) this.jets.hidden = !me || act === 'late'; // (doom.js)
+    if (this.jets.hidden !== (!me || act === 'late' || act === 'clear')) this.jets.hidden = !me || act === 'late' || act === 'clear'; // (doom.js, gotcake.js)
     if (me) (this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu ?? 0)) / this.L.J.P.fuel : 100}%`), this.L.own && (this.fill.style.background = `#${this.L.own.getHexString()}`);
     this.visor.style.display = game.obs ? 'none' : '';
     // (the clock's on the module; and on here too, for the last minute of it)
@@ -704,6 +706,7 @@ export class DecksView {
       const text = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
       if (this.last_ !== text) (this.last_ = text), (this.clock.textContent = text), (this.clock.style.fontSize = left <= 10 ? 'clamp(40px,7vw,76px)' : 'clamp(26px,4vw,44px)');
     }
+    if (FIVE) this.meter.update(act === 'fight' ? k.hd : undefined, k.in, k.bk, this.dt ?? 0.016, time);
     const S = this.looked;
     // (the cake's time: going down, and flickering once there's under a minute of it; and orange all over, once it's gone)
     this.charge.style.display = act === "hold" ? "" : "none";

@@ -651,3 +651,16 @@ More raid ideas, matched to level 2's rooms: `docs/decks/destiny-2-encounters.pp
 ### The station
 
 The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile-servicing-system/)), and the long truss is made of pieces about 14 m each, 94 m in all ([Wikipedia](https://en.wikipedia.org/wiki/International_Space_Station)). The hour and a half between sunrises, the yellow handrails, the radiators that fold and the sails that turn are from general knowledge, not looked up.
+
+### Five Minutes to Cake: his second spreadsheet (Dec 29)
+
+Thirteen changes, all his. The words, numbers and how each one's done are Claude's, **not approved**. Where this and `level-3-gunfight.md` (locked) differ, this is what's in the game.
+
+- **The start:** nobody round you. Grace tells you where the magnet goes; then twelve Kneelers (for four of you; `praying`) come up out of the deck in front and rush you. Nobody shoots till they're dealt with, and the first who can hold their fire for 4.5 s (`T.hold`).
+- **The row of Pallbearers** comes down the middle steps from the tier above, on its own, with nobody behind it and no Chaperone (`addWall` … `aisle`). It walks right up to you: shooting it from in front does nothing.
+- **Vurst:** the strands to the veil are gone. He comes in on “For better, for Vurst” (`w_v`, his recording). Any slam can be a double (`U.slam.twice`: 30%, 45%, 65% by thirds), with a second wind-up and a second mark on the deck.
+- **Fûtlong's entrance** (`B.futlong.come`): let down out of the dark with his arms crossed and his eye shut; it opens; he drops; he unfolds. “In thickness, and in length” (`w_thick`). He's got less health than he had, to make up for the time.
+- **Both roar as they die** (`bellow.js`), with the music out of the way. Then it's Grace. Jamal says nothing in the whole fight.
+- **The hill:** a meter with no words on it: the cake comes along it to a magnet (`cakemeter.js`). The purple lines from level 2 go from the module to the cake (`haul.js`). They go orange when it's being undone. Grace as it's plugged in, and at half.
+- **Winning** is a placeholder, as he asked: the cake's hauled down on to the top tier, and everybody's round it (`gotcake.js`, 13 s).
+- **Running out of time** is Armageddon (`doom.js`; when it all happens is in `doomed.js`): 20 s. The second time, and after, it starts just before she lands: 14 s. That, and the candle at the end, are Claude's. `scripts/film-doom.mjs` makes a film of it.

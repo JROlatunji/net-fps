@@ -11,7 +11,7 @@ import { doing, ouch, dropDome, domeOver, face, fire, rnd, say, slot, wrap } fro
 
 export const B = {
   vurst: { third: U.third }, // (vurst.js has the rest)
-  futlong: { third: 185, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 190, them: 210, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 50, 10] },
+  futlong: { come: [1.7, 2.35, 3.2, 4.5, 5.2] /* s: hung up there with his eye shut, and it opens; he's down; he's still; he's got up, all of him; and that's him in */, high: 15, dying: 3.6, third: 160, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 190, them: 210, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 50, 10] },
   ghrill: { half: 330, dome: 4.9, side: 10.4, z: 50.6, every: 2.4, dmg: 24, v: 15, reel: 2.4, gone: 1.7, hush: 1.1 },
 };
 const KIND = { vurst: CARVER, futlong: STARER, ghrill: MASTER };
@@ -24,9 +24,9 @@ export function wakeBoss(world, V, what, many) {
   const i = spawnHotdog(h, KIND[what], { kind: 'walk', x: at[0], y: at[1], z: at[2], yaw: Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   (h.y[i] = at[1]), (h.state[i] = CHASING);
-  const part = Math.round((B[what].third ?? B[what].half) * (many > 1 ? many ** 0.9 : 0.6));
+  const part = Math.round((B[what].third ?? B[what].half) * (many > 1 ? many ** 0.9 : 0.48));
   const parts = what === 'ghrill' ? 2 : 3;
-  const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
+  const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: what === 'futlong' ? B.futlong.come[4] : 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
   h.hp[i] = 1e6; // (how much it's got left is ours to say: guardBoss)
   V.boss = now = L;
   say(world, 'up', { id: L.id, who: what });
@@ -50,7 +50,7 @@ function lights(h, i) {
 // How much of a hit counts; and what happens when it's lost another third
 export function guardBoss(world, V, id, dmg, by, cause) {
   const L = V.boss;
-  if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'come') return 0;
+  if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'come' || L.do === 'dying') return 0;
   if (L.what === 'vurst') return guardVurst(world, V, L, cause !== 'gun' && cause !== 'cast' ? dmg * 0.35 : dmg, cause === 'gun' && V.f.last?.by === by && V.f.last?.crit);
   const crit = cause === 'gun' && V.f.last?.by === by && V.f.last?.crit;
   if (cause !== 'gun' && cause !== 'cast') dmg *= 0.35;
@@ -64,6 +64,7 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   // (that's another third of him)
   L.stage++;
   say(world, 'third', { id, who: L.what, n: L.stage });
+  if (L.stage >= L.parts && L.what === 'futlong') { (L.hp = 0), doing(L, 'dying', B.futlong.dying), say(world, 'dying', { id }); return 0.001; }
   if (L.stage >= L.parts) { (L.dead = true), (L.hp = 0); return 1e9; }
   if (L.what === 'ghrill') { doing(L, 'gone', B.ghrill.gone), say(world, 'vanish', { id }); V.kneelers?.(3); }
   else doing(L, L.what === 'futlong' ? 'shut' : 'rise', L.what === 'futlong' ? B.futlong.shut : 1.1);
@@ -88,7 +89,18 @@ function futlong(world, V, L, i, dt, q, up) {
   const h = world.horde;
   const C = B.futlong;
   const s = Math.min(2, L.stage);
-  if (L.do === 'come') { h.y[i] = 4 + 10 * Math.max(0, L.t - 0.7); if (L.t <= 0.7 && !L.down) (L.down = 1), say(world, 'slam', { id: L.id }); if (L.t <= 0) (h.y[i] = 4), doing(L, 'go'), (L.cd = 0.6); return; }
+  if (L.do === 'come') {
+    // (down out of the dark over the module, like something being lowered into a grave; his eye opens; and then he just drops. The Groom, Dec 29: “he needs an entrance animation”)
+    const t = C.come[4] - L.t;
+    const u = Math.max(0, (t - C.come[0]) / (C.come[1] - C.come[0]));
+    h.y[i] = 4 + (u > 0 ? C.high * Math.max(0, 1 - u * u) : C.high + 5 * (1 - t / C.come[0]) ** 2), (h.yaw[i] = Math.PI);
+    if (t >= C.come[0] && !L.down) (L.down = 1), say(world, 'eye', { id: L.id });
+    if (t >= C.come[1] && L.down === 1) (L.down = 2), say(world, 'slam', { id: L.id });
+    if (t >= C.come[3] && L.down === 2) (L.down = 3), say(world, 'tall', { id: L.id });
+    if (L.t <= 0) (h.y[i] = 4), doing(L, 'go'), (L.cd = 0.4);
+    return;
+  }
+  if (L.do === 'dying') { if (L.t <= 0) (L.dead = true), (h.hp[i] = 1), damageHotdog(h, i, 1e9, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'spent', world.time); return; }
   if (L.do === 'shut' || L.do === 'rest') { if (L.t <= 0) doing(L, 'go'), (L.cd = C.rest[s] * 0.5); return; }
   if (!q) return;
   const kick = () => { if (q.d < C.kick[0] && q.m.y > 3 && (L.kicked ?? -9) < world.time - 1.6) (L.kicked = world.time), say(world, 'kick', { id: L.id }), knock(world, h, i, q.p, C.kick[2], C.kick[3]); };

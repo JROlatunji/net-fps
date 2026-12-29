@@ -204,7 +204,7 @@ const TESTS = {
     Object.assign(L, { do: 'charge', t: 3, hits: new Set() }), (g.h.x[i()] = (x0 + x1) / 2), (g.h.z[i()] = Z(z0 + 6)), (g.h.yaw[i()] = Math.PI);
     g.run(0.6), assert.equal(g.w.gates.crate0, 0, 'straight through it');
     // and when he goes, so does the veil: not before
-    Object.assign(L, { do: 'stun', t: 3, stage: 2, shield: 0, hp: 5 }), hit(1e4), assert.equal(L.do, 'dying'), assert.equal(g.w.gates.veil0, 1), g.run(2.7), assert.equal(g.w.gates.veil0, 0), assert.equal(g.V.leg, 'middle');
+    Object.assign(L, { do: 'stun', t: 3, stage: 2, shield: 0, hp: 5 }), hit(1e4), assert.equal(L.do, 'dying'), assert.equal(g.w.gates.veil0, 1), g.run(3.9), assert.equal(g.w.gates.veil0, 0), assert.equal(g.V.leg, 'middle');
   },
   // the hill: it charges while there's somebody in the ring, and waits if there isn't; a Frank on the plug takes it back down, but never past a quarter it's had; each quarter pulls something; and at the end of it, that's it
   hill() {
@@ -270,11 +270,11 @@ const TESTS = {
       const who = Array.from({ length: n }, (_, i) => addPlayer(w, 'p' + i, undefined, ['groom', 'maid', 'caterer', 'bestman'][i]));
       while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
       let t = 0;
-      for (; t < 60 && who.some((p) => !p.c.down); t += 1 / 30) {
+      for (; t < 90 && who.some((p) => !p.c.down); t += 1 / 30) {
         if (w.dir.dk?.act === 'fight') for (const p of who) { const a = !p.c.down && target(w, w.dir.dk, p, 'nearest'); const { m } = p; if (a) applyInput(w, p.id, parseInput({ f: 0, s: 0, yaw: Math.atan2(-(a.at[0] - m.x), -(a.at[2] - m.z)), pitch: Math.atan2(a.at[1] - m.y - 1.6, Math.hypot(a.at[0] - m.x, a.at[2] - m.z)), atk: true, dt: 1 / 30 })); }
         tickWorld(w, 1 / 30);
       }
-      assert.ok(t < 40, `${n} of them, stood still: ${t.toFixed(0)} s`);
+      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 14 && t < 65, `${n} of them, stood still: ${t.toFixed(0)} s`); // (it starts gently, now: his, Dec 29)
     }
   },
   // the way up's shut till you've won where you are; every way up; and only to you
@@ -311,7 +311,7 @@ const TESTS = {
     for (let t = 0; t < 75 && g.V.leg === 'bottom'; t += 0.1) {
       for (let n = 0; n < 4; n++) g.at(n, n * 2 - 3, 0, 2);
       g.run(0.1);
-      for (const f of g.V.f.all.values()) if (!met.has(f.id) && f.kind !== SINGER) met.add(f.id), assert.ok(g.V.leg !== 'bottom' || -182 - g.h.z[g.i(f)] < 23.7, `${f.kind} behind it`);
+      for (const f of g.V.f.all.values()) if (!met.has(f.id) && f.kind !== SINGER && f.kind !== PALLBEARER /* (they come through it, down the steps: his) */) met.add(f.id), assert.ok(g.V.leg !== 'bottom' || -182 - g.h.z[g.i(f)] < 23.7, `${f.kind} behind it`);
       const all = [...g.V.f.all.values()];
       if (all.some((f) => f.kind === CHAPERONE)) (had = true), assert.ok(!all.some((f) => f.kind === USHER && f.wall), 'no Ushers behind that one');
       if (Math.round(t * 10) % 12 === 0) for (const f of all) if (f.do !== 'out' && g.i(f) >= 0) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, null, 'gone', g.w.time);

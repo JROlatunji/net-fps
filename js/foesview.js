@@ -3,6 +3,7 @@
 // orange is what's coming at you. The look and the sounds are Claude's, NOT approved.
 import * as THREE from 'three';
 import { B, BOSSES } from './bosses.js';
+import { bellow } from './bellow.js';
 import { DOING, FLAG, NAMED, wander } from './foes.js';
 import { Strands } from './strands.js';
 import { VurstView } from './vurstview.js';
@@ -242,7 +243,7 @@ export class FoesView {
       _q.setFromAxisAngle(Y, g.yaw + Math.PI);
       _m.compose(_p.set(g.x, g.y, g.z), _q, _s.setScalar(size));
       // its light: flares just before it goes for you, and wide open if you've got it reeling
-      const eyeK = what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'stun' ? 3 + 0.6 * Math.sin(o.t * 11) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
+      const eyeK = name === 'starer' && what === 'come' ? (o.t < 1.7 ? 0 : 2.6 - 1.2 * clamp((o.t - 3) / 2)) : name === 'starer' && what === 'dying' ? (o.t < 2.4 ? 3 + 0.5 * Math.sin(o.t * 40) : Math.max(0, 1 - 2 * (o.t - 2.6))) : what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'stun' ? 3 + 0.6 * Math.sin(o.t * 11) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
       T.put(_m, o.now, { seed: o.some, flash: g.flash * (isBoss ? 0.12 : 0.7), eye: eyeK, tint });
       view.poses.set(id, { kind: name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
       if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
@@ -256,6 +257,8 @@ export class FoesView {
       if (g.kind === COUPLE) pairs.set(id, g);
       if (what === 'sing' && a && to) this.beam(_u.set(g.x - Math.sin(g.yaw) * 0.4, g.y + 1.65, g.z - Math.cos(g.yaw) * 0.4), _w.set(to.x, to.y + 1.15, to.z), 0.02 + 0.05 * clamp(o.t / 2), 0.25 + 0.75 * clamp(o.t / 2) ** 2);
       if (what === 'stare') this.stare(g, boss);
+      // (all he's got left, straight up)
+      if (isBoss && name === 'starer' && what === 'dying' && o.t > 0.15 && o.t < 2.4) this.beam(_u.set(g.x + Math.sin(g.yaw) * 0.4, g.y + 5.9, g.z + Math.cos(g.yaw) * 0.4), _w.set(g.x + Math.sin(g.yaw) * 14 + 3 * Math.sin(o.t * 5), g.y + 60, g.z + Math.cos(g.yaw) * 14), 0.3 + 0.08 * Math.sin(this.t * 40), 1 - clamp((o.t - 2.1) / 0.3));
       if (isBoss && what === 'stun') { const s = this.spot(); if (s) s.position.set(g.x - Math.sin(g.yaw) * 1.5, g.y + 2.5, g.z - Math.cos(g.yaw) * 1.5), s.scale.setScalar(3.4 + 0.7 * Math.sin(this.t * 11)), s.material.color.set(0xffffff); }
     }
     this.vurst.update(boss, boss && game.dogs.get(boss.id), boss && this.all.get(boss.id), dt, time);
@@ -435,6 +438,10 @@ export class FoesView {
       case 'slot': this.hear('clang', 0.55, 0, 1.3, at); return true;
       case 'bash': this.hear('clang', 0.9, 0, 0.55, at), this.hear('sdLand', 0.8, 0, 0.8, at), shake(0.3); return true;
       case 'aside': this.hear('clang', 1.1, 0, 0.8, at), this.crumble(at.setY(at.y + 1.4), [0xbfeaff, 0x5aa9cc], 10, 4); return true;
+      // (Fûtlong: his eye's open; he's stood up; he's done for)
+      case 'eye': this.hear('bell', 1.1, 0, 0.35), this.hear('organ', 0.9, 0.05, 0.4), this.hear('throw', 1.2, 0.1, 0.35, at); return true;
+      case 'tall': this.hear('sdRoar', 1.7, 0, 0.5), this.hear('thunder', 1, 0, 0.5), shake(0.7); return true;
+      case 'dying': bellow(game.sound, { long: 2.3, low: 0.82 }), this.hear('shieldBreak', 1.2, 0, 0.5, at), this.hear('sdRumble', 1.4, 0.2, 0.4), this.hear('sdLand', 2, 3, 0.3, at), this.hear('thunder', 1, 3, 0.4), (game.shake = Math.max(game.shake ?? 0, 0.8)); return true;
       case 'windup': this.hear('sdRear', 0.7, 0, this.boss?.id === e.id ? 0.8 : 1.2, at); return true;
       case 'rush': case 'charge': this.hear('sdRoar', e.what === 'charge' ? 1 : 0.7, 0, e.what === 'charge' ? 0.9 : 1.3, at), shake(0.3); return true;
       case 'jam': this.hear('sdCrash', 1.4, 0, 0.8, at), this.hear('thunder', 1, 0.02, 0.8, at), this.hear('boxBreak', 1.2, 0.05, 0.5, at), shake(0.9), g && this.crumble(V(g.x - Math.sin(g.yaw) * 1.4, 2.4, g.z - Math.cos(g.yaw) * 1.4), [0x9fb2c4, 0x4e5d6c, 0xdfeaf2], 34, 6, 0.24); return true;

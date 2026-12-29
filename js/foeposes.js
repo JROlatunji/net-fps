@@ -5,6 +5,8 @@
 import { CHEST, HEAD, HIPS } from './troupe.js';
 import { vurst } from './vurstpose.js';
 
+const STAR = [1.7, 2.35, 3.2, 4.5, 5.2]; // (bosses.js B.futlong.come)
+
 const { PI, abs, cos, max, min, sin } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
@@ -170,7 +172,27 @@ function couple(P, R, o) {
 function starer(P, R, o) {
   const s = sin(o.time * 1.2);
   switch (o.do) {
-    case 'come': P.turn(CHEST, 0.4 * ramp(o.t, 0.75, 0.85) * (1 - ramp(o.t, 1, 1.5))); return;
+    case 'come': {
+      // (let down out of the dark with his arms crossed, like something out of a coffin; his arms go up as he falls; he lands in a heap; and then there's more and more of him; bosses.js B.futlong.come)
+      const [a, b, c, d, e] = STAR;
+      const hung = 1 - ramp(o.t, a, a + 0.2);
+      const fall = ramp(o.t, a, a + 0.2) * (1 - ramp(o.t, b - 0.05, b + 0.08));
+      const heap = ramp(o.t, b - 0.05, b + 0.08) * (1 - ramp(o.t, c, d));
+      const wide = ramp(o.t, d - 0.1, d + 0.15) * (1 - ramp(o.t, e - 0.2, e));
+      P.at.y += 0.05 * sin(o.time * 1.7) * hung - 1.15 * heap, P.turn(HIPS, 0.04 * sin(o.time * 1.1) * hung, 0, 0.05 * sin(o.time * 0.9) * hung);
+      squat(P, R, heap), P.turn(CHEST, 0.12 * hung - 0.3 * fall + 0.95 * heap - 0.42 * wide + 0.03 * shake(o.t, wide)), P.turn(HEAD, 0.35 * hung + 0.4 * fall + 0.5 * heap - 0.45 * wide, 0.3 * sin(o.t * 2.2) * heap);
+      const cross = hung + 0.3 * heap;
+      arm(P, R, 0, 0.75 * cross + 2.5 * fall + 0.3 * heap + 0.5 * wide, -0.35 * cross + 0.4 * fall + 0.2 * heap + 1.25 * wide, 1.9 * cross - 0.3 * wide), arm(P, R, 1, 0.75 * cross + 2.3 * fall + 0.3 * heap + 0.5 * wide, -0.35 * cross + 0.5 * fall + 0.2 * heap + 1.25 * wide, 1.7 * cross - 0.3 * wide);
+      return;
+    }
+    case 'dying': {
+      // (up on his toes, and everything he's got left goes straight up; and then over he goes, all in one piece)
+      const up = ramp(o.t, 0, 0.3) * (1 - ramp(o.t, 2.15, 2.5));
+      const over = clamp((o.t - 2.3) / 0.75) ** 2.4;
+      P.at.y += 0.12 * up + 0.28 * over, P.turn(HIPS, -0.1 * up + 1.42 * over), P.turn(CHEST, -0.55 * up + 0.06 * shake(o.t, up)), P.turn(HEAD, -0.95 * up + 0.05 * shake(o.t + 1, up), 0.1 * sin(o.t * 6) * up);
+      arm(P, R, 0, 0.5 * up + 1.2 * over, 1.35 * up + 0.4 * over, -0.3 * up), arm(P, R, 1, 0.5 * up + 0.4 * over, 1.35 * up + 0.9 * over, -0.3 * up);
+      return;
+    }
     case 'wind': { const k = ramp(o.t, 0, 0.7); P.turn(CHEST, -0.32 * k), P.turn(HEAD, -0.35 * k), both(P, R, 0.4 * k, 0.6 * k, 0.8 * k); return; }
     case 'stare': P.turn(CHEST, 0.22 + 0.01 * shake(o.t)), P.turn(HEAD, 0.12, 0, 0.02 * shake(o.t)), arm(P, R, 0, 0.5, 0.85, 0.2), arm(P, R, 1, 0.2, 0.3, 0.2); return;
     case 'shut': { const k = ramp(o.t, 0, 0.12) * (1 - ramp(o.t, 1.3, 1.8)); P.turn(CHEST, 0.75 * k + 0.06 * sin(o.t * 12) * k), P.turn(HEAD, 0.55 * k, 0.4 * sin(o.t * 9) * k), arm(P, R, 0, 2.5 * k, -0.5 * k, 1.1 * k), arm(P, R, 1, 0.8 * k, -0.6 * k, 1.5 * k), squat(P, R, 0.12 * k); return; }

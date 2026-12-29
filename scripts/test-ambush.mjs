@@ -3,12 +3,11 @@ import assert from 'node:assert/strict';
 import { A, AMBUSH_NOISES, AMBUSH_SAYS, DRESS_SAYS, FRONT, SONG } from '../js/ambush.js';
 import { DECKS_CP } from '../js/deckplan.js';
 import { restartDirector } from '../js/director.js';
-import { DAZED, ringed } from '../js/gunfight.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { ARMING, DRESSING } from '../js/guns.js';
-import { KNEELER, STAGGERED } from '../js/horde.js';
+import { KNEELER } from '../js/horde.js';
 import { STATION } from '../js/level3.js';
-import { BLOCKS, CRATES, DOOR } from '../js/tiers.js';
+import { DOOR } from '../js/tiers.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -42,19 +41,20 @@ for (const many of [1, 4, 16]) {
   assert.deepEqual(seen.filter((e) => e.k === 'say').map((e) => e.id), AMBUSH_SAYS.map(([, id]) => id));
   for (let t = 0; t < DRESSING + 1 && w.dir.stage === 'nearly'; t += DT) run(DT);
   assert.equal(w.dir.stage, 'decks'), assert.deepEqual(seen.filter((e) => e.k === 'say').map((e) => e.id).slice(AMBUSH_SAYS.length), DRESS_SAYS.map(([, id]) => id));
-  // you come to where they had you, on your feet, out of the way in, with a gun, and they're all round you and not over it yet
+  // you come to where they had you, on your feet, out of the way in, with a gun, and there's nobody there: they come at you from in front, a couple of seconds later (his, Dec 29)
   run(0.1);
   const near = () => { const h = w.horde; const l = []; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) l.push(i); return l; };
-  assert.equal(w.dir.dk.act, 'fight'), assert.ok(near().length >= 3);
+  assert.equal(w.dir.dk.act, 'fight'), assert.equal(near().length, 0, 'nobody round you');
   for (const p of all) assert.ok(p.m.g && p.m.z < DOOR - 3 && Math.hypot(p.m.x - FRONT[0], p.m.z - FRONT[1]) < 5 && p.c.gun, 'stood there');
-  for (const i of near()) assert.ok(Math.min(...all.map((p) => Math.hypot(p.m.x - w.horde.x[i], p.m.z - w.horde.z[i]))) > 1.5 && Math.hypot(w.horde.x[i] - FRONT[0], w.horde.z[i] - FRONT[1]) < 10, 'close, but not on top of you');
-  run(2.2), assert.ok(all.some((p) => p.c.hp < p.c.maxHp || p.c.down), 'and they are on you, straight away (his)');
+  run(1.6), assert.equal(near().length, 0, 'a moment to look about');
+  run(0.8), assert.ok(near().length >= 3), assert.equal(w.dir.dk.f.all.size, 0, 'and nobody who shoots');
+  for (const i of near()) assert.ok(DOOR - w.horde.z[i] > 9 && Math.min(...all.map((p) => p.m.z - w.horde.z[i])) > 2, 'in front, and a way off');
   run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are
   // (stood there like that you're likely all dead by now, and it's starting you again by itself: so let it)
   if (w.wipeT > 0) run(w.wipeT + 0.1);
-  else restartDirector(w, w.checkpoint), run(0.1);
+  else restartDirector(w, w.checkpoint);
+  run(4);
   assert.ok(w.dir.stage === 'decks' && w.dir.dk.act === 'fight' && near().length);
 }
-for (const of of [2, 5, 9, 17, 30]) for (let n = 0; n < of; n++) { const [x, z] = ringed(n, of); assert.ok(!CRATES.concat(BLOCKS).some(([a, b, c, d]) => x > a && x < b && DOOR - z > c && DOOR - z < d), 'not in a crate'); }
 console.log('ok  from the jumps to the last fight');

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
 import { Doom } from './doom.js';
+import { GOT, GotCake } from './gotcake.js';
+import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
 import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, ISLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
 import { T as RULES } from './gunfight.js';
@@ -331,6 +333,8 @@ export class TiersView {
     if (hill && k.in && !k.bk && Math.random() < dt * (6 + 40 * this.k)) this.spark(V((Math.random() - 0.5) * 26, 4 + Math.random() * 6, Z(40 + 16 * Math.random())), V(0, 1, 0), 1.6, 0.05 + 0.06 * Math.random(), Math.random() < 0.5 ? VIOLET : 0xd8c8ff, this.at);
     for (const m of this.tears) (m.hot = Math.max(0, m.hot - dt * 0.8)), (m.u.open.value = 0.25 + 1.1 * m.hot), m.scale.set(0.95 + 0.5 * m.hot, 1.25 + 0.3 * m.hot, 1);
     this.fall(act, dt, time);
+    this.haul ??= new Haul(this.root);
+    if (this.cake) this.haul.update(this.at, this.cake.position, this.big ?? 68, { k: this.k, on: won || k.in, back: hill && k.bk, show: hill || (won && this.since < GOT.from) }, dt, time);
     this.hum(hill ? this.k : 0, hill && k.bk, dt);
     for (const [i, o] of this.sparks.entries()) {
       if (!o || o.t > o.life) continue;
@@ -376,6 +380,9 @@ export class TiersView {
       this.from ??= cake?.position.clone() ?? V(0, 60, Z(120));
       p = this.from.clone().lerp(V(0, 27, Z(50)), s), p.y += 0.35 * Math.sin(this.since * 1.4) * s, (size = mix(68, 42, s));
     } else (this.from = null), (p = V(mix(70, 0, soft(u)), mix(150, 41, u ** 0.8), mix(Z(400), Z(82), u ** 0.7)));
+    this.big = size;
+    // (and it comes nearer, the more it's got hold of her)
+    if (this.k && act === 'fight') p.lerp(_u.set(0, 34, Z(74)), 0.55 * this.k), (p.x += 0.5 * this.k * Math.sin(time * 9));
     const fire = won ? Math.max(0, 1 - this.since / 1.2) : clamp((u - 0.1) / 0.75);
     if (cake) (cake.visible = !(late && this.since > 1.5)), cake.position.copy(p), cake.rotation.set(0.24 + 0.12 * Math.sin(time * (0.4 + 2 * u)) * (won ? 0.2 : 1), time * (won ? 0.05 : 0.3), 0.18 * (won ? 0.3 : 1)), cake.scale.setScalar(size);
     this.flames.forEach((s, i) => { s.visible = fire > 0.02 && cake?.visible !== false; const a = i * 2.4 + time * 0.8; s.position.set(p.x + Math.sin(a) * 15, p.y - 9 + 14 * ((time * 0.9 + some(i)) % 1), p.z + Math.cos(a) * 12 - 6), s.scale.set((8 + 5 * some(i)) * (0.35 + fire), (13 + 8 * some(i, 2) + 3 * Math.sin(time * 17 + i * 3)) * (0.35 + fire), 1), s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = Math.min(1, 1.5 * fire) * (1 - 0.8 * ((time * 0.9 + some(i)) % 1))); });
@@ -435,6 +442,8 @@ export class TiersView {
   // --- Too late: doom.js. (It's the whole of the scene, while it's on: nothing else is drawn) ---
   film(d, dt) {
     const k = d?.dk;
+    if (d?.st === 'decks' && k && this.act === 'clear' && this.since > GOT.from) return this.party(dt);
+    if (this.got) this.got.dispose(), (this.got = null), (this.partying = false), this.undim();
     const on = d?.st === 'decks' && k && this.act === 'late' && this.since > D.over;
     if (!on) { if (this.filming) (this.filming = false), this.doom?.stop(), this.undim(); return false; }
     const { game } = this;
@@ -445,6 +454,18 @@ export class TiersView {
     for (const o of game.scene.children) if (o !== this.doom.root && o.visible) (o.visible = false), (this.dimmed ??= new Set()).add(o);
     const [color, much] = this.doom.film(this.since + (k.lt > 1 ? SHORT : 0), dt);
     (this.view.night.style.background = color), (this.view.night.style.opacity = much);
+    game.filmed = true;
+    return true;
+  }
+  // Won: gotcake.js
+  party(dt) {
+    const { game } = this;
+    if (!this.got) (this.got = new GotCake(this.view, this.cake)), this.unhush();
+    game.hud.setCinematic(true), document.body.classList.add('filming');
+    game.weapon.visible = false;
+    for (const o of game.remote.values()) o.group.visible = false;
+    if (this.cake) this.cake.visible = false;
+    (this.view.night.style.background = this.since < GOT.end - 1 ? '#fff' : '#000'), (this.view.night.style.opacity = this.got.film(this.since, dt, this.view.L.clock.value));
     game.filmed = true;
     return true;
   }
@@ -477,6 +498,7 @@ export class TiersView {
   }
   dispose() {
     this.reset();
+    this.doom?.dispose(), this.got?.dispose(), this.haul?.dispose();
     for (const o of this.own) o.dispose?.();
     this.root.removeFromParent();
   }
