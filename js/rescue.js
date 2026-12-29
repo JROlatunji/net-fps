@@ -1,5 +1,5 @@
 // You've won level 3's last fight, and got the cake back (homeward.js has when; tiersview.js asks for it, once it's been hauled in). His (the Groom, Dec 29): it's the size it was in level 1. You're in a ring, arms out, and it floats down between you;
-// the cult closes in, and the light of the cake goes off, and they fall to their knees; you run it back to the airlock and the ship, and that lets go and starts for home. (And what's behind you: birth.js.) How it's shot is Claude's, NOT approved.
+// the cult closes in, and the light of the cake goes off, and they fall to their knees; you run it back through the station, and the airlock you came in by (wayback.js), to the ship, and that lets go and starts for home. (And what's behind you: birth.js.) How it's shot is Claude's, NOT approved.
 // It's all on a set of its own: the opening's station (opening.js), with whoever's playing in it. Worked out from T alone (s since you won), so everybody sees the same.
 import * as THREE from 'three';
 import { Birth } from './birth.js';
@@ -13,13 +13,14 @@ import { Lab } from './lab.js';
 import { Bits } from './office.js';
 import { DECK, Opening } from './opening.js';
 import { Rocket } from './rocket.js';
+import { WayBack } from './wayback.js';
 
 const MID = DECK.mid;
-const LOCK = [7.4, 12.4]; // the airlock: from and to, along the top of the station
 const BERTH = 18.6, SHIP = 0.62, HATCH = 20; // where the ship is, how big, and how far up it the hatch is (as in opening.js)
 const CREW = 170; // how many of them come
 const R = 1000; // the Earth, m. (It isn't, but from here you'd never know)
-export const SHOTS = ['circle', 'swarm', 'light', 'awe', 'run', 'leave', 'aboard', 'loom', 'change', 'born'];
+const PACE = 9.6; // (how quickly their legs go)
+export const SHOTS = ['circle', 'swarm', 'light', 'awe', 'run', 'inside', 'leave', 'aboard', 'loom', 'change', 'born'];
 
 export class Rescue {
   constructor(view, cake) {
@@ -72,19 +73,7 @@ export class Rescue {
     // the great mark on the deck, where they do it
     const lines = this.keep(new THREE.MeshBasicMaterial({ map: this.mark, color: 0x8a8a8a, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     this.great = this.put(new THREE.PlaneGeometry(17, 8.5).rotateX(-Math.PI / 2).translate(0, 0.07, MID), lines);
-    // the airlock, on the top of it, by where the ship is: a tube, lit inside, with a round door
-    this.lock = new THREE.Group(), this.root.add(this.lock);
-    const b = new Bits();
-    const [z0, z1] = LOCK;
-    const ring = (r0, r1, z, long, c) => { const g = new THREE.CylinderGeometry(r1, r1, long, 16, 1, true).rotateX(Math.PI / 2).translate(0, 1.35, z); b.add(g, c); if (r0) b.add(new THREE.RingGeometry(r0, r1, 16).translate(0, 1.35, z - long / 2), c); };
-    ring(0, 1.95, (z0 + z1) / 2, z1 - z0, '#aeb4bb'), ring(1.5, 2.12, z0, 0.4, '#d9a81e'), ring(1.5, 2.05, (z0 + z1) / 2, 0.3, '#767d87'), b.box(-1.3, 1.3, -0.4, 0.02, z0 - 0.4, z1, '#7d838c');
-    this.lock.add(b.mesh(paint));
-    const warm = new Bits();
-    warm.add(new THREE.CylinderGeometry(1.88, 1.88, z1 - z0, 16, 1, true).rotateX(Math.PI / 2).translate(0, 1.35, (z0 + z1) / 2), '#caa56a').add(new THREE.CircleGeometry(1.88, 16).rotateY(Math.PI).translate(0, 1.35, z1), '#ffe6b0');
-    for (const z of [z0 + 1, z0 + 2.6]) warm.add(new THREE.TorusGeometry(1.8, 0.07, 4, 16).translate(0, 1.35, z), '#fff6dc');
-    this.lock.add(warm.mesh(this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))));
-    const door = new Bits().add(new THREE.CylinderGeometry(1.55, 1.55, 0.18, 16).rotateX(Math.PI / 2), '#c4c9ce').add(new THREE.TorusGeometry(1.1, 0.1, 5, 16).translate(0, 0, -0.12), '#d9a81e').box(-1.2, 1.2, -0.1, 0.1, -0.2, -0.08, '#59636c');
-    (this.door = door.mesh(paint)), this.lock.add(this.door);
+    this.way = new WayBack(this);
     this.lights = [new THREE.HemisphereLight(0x8fa4d8, 0x2a2436, 0.6), new THREE.DirectionalLight(0xffe6c0, 1), new THREE.PointLight(0xffcf7a, 0, 30)];
     this.lights[1].position.set(-0.8, 0.6, 0.5), this.root.add(...this.lights);
   }
@@ -150,8 +139,8 @@ export class Rescue {
     const flags = new Bits(); const C = ['#ff5a8a', '#ffd75a', '#7fe0ff', '#b14bff', '#ffffff', '#7dff9a'];
     for (const z of [-2.9, 0.4]) for (let k = 0; k < 17; k++) { const x = -3.3 + k * 0.41; const y = 3.55 - 0.5 * Math.sin((k / 16) * Math.PI); flags.add(new THREE.ConeGeometry(0.13, 0.3, 3).scale(1, 1, 0.12).rotateX(Math.PI).translate(x, y, z), C[k % 6]); }
     this.room.add(b.mesh(paint), lit.mesh(this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }))), flags.mesh(paint));
-    this.inside = [new THREE.HemisphereLight(0xfff2d8, 0x6a5a70, 1.5), new THREE.DirectionalLight(0xffe3bd, 1.1)];
-    this.inside[1].position.set(2, 5, 6), this.room.add(...this.inside);
+    this.bulbs = [new THREE.HemisphereLight(0xfff2d8, 0x6a5a70, 1.5), new THREE.DirectionalLight(0xffe3bd, 1.1)];
+    this.bulbs[1].position.set(2, 5, 6), this.room.add(...this.bulbs);
     this.paper = new THREE.InstancedMesh(this.keep(new THREE.PlaneGeometry(0.07, 0.045)), this.keep(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false })), 260);
     for (let n = 0; n < 260; n++) this.paper.setColorAt(n, _k.set(C[n % 6]));
     this.room.add(this.paper);
@@ -175,13 +164,15 @@ export class Rescue {
     const s = T - W[shot];
     const deck = ['circle', 'swarm', 'light', 'awe', 'run'].includes(shot);
     const far = ['leave', 'aboard', 'loom', 'change', 'born'].includes(shot);
-    this.lock.visible = deck || shot === 'leave', this.great.visible = deck, this.place.root.visible = shot !== 'born';
+    this.great.visible = deck, this.place.root.visible = shot !== 'born' && shot !== 'inside';
+    if (shot !== 'inside') this.way.open(false);
     this.devoted.root.visible = deck, this.ship.visible = far || shot === 'run';
+    const held = deck || shot === 'inside';
     this.room.visible = shot === 'aboard';
-    this.beam.visible = shot === 'circle' || shot === 'swarm', this.aura.visible = deck, this.rays.visible = shot === 'light' || shot === 'awe', (this.wave.visible = shot === 'light' || shot === 'awe');
+    this.beam.visible = shot === 'circle' || shot === 'swarm', this.aura.visible = held, this.rays.visible = shot === 'light' || shot === 'awe', (this.wave.visible = shot === 'light' || shot === 'awe');
     this.puffs.forEach((m) => (m.visible = false)), (this.flameU.much.value = 0), (this.flame.visible = far);
-    this.cake.visible = deck || shot === 'aboard';
-    for (const { f } of this.crew) f.root.visible = deck || shot === 'aboard';
+    this.cake.visible = held || shot === 'aboard';
+    for (const { f } of this.crew) f.root.visible = held || shot === 'aboard';
     this.lights[0].intensity = 0.6, (this.lights[1].intensity = 1), (this.lights[2].intensity = 0), this.lights.forEach((l) => (l.visible = shot !== 'aboard'));
     const night = this[shot]({ T, s, time, dt, cam, lens, shake, tall }) ?? 0;
     this.birth.film(T, shot, s);
@@ -301,50 +292,62 @@ export class Rescue {
     return ['#fff6da', clamp(1.25 * Math.exp(-t * 5.5))];
   }
   awe(o) { return this.light({ ...o, s: o.T - W.light }); }
-  // Run for it
-  run({ T, s, cam, lens, shake, tall }) {
-    const long = W.leave - W.run;
-    this.earth(-900, -1500, 2600);
+  // Run for it. at: where one of them is, from how far to the side of her and how far behind; narrow, lift, gone: what the way does to them there
+  dash({ T, at, yaw, narrow = () => 1, lift = () => 0, gone = () => false }) {
     const n = this.crew.length;
-    // (she's carried: two or four of you have got her, and everybody else is round you)
-    const z = mix(MID + 9, LOCK[0] + 3.2, clamp(s / (long - 0.9)) ** 1.08);
-    const spots = n === 1 ? [[0, -0.98, 1]] : n === 2 ? [[0.98, 0, 1], [-0.98, 0, 1]] : [[0.95, 0.45, 1], [-0.95, 0.45, 1], [0.8, -0.8, 1], [-0.8, -0.8, 1]];
-    const pace = 9.6;
+    const spots = this.holds();
     this.crew.forEach((o, i) => {
-      const [x, back, holds] = spots[i] ?? [((i % 2 ? 1 : -1) * (0.55 + 0.3 * some(i, 53))), -2.1 - 1.25 * Math.floor((i - 4) / 2) - 0.4 * some(i, 54), 0];
-      const at = z + back;
-      const w = T * pace + i * 1.7;
-      const inside = at > LOCK[0] - 0.4 ? 1 - 0.55 * soft((at - LOCK[0] + 0.4) / 2) : 1;
-      this.stood(o, x * inside, 0.07 * Math.abs(Math.sin(w)) + (Math.abs(x) > 0.6 && at > DECK.z1 && at < LOCK[0] ? -0.1 : 0), at, 0.06 * Math.sin(w * 0.5));
-      const joy = !holds && soft((s - 1.2 - 0.3 * i) / 0.5) * (i % 3 ? 1 : 0);
+      const [x, back, holds] = spots[i];
+      const q = at(x, back), k = narrow(q);
+      const p = at(x * k, back);
+      const w = T * PACE + i * 1.7;
+      o.f.root.visible = !gone(q);
+      this.stood(o, p.x, p.y + lift(q) + 0.07 * Math.abs(Math.sin(w)), p.z, yaw + 0.06 * Math.sin(w * 0.5));
+      const joy = !holds && i % 3;
       this.limbs(o, { spine: [0.24, 0.1 * Math.sin(w), 0], head: [-0.2, holds ? -0.4 * Math.sign(x) * (0.5 + 0.5 * Math.sin(T * 1.1 + i)) : 0, 0], thigh: [-0.95 * Math.sin(w) - 0.15, 0.95 * Math.sin(w) - 0.15], shin: [0.75 + 0.75 * Math.cos(w), 0.75 - 0.75 * Math.cos(w)],
         arm: holds ? (n === 1 ? [-1.25, 0.1] : x > 0 ? [[-0.9, -0.1], [-1.1, -0.65]] : [[-1.1, -0.65], [-0.9, -0.1]]) : joy ? [-0.2, 2.5 + 0.2 * Math.sin(w)] : [[0.9 * Math.sin(w), 0.1], [-0.9 * Math.sin(w), 0.1]], fore: holds ? [-0.35, 0] : joy ? [-0.2, 0.3] : [-1.2, 0] });
     });
-    this.her(0, 0.95 + 0.05 * Math.abs(Math.sin(T * pace)), z, 0.4 * Math.sin(T * 2), 0.3, 0.05 * Math.sin(T * pace));
-    // (they're down on both sides of you, all the way along; and as she goes by, up they look)
+  }
+  // (she's carried: one, two or four of you have got her, and everybody else is behind. [to the side of her, behind her, whether they've got hold of her])
+  holds() {
+    const n = this.crew.length;
+    const spots = n === 1 ? [[0, -0.98, 1]] : n === 2 ? [[0.98, 0, 1], [-0.98, 0, 1]] : [[0.95, 0.45, 1], [-0.95, 0.45, 1], [0.8, -0.8, 1], [-0.8, -0.8, 1]];
+    return this.crew.map((o, i) => spots[i] ?? [(i % 2 ? 1 : -1) * (0.5 + 0.25 * some(i, 53)), -2 - 0.95 * Math.floor((i - 4) / 2) - 0.3 * some(i, 54), 0]);
+  }
+  run({ T, s, cam, lens, shake, tall }) {
+    const long = W.inside - W.run;
+    this.earth(-900, -1500, 2600);
+    // (off the deck, and out of the middle of them)
+    const z = MID + 1 + 5.4 * s;
+    this.dash({ T, at: (x, back) => _r.set(x, 0, z + back).clone(), yaw: 0 });
+    this.her(0, 0.95 + 0.05 * Math.abs(Math.sin(T * PACE)), z, 0.4 * Math.sin(T * 2), 0.3, 0.05 * Math.sin(T * PACE));
+    // (they're down on both sides of you; and as she goes by, up they look)
     this.flock.forEach((q, k) => {
       const e = k % 2 ? 1 : -1;
-      const i = k >> 1;
-      if (i < 38) { const at = DECK.z1 + 1.2 + i * 0.72 + 0.25 * q.id; const x = e * (1.95 + 0.5 * q.id); Object.assign(q, { x, z: at, y: Math.sqrt(3.2 ** 2 - x * x) - 3.2, tilt: -x * 0.16, yaw: Math.atan2(-x, z - at) }); if (at > LOCK[0] - 1.2) q.y = -40; }
-      else { const a = k * 2.39996; const r = 4 + 9 * some(k, 55); Object.assign(q, { x: clamp(e * (2.6 + 10 * some(k, 56)), -13.2, 13.2), z: MID + 12 * (some(k, 57) * 2 - 1), y: 0, tilt: 0 }), (q.yaw = Math.atan2(-q.x, z - q.z)); void a, void r; }
+      const row = Math.floor(k / 44);
+      Object.assign(q, { x: e * Math.min(13.2, 2.1 + row * 1.7 + 0.8 * q.id + (k > 131 ? 3 * some(k, 56) : 0)), z: MID - 9 + ((k % 44) >> 1) * 1.02 + 0.5 * some(k, 57), y: 0, tilt: 0 }), (q.yaw = Math.atan2(-q.x, z - q.z));
+      if (q.z > DECK.z1 - 0.4) q.y = -40;
       const by = Math.exp(-(((q.z - z) / 4.2) ** 2));
       (q.bow = 0.9 * (1 - by)), (q.reach = 1.1 * by);
       q.look.setFromEuler(_e.set(mix(-0.25, 1.25, soft(q.bow * 1.2)), q.yaw, 0, 'YXZ'));
     });
     this.devoted.blaze.value = 1, this.devoted.draw(this.flock, T, cam.position);
     this.berth(0);
-    // the door: shut behind you
-    const shut = soft((s - long + 1.05) / 0.5);
-    this.door.position.set(3.2 * (1 - shut), 1.35, LOCK[0] - 0.34);
-    if (s < 3) { const k = s / 3; cam.position.set(mix(2.9, 1.7, k), mix(1.3, 1.9, k), z + mix(5.6, 4.2, k) * (tall ? 1.25 : 1)), cam.lookAt(0, 1.05, z - 0.6), lens(56); }
-    else { const k = (s - 3) / (long - 3); cam.position.set(mix(-2.1, -1.2, k), 2.7, Math.min(z - 6.2, LOCK[0] - 6.4) + 0.4 * k), cam.lookAt(0, 1.25, z + 3), lens(58); }
-    shake(0.05);
-    return clamp((s - long + 0.18) / 0.16);
+    const k = s / long;
+    cam.position.set(mix(3.1, 2, k), mix(1.5, 2.1, k), z + mix(5.8, 4.6, k) * (tall ? 1.25 : 1)), cam.lookAt(0, 1.05, z - 0.6), lens(56), shake(0.05);
+    return clamp((s - long + 0.12) / 0.1);
   }
-  berth(off) { this.ship.position.set(0, -3.2, BERTH + off), this.ship.rotation.set(0, Math.PI / 2, 0), (this.door.position.x = 0); }
+  // In, and through; and out by the way you came
+  inside(o) {
+    this.earth(-900, -1500, 2600);
+    const tail = Math.max(...this.holds().map(([, back]) => -back));
+    const dark = this.way.film({ ...o, tail });
+    return Math.max(dark, clamp(1 - o.s / 0.15), clamp((o.s - (W.leave - W.inside) + 0.14) / 0.12));
+  }
+  berth(off) { this.ship.position.set(0, -3.2, BERTH + off), this.ship.rotation.set(0, Math.PI / 2, 0); }
   // And she lets go
   leave({ T, s, cam, lens, shake, tall }) {
-    this.berth(0), this.door.position.set(0, 1.35, LOCK[0] - 0.34);
+    this.berth(0);
     this.earth(-2300, -1500, 2300);
     const off = s < 0.7 ? 0 : 0.9 * (s - 0.7) + 1.5 * Math.max(0, s - 1.6) ** 2;
     const tip = soft((s - 1.6) / 2.1);
@@ -397,6 +400,7 @@ export class Rescue {
     this.was = T;
   }
   dispose() {
+    this.way?.open(false);
     this.root.removeFromParent();
     for (const { f, kit } of this.crew) f.dispose(), kit?.material.dispose();
     this.place?.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(), o.material.map?.dispose(), o.material.dispose(); });
@@ -406,13 +410,13 @@ export class Rescue {
   }
 }
 const shotOf = (T) => SHOTS.findLast((n) => T >= W[n]);
-const [_v, _w, _u, _s, _p, _at] = Array.from({ length: 6 }, () => V());
+const [_v, _w, _u, _s, _p, _at, _r] = Array.from({ length: 7 }, () => V());
 const [_e, _q, _m, _k] = [new THREE.Euler(), new THREE.Quaternion(), new THREE.Matrix4(), new THREE.Color()];
 const SOUNDS = [
   [W.circle + 0.1, 'sdRumble', 0.6, 0.8], [W.circle + 1.2, 'bell', 0.6, 1.2], [W.circle + 4.8, 'bell', 0.5, 1.6],
   [W.swarm + 0.1, 'sdRumble', 1.1, 0.5], [W.swarm + 0.6, 'scream', 0.6, 0.6], [W.swarm + 1.4, 'scream', 0.7, 0.5], [W.swarm + 2.3, 'scream', 0.7, 0.72], [W.swarm + 3, 'sdRumble', 1.3, 0.6], [W.swarm + 3.4, 'scream', 0.8, 0.55],
   [W.light, 'sdCrash', 1.6, 0.8], [W.light, 'thunder', 1.6, 0.8], [W.light + 0.03, 'bell', 1.4, 0.8], [W.light + 0.1, 'flood', 1.2, 1.3], [W.light + 1.2, 'bell', 0.8, 1.2], [W.awe + 0.5, 'sdLand', 0.6, 0.7], [W.awe + 1.3, 'bell', 0.6, 1.6],
-  ...[0.2, 0.9, 1.6, 2.3, 3, 3.7].map((t) => [W.run + t, 'sdLand', 0.35, 1.3 + 0.2 * (t % 1)]), [W.run + 1.3, 'cheers', 1, 1], [W.leave - 0.75, 'clang', 1.3, 0.6],
+  ...[0.2, 0.9, 1.6, 2.3, 3, 3.7, 4.4, 5.1].map((t) => [W.run + t, 'sdLand', 0.35, 1.3 + 0.2 * (t % 1)]), [W.run + 1.3, 'cheers', 1, 1], [W.inside + 0.3, 'bell', 0.5, 1.4], [W.leave - 0.9, 'shut', 1.2, 0.8], [W.leave - 0.35, 'clang', 1.2, 0.5],
   [W.leave + 0.55, 'clang', 1.2, 0.45], [W.leave + 0.6, 'fizzing', 1, 0.8], [W.leave + 2.5, 'burn', 1.3, 0.7], [W.leave + 2.6, 'flood', 1, 0.6],
   [W.aboard + 0.1, 'cheers', 1.4, 1], [W.aboard + 0.4, 'pop', 1.2, 1], [W.aboard + 0.9, 'pop', 1.2, 1.2], [W.aboard + 2.1, 'cheers', 0.8, 1.05], [W.aboard + 3, 'sdRumble', 0.8, 0.35],
   [W.loom, 'sdRumble', 1.4, 0.3], [W.loom + 1.2, 'scream', 0.35, 0.4], [W.loom + 2.4, 'bell', 0.8, 0.3], [W.loom + 3.6, 'bell', 1, 0.25],

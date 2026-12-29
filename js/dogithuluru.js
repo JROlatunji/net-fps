@@ -6,7 +6,7 @@ import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 
 const N = 40; // how many places along it the shaders are told about
 const PETALS = 9;
-const ARMS = 18, LINKS = 15;
+export const ARMS = 18, LINKS = 15;
 // Wound round a world: [x, y, z], where the world's 1 from its middle to its edge, at 0
 const COIL = [[4.6, 0.4, -3.4], [3, -0.9, -2.3], [1.5, -1.5, -1.15], [-0.15, -1.62, -0.3], [-1.45, -0.98, 0.05], [-1.78, 0.25, -0.25], [-1.4, 1.35, -0.5], [-0.55, 1.95, -0.3], [0.3, 1.86, 0.3], [0.55, 1.42, 1.15]].map((p) => V(...p));
 const curve = new THREE.CatmullRomCurve3(COIL, false, 'centripetal');
@@ -16,22 +16,26 @@ export const SPINE = `uniform vec4 C[${N}];
   vec4 at4(float s) { float f = clamp(s, 0., 1.) * ${(N - 1).toFixed(1)}; int i = int(min(floor(f), ${(N - 2).toFixed(1)})); float u = f - float(i); vec4 a = C[max(i - 1, 0)], b = C[i], c = C[i + 1], d = C[min(i + 2, ${N - 1})]; return b + .5 * u * (c - a + u * (2. * a - 5. * b + 4. * c - d + u * (3. * (b - c) + d - a))); }
   void frame(float s, out vec3 t, out vec3 n, out vec3 b) { t = normalize(at4(min(s + .012, 1.)).xyz - at4(max(s - .012, 0.)).xyz); n = normalize(vec3(0., 0., 1.) - t * t.z); b = cross(n, t); }
   vec3 around(float s, float a, float k) { vec3 t, n, b; frame(s, t, n, b); vec4 c = at4(s); return c.xyz + (n * cos(a) + b * sin(a)) * c.w * k; }`;
-const LIT = `uniform float T, lamp, glow; uniform vec3 sun; ${NOISE}
+const LIT = `uniform float T, lamp, glow, hurt; uniform vec3 sun; ${NOISE}
   // three lights and no more: the sun, off to one side; something blue, behind it; and whatever it's got in it. In steps
   vec3 lit(vec3 c, vec3 w, float wet) { vec3 n = normalize(cross(dFdx(w), dFdy(w))); vec3 v = normalize(cameraPosition - w); if (dot(n, v) < 0.) n = -n; float d = max(dot(n, sun), 0.); float r = pow(1. - max(dot(n, v), 0.), 2.6); float s = pow(max(dot(reflect(-sun, n), v), 0.), 14.) * wet; float up = max(-n.y, 0.);
-    vec3 o = c * (.1 + 1.35 * d * lamp + .16 * up) + vec3(1., .78, .55) * s * .5 * lamp + vec3(.1, .42, .85) * r * .55; return floor(o * 24. + .5) / 24.; }`;
+    vec3 o = c * (.1 + 1.35 * d * lamp + .16 * up) + vec3(1., .78, .55) * s * .5 * lamp + vec3(.1, .42, .85) * r * .55; o = mix(o, vec3(1., .85, .6), hurt * (.12 + .5 * r)); return floor(o * 24. + .5) / 24.; }`;
 
 // The bun: where any of it is. s along it, b round it; how far it's open: spread
-const BUN = `uniform float spread; float SA(float s) { return mix(.3, .94, s); }
+const BUN = `uniform float spread; uniform vec2 sa; float SA(float s) { return mix(sa.x, sa.y, s); }
     vec3 shell(float s, float b, float up, float thick) { float a = up * mix(.42, 2.72, b); float mid = abs(b - .5) * 2.; float ends = sqrt(max(0., 1. - pow(abs(s * 2. - 1.), 3.5))); float k = 1.16 + .2 * (1. - mid) + thick * .26 * (1. - .6 * mid) + spread * (.35 + 1.25 * mid * mid) * ends; float back = smoothstep(.45, 1., b); a += up * spread * (.12 - .4 * back); return around(SA(s), a, mix(.92, k, ends)); }`;
 
+export const SEED = `uniform float wake, grown; varying vec3 o; varying vec3 w; varying float id; varying vec3 e1; ${LIT}
+      void main() { vec3 c = lit(mix(vec3(.85, .72, .45), vec3(.6, .42, .2), id), w, .4); float lid = smoothstep(id * .75, id * .75 + .16, wake) * (1. - .96 * step(.985, fract(T * .13 + id * 5.))); vec2 p = o.xy - vec2(sin(T * .5 + id * 9.), cos(T * .4 + id * 7.)) * .12;
+        if (o.z > 0. && abs(o.y) < .74 * lid * sqrt(max(0., 1. - o.x * o.x))) { float r = length(p); c = mix(vec3(.9, .86, .6), vec3(.75, .1, .06), smoothstep(.55, .95, length(o.xy)) + .25 * step(.8, n3(vec3(o.xy * 9., id)))); if (r < .5) c = mix(vec3(1., .82, .1), vec3(.95, .3, .02), r * 2.) * (1. + .5 * glow); if (abs(p.x) < .11 * (1. - pow(min(1., abs(p.y) / .5), 2.))) c = vec3(.01, 0., .02); c *= .8 + .3 * glow; }
+        gl_FragColor = vec4(floor(c * 24. + .5) / 24., 1.); }`;
 export class Dogithuluru {
   // doom: whoever's got keep, shade and put (rescue.js)
   constructor(set) {
     this.set = set;
     this.root = new THREE.Group();
     this.C = Array.from({ length: N }, () => new THREE.Vector4());
-    this.u = { C: { value: this.C }, grown: { value: 0 }, open: { value: 0 }, spread: { value: 0 }, wake: { value: 0 }, lamp: { value: 1 }, glow: { value: 1 }, sun: { value: V(0.75, 0.35, 0.55).normalize() }, headAt: { value: V() }, headX: { value: V(1, 0, 0) }, headY: { value: V(0, 1, 0) }, headZ: { value: V(0, 0, 1) }, headR: { value: 1 } };
+    this.u = { C: { value: this.C }, grown: { value: 0 }, open: { value: 0 }, spread: { value: 0 }, sa: { value: new THREE.Vector2(0.3, 0.94) }, hurt: { value: 0 }, inner: { value: 0 }, wake: { value: 0 }, lamp: { value: 1 }, glow: { value: 1 }, sun: { value: V(0.75, 0.35, 0.55).normalize() }, headAt: { value: V() }, headX: { value: V(1, 0, 0) }, headY: { value: V(0, 1, 0) }, headZ: { value: V(0, 0, 1) }, headR: { value: 1 } };
     this.body(), this.bun(), this.eyes(), this.mouth(), this.arms(), this.marks();
   }
   put(geo, o, order = 0) {
@@ -88,14 +92,11 @@ export class Dogithuluru {
     (g.index = b.index), g.setAttribute('position', b.attributes.position);
     g.setAttribute('on', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: M }, (_, n) => [0.04 + 0.92 * some(n, 61), 0.07 + 0.86 * some(n, 62), n % 5 < 3 ? 1 : -1, some(n, 63)]).flat()), 4)), (g.instanceCount = M);
     this.look = { value: V(0, 0, 999) };
-    this.put(g, { uniforms: { look: this.look }, vertexShader: `uniform float T, grown, wake; attribute vec4 on; varying vec3 o; varying vec3 w; varying float id; varying vec3 e1; ${NOISE} ${SPINE} ${BUN}
-      void main() { id = on.w; o = position; float s = on.x, b = on.y; vec3 c = shell(s, b, on.z, 1.), x = normalize(shell(s + .01, b, on.z, 1.) - shell(s - .01, b, on.z, 1.)), y = normalize(shell(s, b + .02, on.z, 1.) - shell(s, b - .02, on.z, 1.)); vec3 z = normalize(cross(x, y)) * on.z; if (dot(z, c - at4(SA(s)).xyz) < 0.) z = -z;
+    this.put(g, { uniforms: { look: this.look }, vertexShader: `uniform float T, grown, wake, inner; attribute vec4 on; varying vec3 o; varying vec3 w; varying float id; varying vec3 e1; ${NOISE} ${SPINE} ${BUN}
+      void main() { id = on.w; o = position; float s = on.x, b = on.y; vec3 c = shell(s, b, on.z, 1.), x = normalize(shell(s + .01, b, on.z, 1.) - shell(s - .01, b, on.z, 1.)), y = normalize(shell(s, b + .02, on.z, 1.) - shell(s, b - .02, on.z, 1.)); vec3 z = normalize(cross(x, y)) * on.z; if (dot(z, c - at4(SA(s)).xyz) < 0.) z = -z; if (inner > .5) { c = shell(s, b, on.z, 0.); z = -z; }
         float big = at4(SA(s)).w * (.15 + .36 * pow(on.w, 3.5)) * smoothstep(.3, .8, grown); e1 = vec3(dot(normalize(-c), x), dot(normalize(-c), y), 1.);
         vec4 m = modelMatrix * vec4(c + (x * position.x * 1.5 + y * position.y + z * position.z * .8) * big, 1.); w = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }`,
-    fragmentShader: `uniform float wake, grown; varying vec3 o; varying vec3 w; varying float id; varying vec3 e1; ${LIT}
-      void main() { vec3 c = lit(mix(vec3(.85, .72, .45), vec3(.6, .42, .2), id), w, .4); float lid = smoothstep(id * .75, id * .75 + .16, wake) * (1. - .96 * step(.985, fract(T * .13 + id * 5.))); vec2 p = o.xy - vec2(sin(T * .5 + id * 9.), cos(T * .4 + id * 7.)) * .12;
-        if (o.z > 0. && abs(o.y) < .74 * lid * sqrt(max(0., 1. - o.x * o.x))) { float r = length(p); c = mix(vec3(.9, .86, .6), vec3(.75, .1, .06), smoothstep(.55, .95, length(o.xy)) + .25 * step(.8, n3(vec3(o.xy * 9., id)))); if (r < .5) c = mix(vec3(1., .82, .1), vec3(.95, .3, .02), r * 2.) * (1. + .5 * glow); if (abs(p.x) < .11 * (1. - pow(min(1., abs(p.y) / .5), 2.))) c = vec3(.01, 0., .02); c *= .8 + .3 * glow; }
-        gl_FragColor = vec4(floor(c * 24. + .5) / 24., 1.); }` });
+    fragmentShader: SEED });
   }
   // The end of it: a sausage's end, and then it peels back, in strips, with teeth all the way up the insides of them; and there's no bottom to it
   mouth() {
@@ -158,6 +159,11 @@ export class Dogithuluru {
     const y = -5.6 + grown * (15 * Math.sin(s * 8 + T * 0.8) + 44 * h), z = -30 + grown * (16 * Math.cos(s * 6 + T * 0.6) + 62 * h);
     return to.set((s - 0.5) * 2 * long - 26 * h * grown, y, z, fat * mix(1.5, 27, grown ** 1.4));
   }
+  // One of its arms: where it comes off it, how thick, and what it's after, if it is. (front: from behind its mouth)
+  arm(k) {
+    const front = k < 8;
+    return { front, s: front ? 0.955 : 0.36 + 0.55 * ((k - 8) / (ARMS - 9)), a: front ? (k / 8) * 6.283 + 0.3 : -1.1 - 1.3 * some(k, 81) + (k % 2) * 0.5, thick: (front ? 0.17 : 0.14) * (0.8 + 0.5 * some(k, 82)) };
+  }
   frame(s) {
     const f = (v) => { const i = clamp(v) * (N - 1); const n = Math.min(N - 2, Math.floor(i)); return _c.copy(this.C[n]).lerp(this.C[n + 1], i - n); };
     f(s + 0.02), _t.set(_c.x, _c.y, _c.z), f(s - 0.02), _t.sub(_a.set(_c.x, _c.y, _c.z)).normalize();
@@ -166,25 +172,35 @@ export class Dogithuluru {
     return c;
   }
   // T: the clock; open: its mouth; spread: the bun; wake: its eyes
-  set_({ T, grown, coil = 0, big = 1, open = 0, spread = 0, wake = 0, lamp = 1, glow = 1, much = 0 }) {
+  set_({ T, grown, coil = 0, big = 1, open = 0, spread = 0, wake = 0, lamp = 1, glow = 1, much = 0, hurt = 0 }) {
     const { u } = this;
     for (let i = 0; i < N; i++) this.path(i / (N - 1), grown, coil, big, T, this.C[i]);
-    (u.grown.value = grown), (u.open.value = open), (u.spread.value = spread), (u.wake.value = wake), (u.lamp.value = lamp), (u.glow.value = glow), (this.much.value = much), (this.halo.visible = much > 0);
+    (u.grown.value = grown), (u.open.value = open), (u.spread.value = spread), (u.wake.value = wake), (u.lamp.value = lamp), (u.glow.value = glow), (u.hurt.value = hurt), (this.much.value = much), (this.halo.visible = much > 0);
     const c = this.frame(1);
     u.headAt.value.set(c.x, c.y, c.z), (u.headR.value = c.w), u.headZ.value.copy(_t), u.headX.value.copy(_n), u.headY.value.copy(_b);
     const R = c.w;
     // the arms: some of them from behind its mouth, and the rest from underneath
     for (let k = 0; k < ARMS; k++) {
-      const front = k < 8;
-      const s = front ? 0.955 : 0.36 + 0.55 * ((k - 8) / (ARMS - 9));
-      const a = front ? (k / 8) * 6.283 + 0.3 : -1.1 - 1.3 * some(k, 81) + (k % 2) * 0.5;
+      const { front, s, a, thick, to } = this.arm(k);
       const o = this.frame(s);
-      const fat = (front ? 0.17 : 0.14) * o.w * (0.8 + 0.5 * some(k, 82)) * soft((grown - 0.35) / 0.45);
+      const fat = thick * o.w * soft((grown - 0.35) / 0.45);
       _at.set(o.x, o.y, o.z), _out.copy(_n).multiplyScalar(Math.cos(a)).addScaledVector(_b, Math.sin(a));
       _at.addScaledVector(_out, o.w * 0.8), _dir.copy(_out).addScaledVector(_t, front ? 0.5 : 0.1).normalize();
       _axis.copy(_t);
       for (let j = 0; j < LINKS; j++) {
         const f = j / (LINKS - 1);
+        if (to) {
+          // (one that's going for something: bent over in the middle, and out to it)
+          const g = (j + 0.5) / LINKS;
+          _axis.copy(_at0.set(o.x, o.y, o.z)).lerp(to, 0.45).addScaledVector(_b, o.w * 1.6), _axis.x += 0;
+          const pt = (q, v) => v.copy(_at0).multiplyScalar((1 - q) ** 2).addScaledVector(_axis, 2 * q * (1 - q)).addScaledVector(to, q * q);
+          pt(g, _at), pt(Math.min(1, g + 0.03), _s).sub(_at).normalize(), _q.setFromUnitVectors(_up, _s);
+          const r = fat * (1 - 0.45 * f);
+          _m.compose(_at, _q, _s.set(r, (_at0.distanceTo(_axis) + _axis.distanceTo(to)) / LINKS / 3.3, r));
+          const e = _m.elements, i = k * LINKS + j;
+          this.mats[0].setXYZW(i, e[0], e[1], e[2], some(i, 83)), this.mats[1].setXYZW(i, e[4], e[5], e[6], 0), this.mats[2].setXYZW(i, e[8], e[9], e[10], 0), this.mats[3].setXYZW(i, e[12], e[13], e[14], f);
+          continue;
+        }
         const w = Math.sin(T * 1.1 + k * 1.9 - j * 0.42), v = Math.cos(T * 0.8 + k * 2.7 - j * 0.33);
         _dir.addScaledVector(_t, 0.2 * w + (front ? 0.05 : 0.04)).addScaledVector(_b, 0.17 * v).addScaledVector(_n, 0.1 * w * v).normalize();
         const r = fat * (1 - 0.72 * f) + 1e-4;
@@ -199,6 +215,6 @@ export class Dogithuluru {
     void R;
   }
 }
-const [_a, _t, _n, _b, _at, _out, _dir, _axis, _s] = Array.from({ length: 9 }, () => V());
+const [_a, _t, _n, _b, _at, _out, _dir, _axis, _s, _at0] = Array.from({ length: 10 }, () => V());
 const _up = V(0, 1, 0);
 const [_c, _q, _m] = [new THREE.Vector4(), new THREE.Quaternion(), new THREE.Matrix4()];
