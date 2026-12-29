@@ -7,7 +7,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { BALANCE, SORTS } from '../js/cakebalance.js';
+import { BALANCE, LOTS } from '../js/cakebalance.js';
 
 export const PARTS = ['bottom', 'vurst', 'middle', 'futlong', 'hill'];
 const AT = { bottom: 0, vurst: 1, middle: 2, futlong: 3, plug: 4, hill: 4 };
@@ -67,7 +67,7 @@ if (!isMainThread) {
   const batch = async (n, row, count, from = 1) => Promise.all(Array.from({ length: count }, (_, k) => attempt({ n, row, seed: from + k, skill })));
   const sum = (all) => {
     const won = all.filter((r) => r.won);
-    const by = Object.fromEntries(SORTS.map((q) => [q, mean(won.map((r) => r.by[q] ?? 0))]));
+    const by = Object.fromEntries(['kneelers', 'franks', 'ushers', 'wishers', 'candles', 'gluttons', 'pallbearers'].map((q) => [q, mean(won.map((r) => r.by[q] ?? 0))]));
     return { runs: all.length, by, win: won.length / all.length, time: mean(won.map((r) => r.t)), foes: PARTS.map((_, i) => mean(won.map((r) => r.foes[i]))), hp: [0, 1, 2].map((i) => Math.max(0, ...won.map((r) => r.hp[i]))), where: all.filter((r) => !r.won).reduce((o, r) => ((o[`${r.why} ${r.at}`] = (o[`${r.why} ${r.at}`] ?? 0) + 1), o), {}) };
   };
   const show = (n, s, row) => console.log(`${n}: ${s.runs} runs, won ${(100 * s.win).toFixed(0)}%, ${Math.floor(s.time / 60)}:${String(Math.round(s.time % 60)).padStart(2, '0')}, foes ${s.foes.map((q) => q.toFixed(0)).join('/')}, hp ${s.hp.join('/')}  ${row ? JSON.stringify(row) : ''} ${JSON.stringify(s.where)}`);
@@ -76,25 +76,21 @@ if (!isMainThread) {
   if (what === 'check') {
     await Promise.all(counts.map(async (n) => show(n, sum(await batch(n, BALANCE[n], Number(amount) || 100, 100000)))));
   } else {
-    // Every attempt is played with all sixteen numbers shaken a bit up or down. From a lot of them: which numbers cost the most games. Then toward TRY wins (where it's too hard, the deadliest come down most; where it's too easy,
+    // Every attempt is played with all the numbers shaken a bit up or down. From a lot of them: which numbers cost the most games. Then toward TRY wins (where it's too hard, the deadliest come down most; where it's too easy,
     // everything goes up alike), and the bosses toward TARGET. The answer is the average of the last few goes
     const until = Date.now() + 60000 * (Number(amount) || 60);
     const TRY = Number(process.env.TRY ?? 0.7);
     const SHAKE = 0.18;
-    const names = [...PARTS, ...SORTS, 'Vurst', 'Futlong', 'Ghrill'];
-    const E = PARTS.length + SORTS.length; // (how many of them are about numbers of enemies)
-    const vec = (row) => [...row.foes, ...SORTS.map((q) => row.kinds[q]), ...row.boss].map(Math.log);
-    const unvec = (v) => { const x = v.map((q) => Math.round(Math.exp(q) * 1000) / 1000); return { foes: x.slice(0, 5), kinds: Object.fromEntries(SORTS.map((q, i) => [q, x[5 + i]])), boss: x.slice(E) }; };
+    const names = [...LOTS, 'Vurst', 'Futlong', 'Ghrill'];
+    const E = LOTS.length; // (how many of them are about numbers of enemies)
+    const vec = (row) => [...LOTS.map((q) => row.groups[q]), ...row.boss].map(Math.log);
+    const unvec = (v) => { const x = v.map((q) => Math.round(Math.exp(q) * 1000) / 1000); return { groups: Object.fromEntries(LOTS.map((q, i) => [q, x[i]])), boss: x.slice(E) }; };
     const clip = (v, a, b) => Math.max(Math.log(a), Math.min(Math.log(b), v));
-    const tidy = (v) => {
-      // (the sorts even out around 1, and none under half or over double: whatever they've all got in common is the parts')
-      const mid = mean(v.slice(5, E));
-      return v.map((q, i) => (i < 5 ? clip(q + mid, 0.08, 3) : i < E ? clip(q - mid, 0.5, 2) : clip(q, 0.12, 1.5)));
-    };
+    const tidy = (v) => v.map((q, i) => (i < E ? clip(q, 0.08, 3) : clip(q, 0.12, 1.5)));
     const solve = (A, b) => { const n = b.length; for (let c = 0; c < n; c++) for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } const x = Array(n).fill(0); for (let r = n - 1; r >= 0; r--) x[r] = (b[r] - A[r].slice(r + 1).reduce((a, q, k) => a + q * x[r + 1 + k], 0)) / A[r][r]; return x; };
     // (how much each number costs: a fit of won or not against the shakes, held near a guess)
     const fit = (X, y) => {
-      const guess = [0, ...names.map((_, i) => (i < 5 ? -1.2 : i < E ? -0.6 : -0.4))];
+      const guess = [0, ...names.map((_, i) => (i < E ? -0.5 : -0.4))];
       const w = [0, ...guess.slice(1)];
       for (let it = 0; it < 12; it++) {
         const A = w.map((_, i) => w.map((_, j) => (i === j && i ? 1 : 0)));
@@ -121,7 +117,7 @@ if (!isMainThread) {
         const all = await Promise.all(shakes.map((d, k) => attempt({ n, row: unvec(S.v.map((q, i) => q + d[i])), seed: 1 + round * BATCH + k, skill })));
         const s = sum(all);
         show(n, s, unvec(S.v));
-        const beta = fit(shakes, all.map((r) => (r.won ? 1 : 0))).map((q) => Math.min(-0.15, q));
+        const beta = fit(shakes, all.map((r) => (r.won ? 1 : 0))).map((q) => Math.min(-0.08, q));
         const want = logit(TRY) - logit(Math.max(0.05, Math.min(0.95, s.win)));
         const step = Math.max(0.35, 1 / (1 + round * 0.3));
         const b = beta.slice(0, E);

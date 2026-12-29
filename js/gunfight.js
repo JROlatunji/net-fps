@@ -55,7 +55,7 @@ export function stepFive(world, V, dt, many, up, d) {
   const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.5));
   V.long = T.hill.long * (many > 1 ? 1 : 0.7);
   const B = balanceFor(many);
-  V.E = B.foes[[0, 1, 2, 3, 4, 4][LEGS.indexOf(V.leg)]], (V.K = B.kinds);
+  V.B = B.groups;
   V.kneelers = (n) => { for (let j = share(V, n, 'kneelers'); j > 0; j--) over(world, V, up); };
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
@@ -87,19 +87,22 @@ function squads(world, V, left, list) {
   const q = V.queue[0];
   // (never so many of them that you can't see the deck: if you've not dealt with the last lot, the next can wait)
   // (q[3]: what's got to be done with first. No more than two sorts of anything big at once: his)
-  if (q && (!q[3] || q[3]()) && ((V.legT >= q[0] && (left < 14 + 7 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
+  if (q && (!q[3] || q[3]()) && ((V.legT >= q[0] && (left < 14 + 7 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), lot(V, q[4]), q[2]();
   return !V.queue.length;
 }
 const some = (v) => Math.max(0, Math.round(v));
-// So many of them, for so many of you (cakebalance.js): what's written, times that part of the fight's number, times that sort's. What's left over is owed to the next lot of them, so that a little more on a number is a little more of them,
-// and not one extra in every lot at once. (The first of a sort always turns up)
+const named = (names, list) => { names.split(' ').forEach((name, i) => (list[i][4] = name)); return list; };
+// So many of them, for so many of you (cakebalance.js): what's written, times the number for the lot it comes in. What sorts there are in a lot is as written; only how many. What's left over is owed to the next time that lot comes round,
+// and the first of each sort in it always turns up
 const SORT = { [USHER]: 'ushers', [WISHER]: 'wishers', [CANDLE]: 'candles', [GLUTTON]: 'gluttons', [PALLBEARER]: 'pallbearers', [SPACER]: 'franks' };
+const lot = (V, name) => { V.G = name; V.E = V.B?.[name] ?? 1; };
 function share(V, n, sort) {
   if (!(n > 0)) return 0;
   const owed = (V.owed ??= {});
-  const due = (owed[sort] ?? 0) + n * (V.E ?? 1) * (V.K?.[sort] ?? 1);
-  const come = Math.max(sort in owed ? 0 : 1, Math.floor(due + 0.5));
-  owed[sort] = due - come;
+  const key = `${V.G}:${sort}`;
+  const due = (owed[key] ?? 0) + n * (V.E ?? 1);
+  const come = Math.max(key in owed ? 0 : 1, Math.floor(due + 0.5));
+  owed[key] = due - come;
   return come;
 }
 // Somebody says something. (Nobody does in here but where he's asked for it: the Groom, Dec 29. So it goes straight out, and doesn't wait its turn: director.js)
@@ -112,7 +115,7 @@ function held(V, come) {
 }
 // The first of them: Kneelers, up through the deck in front of you, and straight at you. Something easy to shoot (his: “giving them some easy target practice before the game becomes much harder”)
 export function swarm(world, of, V = {}) {
-  if ((V.E ?? 1) * (V.K?.kneelers ?? 1) > 1) of = share(V, of, 'kneelers'); // (the balance can only add to these: “The opening needs way more kneelers”, his)
+  if ((V.E ?? 1) > 1) of = share(V, of, 'kneelers'); // (the balance can only add to these: “The opening needs way more kneelers”, his)
   const solid = [...CRATES, ...BLOCKS];
   let at = 0;
   for (let n = 0; n < of; n++) {
@@ -155,7 +158,7 @@ function bottom(world, V, dt, { k, left, next, d, many }) {
   // (stood there looking at them won't keep everybody else away for ever)
   const alone = () => !V.walls?.length || V.legT > 56;
   if (V.legT > 0.7 && !V.told) (V.told = 1), says(world, 'five1');
-  const out = squads(world, V, left, [
+  const out = squads(world, V, left, named('opening opening opening bottom1 bottom2 bottom3 bottom4 bottom5 bottom6', [
     [T.first, -1, () => swarm(world, Math.ceil(praying(V, many) * 0.45), V)],
     [T.first + 2.6, -1, () => swarm(world, Math.ceil(praying(V, many) * 0.3), V)],
     [T.first + 5.2, -1, () => swarm(world, Math.floor(praying(V, many) * 0.25), V)],
@@ -167,12 +170,13 @@ function bottom(world, V, dt, { k, left, next, d, many }) {
     // (it's there, on the left, in plain sight, before anybody's put behind it)
     [48, 2.5 + 0.7 * k, () => ((V.singers = 0), procession(world, V, [0, 2, Z(30)], 2 + some(0.5 * k), 0, ['l'], 16.4))],
     [56, 3 + k, () => (mob(world, V, a, some(0.6 + 0.4 * k * f)), squad(world, V, WISHER, b, some(0.4 * k), 3), squad(world, V, USHER, a, some(0.6 * k), 2.4), squad(world, V, GLUTTON, b, some(0.5 * k), 2.4), V.kneelers(some(0.4 * k))), alone],
-  ]);
+  ]));
   choir(world, V, dt);
   if (out && V.legT > 42 && alone() && left <= 1 + 0.6 * k) (V.singers = 0), next('vurst', 0.2);
   void d, dt;
 }
 function vurst(world, V, dt, { many, k, left, next, d, up }) {
+  lot(V, 'vurst');
   if (!V.started) (V.started = true), (V.more = 4), wakeBoss(world, V, 'vurst', many);
   // (his vow, from the jumps: the Groom's own words)
   if (V.legT > 0.35 && V.vowed !== 1) (V.vowed = 1), says(world, 'w_v');
@@ -189,17 +193,18 @@ function vurst(world, V, dt, { many, k, left, next, d, up }) {
 function middle(world, V, dt, { k, left, next, many }) {
   const f = V.f_ * T.many[1] * (many > 1 ? 1 : T.alone);
   const flames = 1 + some(0.28 * k);
-  const out = squads(world, V, left, [
+  const out = squads(world, V, left, named('middle1 middle2 middle3 middle4 middle5', [
     [0.5, 99, () => (dropDome(world, V, DOMES[0]), squad(world, V, USHER, [0, 2, DOMES[0][2]], 1 + some(0.4 * k), 1.5), mob(world, V, RIFTS[1], some(0.6 * k * f)))],
     [4, 99, () => squad(world, V, CANDLE, RIFTS[0], flames, 3)],
     [16, 3 + k, () => { procession(world, V, [0, 2, Z(37.6)], 2 + some(0.6 * k), some(0.6 + 0.3 * k), many > 1 ? ['l', 'r'] : ['l']), (V.singers = 1 + some(0.3 * k)), outside(world, V, 1, 1, times(USHER, 0.2 + 0.25 * k)); }, () => !busy(V, WATCHER, CANDLE)],
     [27, 4 + k, () => (mob(world, V, RIFTS[1], some(0.6 + 0.6 * k * f)), squad(world, V, GLUTTON, RIFTS[0], some(0.6 + 0.4 * k), 2.6), V.kneelers(some(0.4 * k)))],
     [38, 3 + k, () => ((V.singers = 0), squad(world, V, WISHER, RIFTS[0], 1 + some(0.25 * k), 3), squad(world, V, CANDLE, RIFTS[1], flames, 3), squad(world, V, USHER, RIFTS[1], some(0.3 * k), 2.4)), () => !V.walls?.length],
-  ]);
+  ]));
   choir(world, V, dt);
   if (out && V.legT > 30 && left <= 1 + 0.6 * k && !V.walls?.length && !busy(V, WATCHER)) (V.singers = 1), unseal(world, 1), next('futlong', 1);
 }
 function futlong(world, V, dt, { many, k, left, next, d }) {
+  lot(V, 'futlong');
   if (!V.started) (V.started = true), (V.more = 8), (V.wrecks = [0, 1, 2, 3]), wakeBoss(world, V, 'futlong', many);
   choir(world, V, dt);
   if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
@@ -218,6 +223,7 @@ function plug(world, V, dt, { up, next }) {
   next('hill', 1.4);
 }
 function hill(world, V, dt, { k, many, up, left, next, d }) {
+  lot(V, `hill${V.pulled + 1}`); // (one for each quarter of the magnet's charge)
   const H = T.hill;
   const on = up.some((p) => inRing(p.m));
   const sung = V.boss && !V.boss.dead && V.boss.do === 'sing';
