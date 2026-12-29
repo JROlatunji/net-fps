@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { DECKS_CP } from '../js/deckplan.js';
 import { STATION } from '../js/level3.js';
-import { WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
+import { WATCHER, WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog, spawnHotdog } from '../js/horde.js';
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T, packFive } from '../js/gunfight.js';
 import { D, SAYS, lasts } from '../js/doomed.js';
@@ -14,8 +14,11 @@ import { chaperone } from '../js/rites.js';
 import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
-import { clearLine, rayWall, solidAt } from '../js/geo.js';
+import { clearLine, groundUnder, rayWall, solidAt } from '../js/geo.js';
 import { CRATES, HILL, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
+import { keysFor, muster, sorts } from '../js/ranks.js';
+import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
+import { C, PARTS, stalls } from '../js/concert.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -32,8 +35,9 @@ const game = (who = ['groom'], leg = null) => {
   const V = w.dir.dk;
   assert.equal(V.act, 'fight');
   // (nothing coming but what a test asks for)
-  const quiet = () => { for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) (w.horde.on[i] = 0), w.horde.alive--; V.f.all.clear(); };
-  if (leg !== null) quiet(), Object.assign(V, { leg, started: true, queue: [[1e9, -1, () => {}]], more: 1e9, legT: 0 });
+  const quiet = () => { for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) (w.horde.on[i] = 0), w.horde.alive--; V.f.all.clear(), (V.orbs = []); };
+  // (nobody left would bring the next of them on: gunfight.js T.early)
+  if (leg !== null) quiet(), Object.assign(V, { leg, started: true, legT: 0, calm: -1e9, spent: -1e9 });
   const put = (kind, x, y, z, more) => { const f = add(w, V, kind, x, y, Z(z), more); return f; };
   const what = (k) => seen.filter((e) => e.what === k);
   // from [x, y, z], at a spot: aimed, and one shot
@@ -60,7 +64,7 @@ const TESTS = {
     // (as far up as you like, and everybody down: the same. No checkpoints)
     Object.assign(g.w.dir.dk, { leg: 'hill', clock: 40 }), g.at(0, 0, 4, 50), Object.assign(g.w, { fail: 0.05 }), g.run(1);
     assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'the whole five minutes');
-    near(g.P(0).m.y, 0, 0.1, 'from the way in'), assert.ok(g.w.dir.dk.ease < 0.7, 'and fewer of them each time');
+    near(g.P(0).m.y, 0, 0.1, 'from the way in'), assert.equal(g.w.dir.dk.ease, easeOf(2), 'and fewer of them each time');
   },
   // what's in front of a lid stops at it; from the side it doesn't, nor through the slot while it's open; and the gauntlet knocks it out of the way
   lid() {
@@ -84,18 +88,20 @@ const TESTS = {
   dome() {
     const g = game(['groom', 'maid'], 'bottom');
     const f = dropDome(g.w, g.V, [0, 0, Z(12)]);
-    const u = g.put(USHER, 1.2, 0, 12.5);
+    const u = g.put(USHER, 1.2, 0, 12.5); hold(g, u);
     g.at(0, 0, 0, 3), g.at(1, 24, 0, 3), g.run(1.3), assert.equal(f.dome, 1);
+    const full = g.h.hp[g.i(f)];
     const l = g.light(f);
     g.shoot(0, l.slice(0, 3), 0.6);
-    assert.equal(g.h.hp[g.i(f)], 160, 'from outside');
+    assert.equal(g.h.hp[g.i(f)], full, 'from outside');
     // (whatever it is, for as long as you like, and whoever's in there with it)
     for (const cause of ['gun', 'cast', 'boom', 'soak']) damageHotdog(g.h, g.i(f), 99999, 0, 0, 0, 0, g.w.events, [...g.w.players.keys()][1], cause, g.w.time), damageHotdog(g.h, g.i(f), 99999, 0, 0, 0, 0, g.w.events, null, 'boom', g.w.time);
     damageHotdog(g.h, g.i(u), 99999, 0, 0, 0, 0, g.w.events, [...g.w.players.keys()][1], 'gun', g.w.time);
     assert.ok(g.i(f) >= 0 && g.i(u) >= 0 && f.dome === 1, 'nothing gets in');
     g.P(0).c.hp = g.P(0).c.maxHp, g.at(0, 0, 0, 10.4), g.run(1);
-    const { hp, maxHp } = g.P(0).c;
-    assert.ok(hp < maxHp * 0.85 && hp > maxHp * 0.3, `it costs you: ${hp}`);
+    assert.equal(g.P(0).c.hp, g.P(0).c.maxHp, 'being in there costs you nothing');
+    const out = g.put(USHER, 12, 0, 12); hold(g, out); const was = g.h.hp[g.i(out)];
+    g.shoot(0, g.light(out).slice(0, 3), 0.4), assert.equal(g.h.hp[g.i(out)], was, 'and nothing gets out of it');
     g.shoot(0, g.light(f).slice(0, 3), 0.9);
     assert.equal(g.i(f), -1, 'from inside'), assert.equal(g.what('glass').length, 1);
     assert.ok(g.i(u) < 0 || u.do === 'reel' || g.what('shell'), 'and they reel');
@@ -214,28 +220,100 @@ const TESTS = {
     // and when he goes, so does the veil: not before
     Object.assign(L, { do: 'stun', t: 3, stage: 2, shield: 0, hp: 5 }), hit(1e4), assert.equal(L.do, 'dying'), assert.equal(g.w.gates.veil0, 1), g.run(3.9), assert.equal(g.w.gates.veil0, 0), assert.equal(g.V.leg, 'middle');
   },
-  // the hill: it charges while there's somebody in the ring, and waits if there isn't; a Frank on the plug takes it back down, but never past a quarter it's had; each quarter pulls something; and at the end of it, that's it
+  // the hill: it charges while there's somebody in the ring, and waits if there isn't; a Kneeler at the plug takes it back a bit, but never past a quarter it's had; and at the end of it, that's it, whoever's left
   hill() {
     const g = game(['groom', 'maid'], 'plug');
     for (const p of g.w.players.values()) p.c.invincible = true;
     g.at(1, 20, 0, 5), g.at(0, 0, 4, 50), g.run(1), assert.equal(g.V.leg, 'plug');
     g.at(0, PLUG.x, 4, 57), g.run(0.1), assert.equal(g.V.leg, 'hill');
     const { V } = g;
-    const still = () => { V.more = 1e9, (V.singers = 0), (V.started = true); };
-    still(), g.at(0, HILL.x, 4, 54), g.run(3), still();
+    assert.equal(V.boss?.what, 'ghrill'), assert.equal(g.what('overture').length, 1), assert.equal(g.what('muster').at(-1).n, 2, 'and there they all are, behind you');
+    const clear = () => { for (const f of [...V.f.all.values()]) if (f.kind !== WATCHER) V.f.all.delete(f.id); for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.id[i] !== V.boss?.id) (g.h.on[i] = 0), g.h.alive--; V.con.over = true, (V.orbs = []); };
+    clear(), g.at(0, HILL.x, 4, 54), g.run(1);
     const was = V.charge;
-    g.run(4), near(V.charge - was, 4, 0.2, 'a second a second');
+    g.run(4), near(V.charge - was, 4, 0.2, 'a second a second, with her there or not');
     g.at(0, 13, 4, 46), g.run(2), near(V.charge, was + 4, 0.2, 'nobody there');
-    const lid = g.put(PALLBEARER, 12, 4, 47);
-    const f = g.put(SPACER, 0, 4, 55, { plug: true });
-    g.at(0, HILL.x, 4, 54), (V.charge = T.hill.long * 0.25 - 0.1), g.run(0.3);
-    assert.equal(V.pulled, 1), assert.equal(f.hat, 0, 'their hats');
-    doing(f, 'tug', 99), (V.charge = T.hill.long * 0.25 + 1), g.run(3);
-    near(V.charge, T.hill.long * 0.25, 0.05, 'and no further back than that');
-    doing(f, 'reel', 99), (V.charge = T.hill.long * 0.5 - 0.1), g.run(0.3), assert.equal(lid.lid, 0, 'their lids'), assert.equal(V.boss?.what, 'ghrill');
-    V.boss = null, (V.charge = T.hill.long * 0.75 - 0.1), g.run(0.4), assert.equal(f.do, 'stuck', 'and them');
-    V.charge = T.hill.long - 0.1, g.run(0.4), assert.equal(V.act, 'clear'), assert.equal(g.h.alive, 0);
+    // one of them, after the plug
+    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(50), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 30), (V.pulled = 1);
+    g.at(0, 13, 4, 46), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 29 && V.charge >= T.hill.long * 0.25 - 0.01, `and it goes back: ${V.charge}`);
+    for (let k = 0; k < 40; k++) g.run(0.5), g.at(0, 13, 4, 46); near(V.charge, T.hill.long * 0.25, 0.05, 'and no further back than that');
+    clear(), g.at(0, HILL.x, 4, 54), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'clear', 'with her still there'), assert.equal(g.h.alive, 0);
     g.run(T.won + 0.5), assert.notEqual(g.w.dir.stage, 'decks');
+  },
+  // everybody on a tier's there at once: as many as it says, none of them a Frank, no Gluttons in a bubble; and nobody stood in anything, or on top of you
+  ranks() {
+    for (const n of [1, 2, 4, 8]) {
+      const g = game(['groom', 'maid', 'caterer', 'bestman', 'dj', 'crasher', 'photo', 'ring'].slice(0, n), 'bottom');
+      for (const tier of [0, 1, 2]) {
+        g.quiet(), (g.V.orbs = undefined);
+        const [open, hid] = BALANCE[n].foes[tier];
+        const orbs = muster(g.w, g.V, tier, [open, hid], n);
+        const all = [...g.V.f.all.values()].filter((f) => f.kind !== WATCHER);
+        const kneel = Array.from({ length: g.h.used }, (_, i) => i).filter((i) => g.h.on[i] && g.h.kind[i] === KNEELER);
+        assert.equal(all.length + kneel.length, open + hid, `${n}, ${tier}: all of them`), assert.equal(orbs.length, keysFor(tier, hid).length);
+        assert.ok(!all.some((f) => f.kind === SPACER)), assert.ok(all.every((f) => f.kind !== GLUTTON || !f.hid), 'no Gluttons in there');
+        const in_ = (i) => orbs.some((o) => Math.hypot(g.h.x[i] - o.at[0], g.h.z[i] - o.at[2]) < o.R);
+        assert.equal(all.filter((f) => f.hid).length + kneel.filter(in_).length, hid, 'so many in bubbles');
+        for (const i of [...all.map(g.i), ...kneel]) assert.ok(!solidAt(g.h.x[i], g.h.y[i] + 0.8, g.h.z[i]) && Math.abs(groundUnder(g.h.x[i], g.h.z[i], g.h.y[i] + 0.6) - g.h.y[i]) < 0.1, 'stood on something, and not in it');
+        assert.ok(g.h.alive <= 245, `${n}, ${tier}: ${g.h.alive}`);
+      }
+    }
+    assert.equal(Object.values(sorts(1, 83)).reduce((a, b) => a + b), 83);
+    assert.equal(easeOf(0), 1), assert.equal(easeOf(EASE.by), EASE.least), assert.equal(easeOf(50), EASE.least), near(easeOf(1) - easeOf(2), easeOf(3) - easeOf(4), 1e-9, 'a bit at a time');
+  },
+  // in a bubble they wait, whoever's about; till there's one of you in there with them. Kill its heart and they reel; leave it, and its time comes, and they're out
+  waiting() {
+    const g = game(['groom', 'maid'], 'bottom');
+    for (const p of g.w.players.values()) p.c.invincible = true;
+    const [o] = muster(g.w, g.V, 0, [1, 12], 2);
+    for (const f of [...g.V.f.all.values()]) if (!f.hid && f.kind !== WATCHER) g.V.f.all.delete(f.id), (g.h.on[g.i(f)] = 0);
+    const [x, z] = [o.at[0], -182 - o.at[2]];
+    const there = () => { let n = 0; for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.id[i] !== o.id && Math.hypot(g.h.x[i] - o.at[0], g.h.z[i] - o.at[2]) < o.R) n++; return n; };
+    const hid = there();
+    g.at(0, 20, 0, 3), g.at(1, 22, 0, 3), g.run(8), assert.equal(there(), hid, 'they wait'), assert.equal(g.what('bolt').length, 0);
+    // in there: a moment, and then they know about it; and they don't come out after you
+    g.at(0, x + 2.5, 0, z), g.run(0.8), assert.equal(o.awake, false), g.run(1), assert.equal(o.awake, true);
+    g.run(3), assert.ok(g.what('maul').length + g.what('bolt').length + g.what('windup').length > 0, 'and they mind');
+    g.at(0, 20, 0, 3), g.run(3), assert.ok(there() >= hid - 1, 'and they stop in there'), assert.equal(o.awake, false);
+    o.due = 0.2, g.run(0.6), assert.equal(g.what('glass').length, 1), g.run(6), assert.ok(there() < hid / 2, 'out they come');
+  },
+  // the bosses come when they come, whatever's left; or a bit after there's nobody
+  clockwork() {
+    const g = game(['groom'], null);
+    g.P(0).c.invincible = true;
+    for (let t = 0; t < 46 && g.V.leg === 'bottom'; t += 0.5) g.at(0, 25, 0, 1.5), g.run(0.5, 30);
+    assert.equal(g.V.leg, 'vurst'), near(g.V.spent, T.vurst, 0.8, 'on time'), assert.ok(g.h.alive > 8, 'and there they all still are');
+    const o = game(['groom'], null);
+    o.quiet(), (o.V.started = true), o.run(T.early + 0.4), assert.equal(o.V.leg, 'vurst', 'nobody left');
+    const m = game(['groom'], 'middle');
+    m.P(0).c.invincible = true, m.at(0, 0, 2, 26), hold(m, m.put(USHER, 5, 2, 40)), Object.assign(m.V, { spent: T.futlong - 1, legT: 9 }), m.run(0.5), assert.equal(m.V.leg, 'middle'), m.run(0.8), assert.equal(m.V.leg, 'futlong');
+    // and there's no hurting him till his Chaperones are gone
+    m.run(5.4);
+    const L = m.V.boss, hit = () => { const was = L.hp; (L.do = 'stare'), (L.t = 2), (L.from = L.to = 0), (L.long = 3), damageHotdog(m.h, slot(m.h, L.id), 20, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time); return was - L.hp; };
+    assert.equal(hit(), 0), assert.ok(packFive(m.V).wd?.length, 'and you can see why');
+    for (const f of [...m.V.f.all.values()]) if (f.kind === CHAPERONE) damageHotdog(m.h, m.i(f), 1e5, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time);
+    m.run(0.1), assert.ok(hit() > 5, 'and then there is');
+  },
+  // her choir: on the beat, all of it, and told a bar ahead; kill them and there's more, on a bar; kill her, and that's the end of it
+  concert() {
+    const g = game(['groom', 'maid'], 'plug');
+    for (const p of g.w.players.values()) p.c.invincible = true;
+    g.at(0, 0, 4, 57), g.at(1, 3, 4, 54), g.run(0.1);
+    const { V } = g;
+    for (const f of [...V.f.all.values()]) if (f.kind !== SINGER) V.f.all.delete(f.id), (g.h.on[g.i(f)] = 0);
+    V.orbs = []; const K = V.con, n = C.many[2];
+    const choir = () => [...V.f.all.values()].filter((f) => f.kind === SINGER);
+    assert.equal(choir().length, n), assert.equal(stalls(n).length, n);
+    const at = [];
+    for (let t = 0; t < 14; t += 1 / 60) { const was = V.f.shots.length ? Math.max(...V.f.shots.map((b) => b.id)) : 0; g.at(0, 0, 4, 54), g.at(1, 3, 4, 54), g.run(1 / 60); for (const b of V.f.shots) if (b.k === 8 && b.id > was) at.push(g.w.time - K.t0); }
+    assert.ok(at.length >= 12, `${at.length} of them`), assert.ok(at.every((t) => t > -0.02 && Math.abs(t / 0.25 - Math.round(t / 0.25)) < 0.09), 'all on the beat');
+    const told = g.what('phrase'); assert.ok(told.length >= 5 && told[0].b === 0 && told.every((e, i) => e.b === i), 'a bar ahead');
+    for (let b = 0; b < 4; b++) for (let s = 0; s < 8; s++) assert.ok([0, 1, 2, 3, 4, 5, 6, 7].some((e) => PARTS[b](s, 8, e)) || b < 2, 'everybody gets a go');
+    const kill = () => { for (const f of choir()) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); g.run(0.1); };
+    kill(), assert.equal(choir().length, 0), g.run(C.again - 1), assert.equal(choir().length, 0, 'some peace'), g.run(3.2), assert.equal(choir().length, n, 'and there they are again'), assert.equal(g.what('summon').length, 1);
+    const L = V.boss; assert.equal(L.do, 'sing');
+    damageHotdog(g.h, slot(g.h, L.id), 1e6, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time), assert.equal(L.do, 'dying'), g.run(3), assert.equal(choir().length, 0, 'and they go with her'), assert.equal(V.boss, null), assert.equal(V.act, 'fight');
+    g.run(C.again + 3), assert.equal(choir().length, 0, 'for good');
   },
   // over the edge's still death; and somebody can get to you
   edge() {
@@ -282,7 +360,7 @@ const TESTS = {
         if (w.dir.dk?.act === 'fight') for (const p of who) { const a = !p.c.down && target(w, w.dir.dk, p, 'nearest'); const { m } = p; if (a) applyInput(w, p.id, parseInput({ f: 0, s: 0, yaw: Math.atan2(-(a.at[0] - m.x), -(a.at[2] - m.z)), pitch: Math.atan2(a.at[1] - m.y - 1.6, Math.hypot(a.at[0] - m.x, a.at[2] - m.z)), atk: true, dt: 1 / 30 })); }
         tickWorld(w, 1 / 30);
       }
-      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 14 && t < 65, `${n} of them, stood still: ${t.toFixed(0)} s`); // (it starts gently, now: his, Dec 29)
+      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 7 && t < 65, `${n} of them, stood still: ${t.toFixed(0)} s`); // (it starts gently, now: his, Dec 29)
     }
   },
   // the way up's shut till you've won where you are; every way up; and only to you
@@ -297,42 +375,24 @@ const TESTS = {
     assert.ok(-182 - g.h.z[g.i(f)] < 20, 'they come down through it'), g.quiet();
     const u = g.put(USHER, 0, 2, 26); hold(g, u), g.at(0, 0, 0, 14);
     const hp = g.h.hp[g.i(u)]; g.shoot(0, g.light(u), 0.4), assert.ok(g.i(u) < 0 || g.h.hp[g.i(u)] < hp, 'and you can shoot up through it'), g.quiet();
-    // Vurst's dead: up you go; and no further
-    Object.assign(V, { leg: 'vurst', started: true, boss: { what: 'vurst', dead: true, id: -1 } }), g.run(0.2);
+    // Vurst's dead: up you go; and as far as the module, but not to it
+    Object.assign(V, { leg: 'vurst', started: true, boss: { what: 'vurst', dead: true, id: -1 } }), g.run(0.1);
     assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 1]), assert.equal(g.what('unseal').length, 1), assert.equal(V.leg, 'middle');
-    Object.assign(V, { rest: 0, started: true, queue: [[1e9, -1, () => {}]], legT: 0 });
-    assert.ok(rush(0, 0, 14).z > 25, 'up you go');
-    for (const x of [0, -12, 18, 31]) { const m = rush(x, 2, x === 31 ? 30 : 36); assert.ok(m.z < 44.1 && !(m.z > 34.8 && m.x > 22.3), `but no further, from ${x}: ${JSON.stringify(m)}`); }
-    // (there's no waiting it out: somebody's still about, and it stays shut. Then nobody is)
-    for (let n = 0; n < 5; n++) hold(g, g.put(USHER, n, 2, 30));
-    V.queue = [], V.legT = 200, g.run(0.2), assert.equal(V.leg, 'middle'), assert.equal(g.w.gates[VEIL_GATES[1]], 1);
-    g.quiet(), g.run(0.2), assert.equal(V.leg, 'futlong'), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 0]);
-    g.quiet(), (V.boss = null), assert.ok(rush(0, 2, 36).z > 45, 'all the way');
+    g.run(0.1), g.quiet(), (V.orbs = []), Object.assign(V, { started: true, legT: 0, calm: -1e9, spent: -1e9 });
+    assert.ok(rush(0, 0, 14).z > 25, 'up you go'), assert.ok(rush(0, 2, 36).z > 45, 'and up again');
+    for (const x of [0, -11, 12]) { const m = rush(x, 4, 47); assert.ok(m.z < 53.6, `but not to that, from ${x}: ${JSON.stringify(m)}`); }
+    // Fûtlong's dead, and there's nothing in the way
+    Object.assign(V, { leg: 'futlong', started: true, boss: { what: 'futlong', dead: true, id: -1 } }), g.run(0.1);
+    assert.equal(V.leg, 'plug'), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 0]), assert.ok(rush(0, 4, 47, 0, 2).z > 54, 'all the way');
     // and another go shuts them again
     Object.assign(g.w, { fail: 0.05 }), g.run(1), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [1, 1]);
-  },
-  // nobody who comes on the bottom tier comes from behind the veil; and there's never a Chaperone and a sniper and a wall with Ushers behind it, all at once
-  order() {
-    const g = game(['groom', 'maid', 'caterer', 'bestman'], null);
-    for (const id of g.w.players.keys()) g.w.players.get(id).c.invincible = true;
-    const met = new Set(); let had = false;
-    for (let t = 0; t < 75 && g.V.leg === 'bottom'; t += 0.1) {
-      for (let n = 0; n < 4; n++) g.at(n, n * 2 - 3, 0, 2);
-      g.run(0.1);
-      for (const f of g.V.f.all.values()) if (!met.has(f.id) && f.kind !== SINGER && f.kind !== PALLBEARER /* (they come through it, down the steps: his) */) met.add(f.id), assert.ok(g.V.leg !== 'bottom' || -182 - g.h.z[g.i(f)] < 23.7, `${f.kind} behind it`);
-      const all = [...g.V.f.all.values()];
-      if (all.some((f) => f.kind === CHAPERONE)) (had = true), assert.ok(!all.some((f) => f.kind === USHER && f.wall), 'no Ushers behind that one');
-      if (Math.round(t * 10) % 12 === 0) for (const f of all) if (f.do !== 'out' && g.i(f) >= 0) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, null, 'gone', g.w.time);
-      for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.kind[i] === KNEELER) (g.h.on[i] = 0), g.h.alive--;
-    }
-    assert.ok(had), assert.equal(g.V.leg, 'vurst');
   },
   // the Chaperones: while there's one looking after it, nobody can hurt the wall; and you can't get at one from the middle, down the side or out there
   // it keeps up with whoever it's looking after, off to one side; and there's never any of its light further than it can reach
   chaperones() {
     const g = game(['groom', 'maid'], 'bottom');
     for (const n of [0, 1]) g.P(n).c.invincible = true;
-    g.run(0.1), (g.V.queue = []), g.V.wall_([0, 2, Z(30)], 3, 0, ['l', 'r'], 16.4);
+    g.run(0.1), g.V.wall_([0, 2, Z(30)], 3, 0, ['l', 'r'], 16.4);
     const all = () => [...g.V.f.all.values()];
     const at = (f) => [g.h.x[g.i(f)], g.h.z[g.i(f)]];
     let far = 0;
@@ -341,7 +401,7 @@ const TESTS = {
       for (const [id, x, , z] of worldEntities(g.w).find?.((e) => e?.dk)?.dk?.wd ?? packFive(g.V).wd ?? []) { const [a, b] = at(all().find((f) => f.id === id)); far = Math.max(far, Math.hypot(a - x, b - z)); }
     }
     assert.ok(far > 3 && far <= 14.5, `never over the whole map: ${far.toFixed(1)}`);
-    const [a, b] = all().filter((f) => f.kind === CHAPERONE);
+    const [a, b] = all().filter((f) => f.kind === CHAPERONE).sort((p, q) => p.near - q.near);
     const lid = all().find((f) => f.kind === PALLBEARER);
     const hurt = () => { const was = g.h.hp[g.i(lid)]; damageHotdog(g.h, g.i(lid), 60, g.h.x[g.i(lid)], g.h.z[g.i(lid)] - 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - (g.h.hp[g.i(lid)] || 0); };
     const kill = (f) => { damageHotdog(g.h, g.i(f), 1e5, g.h.x[g.i(f)], g.h.z[g.i(f)] + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time), g.run(0.1); };
@@ -353,10 +413,10 @@ const TESTS = {
   marching() {
     for (const [px, pz, seed] of [[0, 3], [-18, 4], [22, 5], [9, 9], [-9, 13], [20, 16]]) {
       const g = game(['groom'], 'bottom');
-      g.P(0).c.invincible = true, g.at(0, px, 0, pz), g.run(0.1), (g.V.queue = []), g.V.wall_([0, 2, Z(35)], 4, 0, [], 16.4);
+      g.P(0).c.invincible = true, g.at(0, px, 0, pz), g.run(0.1), g.V.wall_([0, 2, Z(35)], 4, 0, [], 16.4);
       let idle = 0, worst = 0, was = null, got = 0;
       for (let t = 0; t < 45 && !got; t += 0.5) {
-        g.at(0, px, 0, pz), g.run(0.5), (g.V.queue = []);
+        g.at(0, px, 0, pz), g.run(0.5);
         const all = [...g.V.f.all.values()].filter((f) => f.kind === PALLBEARER);
         if (!all.length) break;
         const c = [0, 1].map((k) => all.reduce((n, f) => n + (k ? g.h.z : g.h.x)[g.i(f)], 0) / all.length);
@@ -371,7 +431,7 @@ const TESTS = {
   smack() {
     let off = 0;
     const all = [];
-    for (const x of [-24, -16, -8, 8, 16, 24]) for (const what of ['sweep', 'charge', 'slam']) {
+    for (const x of [-24, -16, -4, 4, 16, 24]) for (const what of ['sweep', 'charge', 'slam']) {
       const g = game(['groom'], 'vurst');
       g.at(0, x, 0, 4), wakeBoss(g.w, g.V, 'vurst', 1), (g.P(0).c.invincible = true), g.run(5.8), (g.P(0).c.invincible = false);
       const L = g.V.boss ?? wakeBoss(g.w, g.V, 'vurst', 1), i = slot(g.h, L.id);
@@ -385,7 +445,7 @@ const TESTS = {
     console.log('  ', all.join(', ')), assert.ok(off >= 8, `${off} of ${all.length} over the side`);
     // (but you've a jetpack: get on it straight away, and you can get back to it, more often than not)
     let back = 0;
-    for (const x of [-24, -16, 8, 16, 24]) for (const what of ['sweep', 'slam']) {
+    for (const x of [-24, -16, 4, 16, 24]) for (const what of ['sweep', 'slam']) {
       const g = game(['groom'], 'vurst');
       g.at(0, x, 0, 4), wakeBoss(g.w, g.V, 'vurst', 1), (g.P(0).c.invincible = true), g.run(5.8), (g.P(0).c.invincible = false);
       const L = g.V.boss, i = slot(g.h, L.id);
@@ -424,7 +484,7 @@ const TESTS = {
       let { m } = g.P(0); Object.assign(m, { x: (o.box[0] + o.box[1]) / 2, y: o.y, z: Z(o.box[3] - 1), vx: 0, vy: 0, vz: 0, g: 1, ju: 0, jh: 0 });
       let far = 0;
       for (let t = 0; t < 4; t += 1 / 60) { g.P(0).c.hp = 150, g.P(0).c.down = 0; if (m.y > -4) far = Math.max(far, -182 - m.z); g.input.p0 = { f: 1, yaw: 0, sprint: true, jump: Math.floor(t * 4) !== 1 }; g.run(1 / 60), ({ m } = g.P(0)); if (m.y < -4) break; }
-      assert.ok(far < (o.e < 0 ? [24, 44] : [19.8, 34.8])[k], `not past the veil: ${far.toFixed(1)}`);
+      assert.ok(far < (o.e < 0 ? [24, 53.6] : [19.8, 53.6])[k], `not past the veil: ${far.toFixed(1)}`);
     }
   },
   // and bots get all the way through it, with nothing in what's sent that shouldn't be

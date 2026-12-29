@@ -171,7 +171,7 @@ export const plugged = (world, V) => (V?.leg === 'hill' && V.act === 'fight' ? {
 // Who's not moving: everybody, for the first couple of seconds; and whoever's in a bubble, till one of you is
 export const stillAt = (V) => (x, z) => {
   if (V.act !== 'fight') return false;
-  if (V.leg === 'bottom' && V.spent < T.first) return 'still';
+  if (V.leg === 'bottom' && V.legT < T.first) return 'still';
   for (const f of V.orbs ?? []) if (f.dome > 0 && !f.awake && Math.hypot(x - f.at[0], z - f.at[2]) < f.R + 0.2) return 'still';
   return false;
 };

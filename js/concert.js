@@ -53,7 +53,7 @@ export function stepConcert(world, V, dt, up, many) {
     const i = slot(h, f.id);
     if (i < 0) continue;
     if (f.do === 'rise') h.y[i] = f.top - 3 * Math.max(0, f.t / 1.2); else h.y[i] = f.top + 0.12 * Math.sin(world.time * 3.14 + f.stall);
-    if (f.do !== 'rise' && f.t <= 0 && f.do !== 'rest') doing(f, 'rest', 0);
+    if (f.t <= 0 && f.do !== 'rest') doing(f, 'rest', 0);
     face(h, i, HILL.x - h.x[i], HILL.z - h.z[i], 4, dt);
   }
   const now = world.time - K.t0;

@@ -17,8 +17,8 @@ import { R as RITES, alight, candle, chaperoneStep, wisher, stepRites, unwatched
 
 export const P = {
   frank: { run: [4.6, 5.8], near: 1.5, wind: 0.45, dmg: 8, again: 1.3, trip: [5, 13], down: 1.3, grope: 2.6, panic: 5, at: 2, tug: 1.15 },
-  usher: { run: 4.6, push: 5.6, shell: 150, want: 12, burst: 4, gap: 0.17, wind: 0.55, rest: [1.1, 2], dmg: 11, v: 25, lead: 0.7, dodge: [6.4, 0.42, 1.7], at: 2, still: 1.2, camp: 3, weak: 0.35 },
-  pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.4, 2.4], open: 0.9, dmg: 14, v: 21, bash: [2.2, 0.75, 55, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
+  usher: { run: 4.6, push: 5.6, shell: 150, want: 12, burst: 4, gap: 0.17, wind: 0.55, rest: [1.1, 2], dmg: 8, v: 25, lead: 0.7, dodge: [6.4, 0.42, 1.7], at: 2, still: 1.2, camp: 3, weak: 0.35 },
+  pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.8, 3], open: 0.9, dmg: 9, v: 21, bash: [2.2, 0.75, 32, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
   glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 60, near2: 3 },
   sing: { rest: [2.6, 4.4], rise: 2, dmg: 95, range: 75, at: 1, lose: 2.6 },
   dome: { r: 3.1, up: 1.25, wake: 1.3, reel: 1.6 }, // m; m up its eye is; s you're in there before they do anything about it; s they reel. (Being in there doesn't hurt: they do. It used to)
@@ -40,7 +40,14 @@ const r2 = (v) => Math.round(v * 100) / 100;
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const say = (world, what, more = {}) => world.events.push({ k: 'deck', what, ...more });
 export const rnd = (w, [a, b]) => a + (b - a) * w.rand();
-export const slot = (h, id) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === id) return i; return -1; };
+// Where somebody is in the horde. (There can be two hundred of them, and it's asked for each of them, every tick: so it remembers where they were)
+export const slot = (h, id) => {
+  const at = (h.where ??= new Map());
+  const was = at.get(id);
+  if (was !== undefined && h.on[was] && h.id[was] === id) return was;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === id) return at.set(id, i), i;
+  return at.delete(id), -1;
+};
 
 // Anything of theirs that hurts one of you: not so much, if there aren't many of you
 const SOFT = [0.48, 0.48, 0.75, 0.82, 0.85];
@@ -291,7 +298,7 @@ export function walk(world, h, i, id, m, speed, dt, r = 0.35, brave = false) {
   const near = Math.hypot(ax, az);
   let [gx, gz, dist] = [m.x, m.z, near];
   if (near > 3 || Math.abs(m.y - h.y[i]) > 0.9) {
-    const s = nextStep(id, h.x[i], h.y[i], h.z[i], m.x, m.y, m.z, world.time);
+    const s = nextStep(id, h.x[i], h.y[i], h.z[i], m.x, m.y, m.z, String(id).startsWith('spot') ? world.time / 5 : world.time); // (somewhere that doesn't move: the way there needn't be worked out again every second)
     if (s) [gx, gz, dist] = [s.x, s.z, s.dist];
   }
   const [dx, dz] = [gx - h.x[i], gz - h.z[i]];

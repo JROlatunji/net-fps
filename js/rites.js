@@ -13,7 +13,7 @@ export const R = {
   chaperone: { reach: 13, back: 4.5, side: 6, run: 3.4 }, // m: no further than that from whoever it's looking after, or there's no light between them and they can be hurt (the Groom, Dec 29: “The chaperones cannot be so far away”); and where it likes to be: that far behind, that far off to one side
   candle: { run: 5.4, want: [9, 17], wind: 0.6, rest: [2, 3.2], v: 13, dmg: 16, fan: [-0.24, 0, 0.24], at: 2, hp: 210 },
   fire: { r: 2.5, long: 5.5, dps: 40, every: 0.25, most: 14 },
-  wisher: { run: 3, want: [13, 21], far: 40, wind: 1.05, many: 3, gap: 0.34, rest: [2.4, 3.6], v: 13, dmg: 36, r: 2.9 },
+  wisher: { run: 3, want: [13, 21], far: 40, wind: 1.05, many: 3, gap: 0.34, rest: [2.4, 3.6], v: 13, dmg: 28, r: 2.9 },
   ring: { far: 9.5, v: 11, dmg: 45, out: 11, up: 5 }, // (a slam's, if it doesn't say: vurst.js does)
   gone: 1.1, // s everybody it was looking after reels for
 };

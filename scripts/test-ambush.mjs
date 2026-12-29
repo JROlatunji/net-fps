@@ -44,11 +44,14 @@ for (const many of [1, 4, 16]) {
   // you come to where they had you, on your feet, out of the way in, with a gun, and there's nobody there: they come at you from in front, a couple of seconds later (his, Dec 29)
   run(0.1);
   const near = () => { const h = w.horde; const l = []; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) l.push(i); return l; };
-  assert.equal(w.dir.dk.act, 'fight'), assert.equal(near().length, 0, 'nobody round you');
+  // (and they're all there already, on that tier, Dec 29: but there's nobody near you, and for a couple of seconds nobody moves)
+  assert.equal(w.dir.dk.act, 'fight'), run(0.1);
   for (const p of all) assert.ok(p.m.g && p.m.z < DOOR - 3 && Math.hypot(p.m.x - FRONT[0], p.m.z - FRONT[1]) < 5 && p.c.gun, 'stood there');
-  run(1.6), assert.equal(near().length, 0, 'a moment to look about');
-  run(0.65), assert.ok(near().length >= 3), assert.equal(w.dir.dk.f.all.size, 0, 'and nobody who shoots');
-  for (const i of near()) assert.ok(DOOR - w.horde.z[i] > 9 && Math.min(...all.map((p) => p.m.z - w.horde.z[i])) > 2, 'in front, and a way off');
+  const there = near(), was = there.map((i) => [w.horde.x[i], w.horde.z[i]]);
+  assert.ok(there.length >= 3, 'there they are');
+  for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) assert.ok(Math.min(...all.map((p) => Math.hypot(p.m.x - w.horde.x[i], p.m.z - w.horde.z[i]))) > 4.4, `nobody round you: ${w.horde.kind[i]}`);
+  run(1.3), there.forEach((i, k) => assert.ok(Math.hypot(w.horde.x[i] - was[k][0], w.horde.z[i] - was[k][1]) < 1.2, 'a moment to look about'));
+  assert.ok(!seen.some((e) => e.what === 'bolt'), 'and nobody shoots'), run(1.6), assert.ok(near().some((i) => Math.min(...was.map(([x, z]) => Math.hypot(w.horde.x[i] - x, w.horde.z[i] - z))) > 0.8), 'and then they come');
   run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are
   // (stood there like that you're likely all dead by now, and it's starting you again by itself: so let it)
