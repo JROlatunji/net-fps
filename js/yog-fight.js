@@ -15,11 +15,11 @@ export const patterns=[
 // Wrist offsets relative to the torso (horizontal) and arena (vertical).
 // Each entry also specifies the bot arm input and the marked point on Yog.
 const guards=[
-  [[3.7,14.9,10,17]],
-  [[2.2,5.2,4,10]],
-  [[4.3,10.3,8,16]],
-  [[7,12.7,2,6]],
-  [[3.7,14.9,10,12],[2.2,5.2,4,14]]
+  [[6.2,16.5,10,17]],
+  [[5.4,7.1,4,10]],
+  [[7.4,10.5,8,16]],
+  [[7.6,13.2,2,6]],
+  [[6.2,16.5,10,12],[5.4,7.1,4,14]]
 ];
 const pose=s=>guards[s.index][s.beat]??guards[s.index][0];
 export const runeRadius=1.15;
@@ -37,7 +37,7 @@ function guard(s,sim){
   const contact=k>=0 && k<=1 && Math.abs(local.y+k*d.y)<=shieldHeight/2;
   s.gx=contact?s.x+k*ray.x:s.hx+shieldOffset;
   s.gy=contact?s.y+k*ray.y:s.hy;
-  s.aligned=s.braced && contact && (s.index!==3 || s.gx-s.tx>9.8);
+  s.aligned=s.braced && contact && (s.index!==3 || s.gx-s.tx>11);
   // Mirror the incident ray about the actual physics body's face normal.
   const outgoing=2*body.getAngle()-Math.atan2(-ray.y,-ray.x);
   const x=s.rx-s.gx,y=s.ry-s.gy;

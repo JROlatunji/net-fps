@@ -35,7 +35,7 @@ export function helpers(tick) {
 // A straight stick lift clears the toe. Lateral input always overrides
 // the ankle, including a deliberate toe-down extension by a human pilot.
 export function pilotMovement(seat,forward,side,paired=false,boss=false){
-  // The shield arm needs both joints to reach overhead. Use the dominant
+  // The four shoulder positions share the existing inputs. Use the dominant
   // stick axis so a little thumb drift doesn't change the selected pose.
   if(boss && seat===5){
     if(Math.max(Math.abs(forward),Math.abs(side))<=.2)return 0;

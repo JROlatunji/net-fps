@@ -20,13 +20,14 @@ for(const [index,sequence] of poses.entries()){
     const mask=pilotMovement(5,up,right,false,true);
     sim.freeStep(mask,5);
     assert.equal(sim.inputs[5],mask);
+    assert.ok(Math.abs(sim.parts[4].getAngle()-sim.parts[5].getAngle())<.02, "straight shield elbow");
   }
   assert.equal(s.phase,'open',patterns[index].name+' arm control');
   assert.equal(s.hull,6);
 }
 assert.equal(pilotMovement(5,1,0),2); // ordinary practice retains separate elbow control
 // Physical stick inputs. Release at the chosen angle, including between hits.
-const pitches=[[.32],[-.17],[.17],[-.26],[.155,-.044]];
+const pitches=[[.27],[-.11],[.21],[-.28],[.075,.045]];
 for(let index=0;index<patterns.length;index++){
   for(const result of ['open','deflect','hurt']){
     const sim=start(index),s=sim.enemy.state;

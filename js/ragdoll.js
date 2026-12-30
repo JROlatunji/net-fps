@@ -7,9 +7,12 @@ import { ground, LIMIT, profile } from './hills.js';
 
 export const STEP = 1/90;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+// Existing arm input masks for rest, reach, low, center and high.
+const shoulderAngles={0:.55,2:1.72,4:.77,8:1.34,10:2.22};
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 export class Brawl {
   constructor(flat=false) {
+    this.straightGuard=flat;
     this.guardPitch=0;
     this.floorHeight=flat ? ()=>0 : ground;
     const world = this.world = new World(Vec2(0,-10));
@@ -64,8 +67,11 @@ export class Brawl {
       const upper=part(arm?'arm':'thigh',base,1.22,a,0,-a/2,(arm?1.63:3.21)/a);
       const lower=part(arm?'forearm':'shin',Vec2(base.x,base.y-a),1.5,b,0,-b/2,(arm?1.98:2.95)/b);
       const end=part(arm?'fist':'boot',Vec2(base.x,base.y-a-b),arm?1.68:3.25,arm?1.4:1.12,arm?0:0.46,arm?-0.65:-0.75,1.1,arm?0.45:2.2);
-      hinge(torso,upper,arm?-1.3:-1,arm?2.7:1.24,arm?690:2600);
-      hinge(upper,lower,arm?-0.06:-1.91,arm?2.19:0.04,arm?450:1800);
+      const locked=i===1 && this.straightGuard;
+      // A fully extended shield has a longer lever arm at the shoulder.
+      hinge(torso,upper,arm?-1.3:-1,arm?2.7:1.24,locked?1250:arm?690:2600);
+      if(locked)hinge(upper,lower,0,0,450);
+      else hinge(upper,lower,arm?-0.06:-1.91,arm?2.19:0.04,arm?450:1800);
       hinge(lower,end,-0.85,0.85,arm?130:715);
     }
     // A pivot in the palm and a sliding shaft give each equipment pilot
@@ -99,7 +105,9 @@ export class Brawl {
       const x=axis(inputs[upper]);
       const y=i<2 ? axis(inputs[upper],2) : axis(inputs[lower]);
       const z=axis(inputs[lower],2);
-      const goals=i<2 ?
+      // The boss shield arm sweeps from the shoulder with the elbow locked.
+      const goals=i===1 && this.straightGuard ?
+        [shoulderAngles[inputs[upper]]??shoulderAngles[0],0,0] : i<2 ?
         [(i===0 ? -.55 : .15)+1.08*x,(i===0 ? .6 : .86)+(y<0 ? .65 : 1.01)*y,-.13*y] :
         [0.12+0.71*x,-0.23+(y<0?1.14:0.23)*y,0.11+0.69*z];
       if (i<2) {

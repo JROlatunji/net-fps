@@ -512,3 +512,4 @@ errors, real frame rate.
 - Dec 30: **Yog-Sausoth boss draft** in combine.html?boss and ?lan&boss. Five directional guards expose eyes beyond reach. Plant a foot in range and align the blade to break each eye. Run `node scripts/test-yog.mjs`.
 - Dec 30: **Yog reflection teamwork**. The left wrist has to reach the ring. Use up/down to adjust shield pitch and release to hold. A block protects hull, reflecting each hit into the rune opens the eye. Tested all five attacks with node scripts/test-yog.mjs.
 - Dec 30: **Yog shield arm reach**. Up lifts shoulder and elbow together, down guards low, left reaches and right centers. Verified a vertical touchscreen drag through Fork Lash and simulated arm inputs through all five attacks.
+- Dec 30: **Straight shield arm against Yog**. Lock the left elbow, drive all four poses from the shoulder and move the wrist rings onto the new arc. Tested all five attacks and portrait touch input.
