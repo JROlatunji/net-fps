@@ -1,3 +1,4 @@
+import {limbMarkers} from './limb-markers.js';
 import { DefaultLoadingManager } from 'three';
 import { Brawl, STEP } from './ragdoll.js';
 import {crewDisplay} from './crew-display.js';
@@ -39,6 +40,7 @@ export function playFight(view) {
       <button data-touch="pause" aria-label="Pause">II</button>
     </div>`;
   const crew=crewDisplay(panel,true);
+  const markers=limbMarkers(panel,arena);
   const action=name=>panel.querySelector('[data-action="'+name+'"]');
   const pauseButton=panel.querySelector('[data-touch="pause"]');
   if (offline) {
@@ -246,6 +248,7 @@ export function playFight(view) {
     const canvas=view.renderer.domElement;
     const draw=[title,state.link,state.t,room.mine,canvas.width,canvas.height];
     if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
+    if(phase==='fight')markers(state.inputs,room.mine);
     lastDraw=draw;
   }
   if (params.has('practice') || params.has('fight')) begin(true);

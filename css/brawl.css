@@ -82,3 +82,16 @@
   .in-room .crew-panel {top:12%}
   .in-room .crew-panel:first-child {left:56px}
 }
+
+/* Seat numbers correspond to join order in the multiplayer room. */
+.limb-map {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#brawl[data-phase]:not([data-phase="fight"]) .limb-map {display:none}
+.limb-map,.crew-panel div {--seat:#c2d4ef;--badge:#0a1933}
+.limb-map .driving,.crew-panel .active {--seat:#6bf5da;--badge:#0b3842}
+.limb-map .own,.crew-panel .pilot {--seat:#ffd154;--badge:#37260b}
+.limb-map path {fill:none;stroke:var(--seat);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.82;filter:drop-shadow(0 1px 1px #081531)}
+.limb-map circle {fill:var(--badge);stroke:var(--seat);stroke-width:1.8}
+.limb-map text {fill:var(--seat);text-anchor:middle;font:800 12px system-ui}
+.crew-panel i {display:inline-grid;place-items:center;font:800 .85em system-ui;width:1.4em;height:1.4em;margin-right:.45em;border-radius:50%;background:var(--badge);color:var(--seat);box-shadow:0 0 0 1px var(--seat)}
+.crew-panel {width:13em}
+@media(max-width:620px),(max-height:490px){.crew-panel{width:11.6em}}

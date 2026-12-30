@@ -1,4 +1,4 @@
-import {axis,seats} from './limbs.js';
+import {axis,seats,order} from './limbs.js';
 import {IS_TOUCH} from './touch.js';
 
 function action(i,mask){
@@ -24,8 +24,8 @@ export function crewDisplay(hud,room=false){
     feet.push(panel.querySelector('em'));
     for(const i of roles){
       const row=document.createElement('div');
-      const label=seats[i].replace(side+' ','');
-      row.innerHTML='<span>'+label+'</span><b></b>';
+      const label=seats[i].replace(side+' ','').replace(/^./,c=>c.toUpperCase());
+      row.innerHTML='<span><i>'+(order.indexOf(i)+1)+'</i>'+label+'</span><b></b>';
       rows[i]=row;
       panel.append(row);
     }
