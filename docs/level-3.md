@@ -633,7 +633,7 @@ It takes the place of everything above about who comes when in the last fight. W
 
 His (Dec 29): “changing the number of enemies and health of bosses to achieve a win rate that is challenging but winnable after about 4-5 tries across the playcounts”. `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8): how many in the open and how many in bubbles, for the bottom, the middle and the end; and the three bosses. Every time you lose, there's a bit less of all of it, down to `EASE.least`. `scripts/balance.mjs` plays it over and over with the bots (`check`, `tune`).
 
-- Since it was made smaller, with the taller cover, Dec 30: goes it takes on average, for 1 to 8 of you: 4.8, 4.6, 4.3, 4.7, 4.4, 4.5, 4.3, 4.5 (20 or so fights at each of the first six goes, for each). Hardly anybody wins before the third. The bots you play with get there in 5 to 9.
+- With six bubbles, Dec 30: goes it takes on average, for 1 to 8 of you: 4.6, 4.7, 4.8, 4.5, 4.3, 4.4, 4.5, 4.7 (16 to 24 fights at each of the first six goes, for each). Hardly anybody wins before the third. The bots you play with take a few more than that.
 - The bots are of “ordinary” skill. They're not his guests: play it, and say which way it's wrong.
 
 ## To decide

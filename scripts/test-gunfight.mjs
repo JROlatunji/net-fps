@@ -435,19 +435,19 @@ const TESTS = {
   // he said it: “you just point and shoot and nothing does much damage to you ever”. Stood still, shooting whatever's nearest, nobody lasts
   stood() {
     for (const n of [1, 2, 4]) {
-      // (one go at it's anything from 13 s to 90: so a few of them, on average)
+      // (they're let off lightly till Vurst's there, now: his, Dec 30. Then it's him. One go at it's not much like another, so a few of them, on average)
       const all = [2, 3, 5, 6].map((seed) => {
       const w = createWorld({ map: STATION, seed, startCp: DECKS_CP });
       const who = Array.from({ length: n }, (_, i) => addPlayer(w, 'p' + i, undefined, ['groom', 'maid', 'caterer', 'bestman'][i]));
       while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
       let t = 0;
-      for (; t < 90 && who.some((p) => !p.c.down); t += 1 / 30) {
+      for (; t < 300 && who.some((p) => !p.c.down); t += 1 / 30) {
         if (w.dir.dk?.act === 'fight') for (const p of who) { const a = !p.c.down && target(w, w.dir.dk, p, 'nearest'); const { m } = p; if (a) applyInput(w, p.id, parseInput({ f: 0, s: 0, yaw: Math.atan2(-(a.at[0] - m.x), -(a.at[2] - m.z)), pitch: Math.atan2(a.at[1] - m.y - 1.6, Math.hypot(a.at[0] - m.x, a.at[2] - m.z)), atk: true, dt: 1 / 30 })); }
         tickWorld(w, 1 / 30);
       }
       return t; });
       const t = all.reduce((a, q) => a + q, 0) / all.length;
-      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 7 && t < T.vurst + 20, `${n} of them, stood still: ${t.toFixed(0)} s`);
+      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 7 && t < T.vurst + (n > 1 ? 45 : 90), `${n} of them, stood still: ${t.toFixed(0)} s`);
     }
   },
   // the way up's shut till you've won where you are; every way up; and only to you
