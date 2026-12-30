@@ -1,6 +1,6 @@
 ---
-name: fun-game
-description: Compares any part of this game (a level, fight, room, weapon, enemy, objective, screen or idea) with the 20 “Game Mechanics That Make Games Fun” cards, says what's missing, then builds the best improvements. Use when the Groom calls /fun-game, or asks what would make something more fun, why it's boring or flat, or how it measures up against the cards.
+name: fun-design
+description: Compares any part of this game (a level, fight, room, weapon, enemy, objective, screen or idea) with the 20 “Game Mechanics That Make Games Fun” cards, says what's missing, then builds the best improvements. Use when the Groom calls /fun-design, or asks what would make something more fun, why it's boring or flat, or how it measures up against the cards.
 argument-hint: "What to compare: a level, a fight, a weapon, an idea"
 ---
 
