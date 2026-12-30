@@ -169,7 +169,12 @@ function toggle() {
   last = undefined;
 }
 export let fight;
-if (practice) {
+if (practice && params.has('dinos')) {
+  const {playFilm}=await import('./dino-film.js');
+  canvas.setAttribute('aria-label','The Covenant dinosaur tank transformation');
+  document.querySelector('#load').remove();
+  playFilm({game,show,scene,camera,ps1,renderer});
+} else if (practice) {
   const {playFight}=await import('./brawl-play.js');
   fight=playFight({game,show,scene,camera,ps1,renderer});
   canvas.setAttribute('aria-label','The Covenant walking practice');

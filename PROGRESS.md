@@ -496,3 +496,4 @@ errors, real frame rate.
 - Dec 30: going down in level 3's last fight could stop the picture dead, about one time in four in the test for it: armour cut for one body, on another. `js/regalia.js`.
 - Dec 30: **Eight-point transformation** in `combine.html` and both offline builds. The suit spins through a personal crest, armour closes around the pilot, and eight ribbons mark the shared reveal. Launch and lock sounds follow the link clock.
 - Dec 30: **Full team assembly**. Eight separated parts surround the airborne chassis, lock in four waves and land with an original brass fanfare, sparks and expanding ground rings in multiplayer and offline HTML.
+- Dec 30: **Dinosaur tank cutscene** in `combine.html?dinos`. Eight pilots vault into their tanks. A close-up follows the lead tank into its arm socket before the team assembles and lands. The short ends on the reveal without starting a level.
