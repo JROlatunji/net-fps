@@ -4,10 +4,14 @@ import {ground} from './hills.js';
 import {Drill} from './drill.js';
 import {STEP} from './ragdoll.js';
 
+import {kneePractice} from './knee-practice.js';
+
 const ramp=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
-export function playDrill(view){
+export function playDrill(view,interactive=false){
   const {camera,scene,ps1,renderer}=view;
-  const arena=new Arena(view), bots=new Drill();
+  const arena=new Arena(view);
+  const practice=interactive ? kneePractice() : null;
+  let bots=practice?.sim ?? new Drill();
   const bar=(x,y,z,w,h,d,color)=>{
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
     scene.add(m);
@@ -30,7 +34,10 @@ export function playDrill(view){
     start??=now;
     const clock=Math.min(18,(now-start)/1000);
     const end=clock+Math.min(clock,8)*.55;
-    while(bots.t+STEP<=end)bots.tick();
+    if(practice){
+      bots=practice.update(now);
+      if(bots.t<previous)previous=bots.t;
+    }else while(bots.t+STEP<=end)bots.tick();
     const state=bots.snapshot();
     state.link=LINK;
     arena.pose(state,false,arena.pilots[0]);
@@ -75,6 +82,6 @@ export function playDrill(view){
     ps1.begin();
     renderer.render(scene,camera);
     ps1.end();
-    if(clock===18)renderer.setAnimationLoop(null);
+    if(!practice && clock===18)renderer.setAnimationLoop(null);
   });
 }

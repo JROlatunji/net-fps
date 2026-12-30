@@ -11,10 +11,11 @@ export class Drill extends Brawl {
   constructor(){
     super();
     this.launch=Infinity;
-    this.world.createBody(Vec2(35,1.4)).createFixture(Box(.62,1.4));
+    this.world.createBody({position:Vec2(35,1.4),userData:'hurdle'}).createFixture(Box(.62,1.4));
     this.world.createBody({position:Vec2(52,6),userData:'post'}).createFixture(Box(.22,5),{isSensor:true});
     this.world.on('begin-contact',contact=>{
       const names=[contact.getFixtureA(),contact.getFixtureB()].map(f=>f.getBody().getUserData());
+      if(names.includes('hurdle'))this.clipped=true;
       if(names.includes('bolt') && names.includes('shield')) this.block??=this.t;
       if(names.includes('post') && names.includes('sword')) this.hit??=this.t;
     });
@@ -40,8 +41,9 @@ export class Drill extends Brawl {
     if(t>4.9){keys[0]=t<6.25?10:2;keys[1]=t<6.25?0:9;}
     return keys;
   }
-  tick(){
+  tick(leftKnee){
     const keys=this.controls();
+    if(leftKnee!==undefined)keys[4]=leftKnee;
     const t=this.t-this.launch;
     if(t>3.42 && !this.bolt){
       this.bolt=this.world.createDynamicBody({userData:'bolt',position:Vec2(69,25),linearVelocity:Vec2(-16,-9),gravityScale:0,bullet:true});
