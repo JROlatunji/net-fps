@@ -75,7 +75,7 @@ export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, w
         }
       }
       // (knocked off it, or going to be: back towards the middle, on the jets, as soon as they've got their wits back)
-      if (V?.act === 'fight' && !c.down && !m.g && !o.job?.fly && !(p.blown > 0) && Math.abs(m.x) > 38 && m.z > -216) { if ((o.off = (o.off ?? 0) + DT) > S.slow) (input.yaw = (Math.sign(m.x) * Math.PI) / 2), Object.assign(input, { f: 1, s: 0, sprint: true, atk: false, jump: o.off % 0.8 > 0.07 }); } else o.off = 0;
+      if (V?.act === 'fight' && !c.down && !m.g && !o.job?.fly && !(p.blown > 0) && Math.abs(m.x) > 29.5 && m.z > -209) { if ((o.off = (o.off ?? 0) + DT) > S.slow) (input.yaw = (Math.sign(m.x) * Math.PI) / 2), Object.assign(input, { f: 1, s: 0, sprint: true, atk: false, jump: o.off % 0.8 > 0.07 }); } else o.off = 0;
       applyInput(w, p.id, parseInput(input));
     }
     tickWorld(w, DT);

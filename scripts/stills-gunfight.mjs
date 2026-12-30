@@ -12,7 +12,17 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const go = (leg, clock, more = '') => `V.act = 'in'; V.hit = true; w.tick(1); w.clear(); Object.assign(V, { leg: '${leg}', started: false, legT: 0, queue: [], clock: ${clock} }); ${more}`;
 // Each: [where you're stood, what you're looking at, what's done to the game first, s to let it run]
 const PLACES = {
-  // (the bigger level, Dec 29)
+  // (the bigger level, and then four fifths of it: Dec 30)
+  far: [[8.6, 0, -188], [21, 2.5, -192], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  farB: [[-9, 0, -191], [-21, 2.5, -199.6], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  mid: [[-6, 2, -217], [14, 3, -221], go('middle', 200, 'V.spent = 80; window.__game.net.world.gates.veil0 = 0; w.tick(2);'), 0.05],
+  glow: [[4, 0, -189.4], [21, 1.4, -192], go('bottom', 300, 'V.spent = 0; w.tick(0.6); w.clear(); for (let i = 0; i < 250; i++) if (window.__game.net.world.horde.kind[i] !== 36 + 5 && !V.orbs?.some((o) => o.id === window.__game.net.world.horde.id[i])) window.__game.net.world.horde.on[i] = 0; V.started = true; V.calm = -99; w.tick(0.2);'), 0.05],
+  bubble: [[21, 0, -183], [21, 1.5, -192], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  bubbleB: [[-21, 0, -187.4], [-21, 1, -200], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  cover: [[6.6, 0, -190.4], [3.2, 1.6, -206], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  second: [[-21, 2, -211], [4, 3, -224], go('middle', 200, 'V.spent = 80; window.__game.net.world.gates.veil0 = 0; w.tick(2);'), 0.05],
+  hill2: [[-3, 4, -244], [2, 7.5, -228], go('plug', 125, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -246.4); w.tick(9.3);'), 0.02],
+  top: [[4, 4, -232], [0, 7, -248], go('futlong', 175, 'V.spent = 125; w.tick(6.4);'), 0.05],
   way: [[0, 0, -184], [0, 3.4, -206], go('bottom', 300, 'V.spent = 0; w.tick(1);'), 0.05],
   above: [[0, 0, -186], [0, 1, -214], go('bottom', 300, 'V.spent = 0; w.tick(1);'), 0.05, 24],
   chapel: [[-16, 0, -186], [-28, 2.4, -204], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
@@ -23,9 +33,6 @@ const PLACES = {
   stacks: [[12, 0, -199], [28, 2, -190], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   roof: [[-13.6, 0, -194], [4, 1.6, -212], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05, 3],
   tunnel: [[0, 0, -211], [0, 0.4, -219], go('middle', 200, 'V.spent = 80; window.__game.net.world.gates.veil0 = 0; w.tick(1.5);'), 0.05],
-  second: [[-26, 2, -219], [4, 3, -234], go('middle', 200, 'V.spent = 80; window.__game.net.world.gates.veil0 = 0; w.tick(2);'), 0.05],
-  hill2: [[-3, 4, -256], [2, 7.5, -242], go('plug', 125, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -262); w.tick(9.3);'), 0.02],
-  top: [[4, 4, -246], [0, 7, -262], go('futlong', 175, 'V.spent = 125; w.tick(6.4);'), 0.05],
   // (the fight as it is on his map, Dec 29: everybody at once, and the bubbles)
   start: [[0, 0, -188.5], [0, 2.5, -200], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   start2: [[-9, 0, -187.5], [6, 1.5, -199], go('bottom', 300, 'V.spent = 0; w.tick(4.5);'), 0.05],
@@ -145,7 +152,7 @@ await Promise.all([...groups].map(async ([, list]) => {
       g.renderer.setAnimationLoop(null);
       const me = W.players.get(g.net.myId);
       const face = () => { const [dx, dz] = [to[0] - at[0], to[2] - at[2]]; (g.yaw = Math.atan2(-dx, -dz)), (g.pitch = Math.atan2(to[1] - 1.6 - at[1], Math.hypot(dx, dz))); };
-      const put = (id, x, z) => Object.assign(W.players.get(id).m, { x, y: (z < -244 ? 4 : z < -216 ? 2 : 0) + (id === g.net.myId ? up : 0), z, vx: 0, vy: 0, vz: 0, g: 1 });
+      const put = (id, x, z) => Object.assign(W.players.get(id).m, { x, y: (z < -231 ? 4 : z < -209 ? 2 : 0) + (id === g.net.myId ? up : 0), z, vx: 0, vy: 0, vz: 0, g: 1 });
       const h = W.horde;
       const idx = (id) => [...h.id].findIndex((v, i) => v === id && h.on[i]);
       put(g.net.myId, at[0], at[2]), face();
