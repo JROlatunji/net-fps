@@ -26,6 +26,11 @@ export function crewDisplay(hud,room=false){
       const row=document.createElement('div');
       const label=seats[i].replace(side+' ','').replace(/^./,c=>c.toUpperCase());
       row.innerHTML='<span><i>'+(order.indexOf(i)+1)+'</i>'+label+'</span><b></b>';
+      if(!room){
+        row.dataset.seat=i;
+        row.tabIndex=0;
+        row.title='Control '+seats[i].toLowerCase();
+      }
       rows[i]=row;
       panel.append(row);
     }
@@ -54,9 +59,13 @@ export function crewDisplay(hud,room=false){
       foot.textContent=planted?'Planted':'Air';
     });
     if(room)return;
-    mode.textContent=paired?'Legs together':'Alternating legs';
+    const leg=mine>=3 && mine!==5;
+    mode.textContent=leg?(paired?'Legs together':'Alternating legs'):seats[mine];
+
     const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
-    const actions=paired?['Crouch','Push','Ankle']:['Lift','Plant','Ankle'];
+    const actions=mine>=6?['Forward','Back']:
+      leg?(paired?['Crouch','Push','Ankle']:['Lift','Plant','Ankle']):
+      mine===0||mine===5?['Raise','Lower','Elbow']:['Tilt up','Tilt down','Reach'];
     legend.innerHTML=actions.map((s,i)=>'<span><b>'+key[i]+'</b>'+s+'</span>').join('');
   };
 }

@@ -5,13 +5,13 @@ import {ground} from './hills.js';
 import {Drill} from './drill.js';
 import {STEP} from './ragdoll.js';
 
-import {kneePractice} from './knee-practice.js';
+import {freePractice} from './free-practice.js';
 
 const ramp=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
 export function playDrill(view,interactive=false){
   const {camera,scene,ps1,renderer}=view;
   const arena=new Arena({...view,clearSky:interactive});
-  const practice=interactive ? kneePractice() : null;
+  const practice=interactive ? freePractice() : null;
   const bots=practice?.sim ?? new Drill();
   const bar=(x,y,z,w,h,d,color)=>{
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
@@ -73,7 +73,7 @@ export function playDrill(view,interactive=false){
     camera.position.sub(aim).multiplyScalar(Math.max(1,(practice ? .83 : 1.6)/camera.aspect)).add(aim);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
-    if(interactive)markers(bots.inputs,4);
+    if(interactive)markers(bots.inputs,practice.mine);
     for(const [i,hit] of state.strikes.entries())
       if(hit && hit.t>previous)arena.sound.step(hit.power,i);
     if(bots.block>previous || bots.hit>previous)arena.sound.step(1,0);

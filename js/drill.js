@@ -41,13 +41,22 @@ export class Drill extends Brawl {
     if(t>4.9){keys[0]=t<6.25?10:2;keys[1]=t<6.25?0:9;}
     return keys;
   }
-  freeStep(leftKnee){
+  freeStep(input,mine=4){
     const x=this.torso.getPosition().x;
     if(x>=25 && x<36)this.paired=true;
     if(x<22 || x>38)this.paired=false;
     const inputs=Array(8).fill(0);
-    inputs[4]=leftKnee;
-    followKnee(inputs,1<<4,4,this.paired);
+    inputs[mine]=input;
+    if(mine===3 || mine===4){
+      followKnee(inputs,1<<mine,mine,this.paired);
+    }else if(mine>=6){
+      // Drive the corresponding bot knee from thigh motion. Only the
+      // pilot can set the occupied hip, even while pushing off together.
+      const knee=mine-3;
+      inputs[knee]=input&2?9:input&1?(this.paired?6:2):0;
+      followKnee(inputs,1<<mine,knee,this.paired);
+    }
+    // Arm and equipment pilots start with the leg crew in a neutral stance.
     this.inputs=inputs;
     this.step(inputs);
   }

@@ -172,7 +172,7 @@ export let fight;
 const tryJump=params.has('jump') || document.documentElement.hasAttribute('data-jump');
 if (practice && (params.has('drill') || tryJump)) {
   const {playDrill}=await import('./drill-view.js');
-  canvas.setAttribute('aria-label',tryJump?'Left knee practice':'Eight-bot practice drill');
+  canvas.setAttribute('aria-label',tryJump?'Free practice':'Eight-bot practice drill');
   document.querySelector('#load').remove();
   playDrill({game,show,scene,camera,ps1,renderer},tryJump);
 } else if (practice && params.has('dinos')) {

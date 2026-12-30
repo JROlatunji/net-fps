@@ -76,3 +76,15 @@ console.log('Human-led gait, both support feet, paired takeoff and seat ownershi
 const pair=[0,0,0,2,9,0,0,0];
 for(const seat of [3,4])followKnee(pair,(1<<3)|(1<<4),seat);
 assert.deepEqual(pair,[0,0,0,2,9,0,1,2]);
+
+// Seat changes preserve the solver and leave a released limb neutral.
+const swap=new Drill();
+const torso=swap.torso;
+for(const seat of [6,3,7,4,0,1,5,2]){
+  for(const mask of [1,2,4,8,9,6,0]){
+    swap.freeStep(mask,seat);
+    assert.equal(swap.inputs[seat],mask);
+    assert.equal(swap.torso,torso);
+  }
+}
+console.log('All eight seats take live input without restarting.');

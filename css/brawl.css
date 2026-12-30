@@ -95,3 +95,13 @@
 .crew-panel i {display:inline-grid;place-items:center;font:800 .85em system-ui;width:1.4em;height:1.4em;margin-right:.45em;border-radius:50%;background:var(--badge);color:var(--seat);box-shadow:0 0 0 1px var(--seat)}
 .crew-panel {width:13em}
 @media(max-width:620px),(max-height:490px){.crew-panel{width:11.6em}}
+
+.free-play [data-seat] {pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.free-play .crew-panel [data-seat]:is(:hover,:focus-visible) {background:#ffffff26;border-radius:.3em}
+.free-play .limb-map [data-seat]:hover circle {stroke:white;stroke-width:3}
+.free-play .limb-map {z-index:1}
+.free-play .crew {z-index:2}
+@media(pointer:coarse) and (min-height:540px){
+  .free-play .crew-panel div {height:2.7em}
+  .free-play .crew-mode {top:calc(2.5% + 16.7em)}
+}
