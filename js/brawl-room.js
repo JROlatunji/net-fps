@@ -5,7 +5,7 @@ import { order } from './limbs.js';
 import { lanParty } from './lan-party.js';
 import { linkConfig } from './relay.js';
 
-const prefix='tddup-limbs-v3-';
+const prefix='tddup-limbs-v4-';
 const letters='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const code=()=>Array.from({length:4},()=>letters[Math.floor(Math.random()*letters.length)]).join('');
 const valid=n=>Number.isInteger(n) && n>=0 && n<8;

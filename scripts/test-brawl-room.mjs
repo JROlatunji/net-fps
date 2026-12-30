@@ -44,7 +44,7 @@ try {
     const c=new WebSocket(url.replace('http','ws')+'/limbs',{origin:url});
     extras.push(c);
     await once(c,'open');
-    c.send(JSON.stringify({join:'tddup-limbs-v3-'+code}));
+    c.send(JSON.stringify({join:'tddup-limbs-v4-'+code}));
     const [msg]=await once(c,'message');
     assert.ok(JSON.parse(msg).joined);
     const [snapshot]=await once(c,'message');
@@ -70,6 +70,24 @@ try {
     .map(u=>[u.station,u.body,u.pilot.char,u.locked]));
   for (const col of [0,1,2]) assert.equal(new Set(units.map(u=>u[col])).size,8);
   assert.ok(units.every(u=>u[3]));
+  // Check the actual elbow, knee, wrist and ankle meshes against the
+  // simulated pivot positions after the camera swings around to play.
+  const gaps=await host.evaluate(()=>{
+    const {parts}=testGame.fight.sim.snapshot();
+    const errors=[];
+    for (const u of testGame.show.rig.units) {
+      if (!u.axle) continue;
+      const check=(node,index)=>{
+        const {x,y}=node.getWorldPosition(node.position.clone());
+        errors.push(Math.hypot(x-parts[index][0],y-parts[index][1]));
+      };
+      check(u.axle,u.body+1);
+      if (u.hand) check(u.hand,u.body+2);
+    }
+    return errors;
+  });
+  assert.equal(gaps.length,8);
+  assert.ok(Math.max(...gaps)<.15,JSON.stringify(gaps));
   const touch=await guest.context().newCDPSession(guest);
   const drag=(type,y)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:y?[{x:102,y}]:[]});
   await drag('touchStart',181);

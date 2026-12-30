@@ -39,7 +39,7 @@ for (const [i,[first,second]] of chains.entries()) {
 // The blade can thrust while the shield draws back, and vice versa.
 for (const sign of [1,-1]) {
   for (let i=0;i<90;i++) test.step([0,movement(1,sign,sign),movement(2,-sign,-sign)]);
-  assert.ok(sign*(test.motors[12].j.getJointAngle()+.48)>.35);
+  assert.ok(sign*(test.motors[12].j.getJointAngle()+.22)>.35);
   assert.ok(-sign*(test.motors[13].j.getJointAngle()+.78)>.35);
   assert.ok(test.grips[sign>0 ? 0 : 1].getJointTranslation()>1);
   assert.ok(test.grips[sign>0 ? 1 : 0].getJointTranslation()<-.2);
@@ -50,7 +50,7 @@ function walk(players) {
   const sim=new Brawl();
   let crest=false;
   for (let i=0;i<1080;i++) {
-    const n=Math.floor(i/34)%4;
+    const n=Math.floor(i/48)%4;
     const hip=[1,0,-1,-1], knee=[1,0,-1,-1], foot=[1,0,0,1];
     const other=(n+2)%4;
     const inputs=Array(8).fill(0);

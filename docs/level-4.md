@@ -25,7 +25,7 @@ Each arm pilot moves the whole arm and hand. The partner in the sword guard or s
 
 To try a role on your own, open `/combine.html?lan&seat=sword` and choose **Solo**. Replace `sword` with `shield`, `right-arm` or `left-arm` to switch roles. The legs wait for a leg pilot, so you can practise the arm movements standing still. Multiplayer uses join order regardless of the link.
 
-Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. In Solo, try a four-count rhythm on the right hip. Push forward for one beat, release for one beat, then pull back for two beats. Aim for about three beats per second. The helpers start when you move a leg. A fall cuts joint power for about two seconds before the machine stands up on the slope.
+Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. In Solo, try a four-count rhythm on the right hip. Push forward for one beat, release for one beat, then pull back for two beats. Aim for about two beats per second. The helpers start when you move a leg. A fall cuts joint power for about two seconds before the machine stands up on the slope.
 
 The host runs the 17 rigid bodies, 14 hinges and two sliding joints at 90 Hz in the vertical plane. The torso gets limited balancing torque. Traction and collisions move the machine. The ground mesh and contact surface share the same height samples in `js/hills.js`. Open `combine.html?practice` to go straight to solo walking for testing.
 

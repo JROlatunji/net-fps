@@ -1,7 +1,7 @@
 // The Covenant. All dimensions are in metres. Each shell is one flat-shaded
 // mesh, built in its joint's space. +Z faces the camera, Y is up.
 import * as THREE from 'three';
-import { chains } from './limbs.js';
+import { armSpan, chains, legSpan } from './limbs.js';
 import { ARMS, gunOf } from './guns.js';
 
 const ink = 0x141629, steel = 0x434961, pearl = 0xf3eee0, gold = 0xffbf48, brass = 0xa55a21;
@@ -181,7 +181,8 @@ export function covenant(crew, lambert, split = false) {
       ARMS[gunOf(crew[chains[u.n-1][0]].char)-1].colours : u.colors;
     u.side = s;
     u.arm = arm;
-    u.hinge = group(u.frame, 0, arm ? -2.04 : -2.43);
+    const [proximal,distal] = split ? (arm ? armSpan : legSpan) : [arm ? 2.04 : 2.43,2.68];
+    u.hinge = group(u.frame, 0, -proximal);
     u.hinge.add(u.seat);
     port(u, 1);
     u.upper = build(u.frame, b => {
@@ -190,6 +191,16 @@ export function covenant(crew, lambert, split = false) {
       b.hull(ink, [-2.65,0.43,0.48], [-2,0.62,0.68], [-0.3,0.79,0.74,0,0,steel], [0.25,0.55,0.6]);
       b.hull(bright, [-1.87,0.6,0.66], [-1.63,0.8,0.76,0,0,foil], [-0.42,0.84,0.84]);
       b.plate(shade, paint, 0.73, 0.19, [[-0.48,-0.46],[0.48,-0.46],[0.33,-1.47],[0,-1.7],[-0.33,-1.47]]);
+      if (split) {
+        // Two exposed rams separate the shoulder or hip shell from the pivot.
+        b.hull(ink, [-proximal,.45,.5], [-2.4,.53,.59], [-1.78,.57,.64]);
+        b.hull(paint, [-2.38,.64,.68], [-2.22,.74,.74,0,0,foil], [-1.79,.65,.66]);
+        for (const d of sides) {
+          const x=d*.41;
+          b.hull(steel, [.19-proximal,.17,.17,x,.39], [-2.34,.17,.17,x,.39,pearl]);
+          b.hull(foil, [.45-proximal,.22,.22,x,.39], [.62-proximal,.22,.22,x,.39]);
+        }
+      }
       if (arm) {
         b.hull(paint, [-0.83,1,0.96], [-0.67,1.42,1.13,0.2*s,0,foil], [0.44,1.62,1.3,0.38*s], [1.09,1.16,1.04,0.44*s,0,shade]);
         b.plate(paint, foil, 1.05, 0.41, [[-0.9,0.68],[2.36,1.75],[1.72,-0.49],[0,-1.04]], s);
@@ -208,7 +219,19 @@ export function covenant(crew, lambert, split = false) {
       }
       b.plate(bright, foil, 1.02, 0.14, [[0,-1.27],[0.55,-1.71],[0,-2.45],[-0.55,-1.71]]);
     });
-    u.end = group(u.hinge, 0, -2.68);
+    if (split) {
+      // Keep the pilot, gauntlet and boot at their original size. Only the
+      // connecting sleeve and its inlaid stripe follow the extra reach.
+      build(u.hinge,b=>{
+        b.hull(ink, [-distal,.54,.55], [.51-distal,.66,.68,0,0,steel], [-2.54,.72,.73]);
+        b.hull(paint, [.36-distal,.67,.69], [.53-distal,.81,.83,0,0,foil], [-2.55,.9,.91]);
+        for (const d of sides) {
+          b.plate(bright,shade,.72,.21,[[.07,-2.58],[.58,-2.48],[.43,.76-distal],[.07,.52-distal]],d);
+          b.plate(beam,foil,.93,.04,[[.07,-2.68],[.41,-2.61],[.07,.78-distal]],d);
+        }
+      });
+    }
+    u.end = group(u.hinge, 0, -distal);
     build(u.end, b => {
       if (arm) {
         b.hull(ink, [-1.28,0.71,0.61], [-0.33,0.8,0.78], [0.13,0.64,0.66,0,0,steel]);
@@ -323,7 +346,7 @@ export function covenant(crew, lambert, split = false) {
       for (const u of arm ? [upper] : [upper,lower]) {
         const [shade,paint,bright,foil,beam]=u.colors;
         const width=u===lower ? 0.99 : 0.74;
-        const length=u===lower ? 2.68 : arm ? 2.04 : 2.43;
+        const length=(arm ? armSpan : legSpan)[u===lower ? 1 : 0];
         u.plates=sides.map(d=>{
           const flap=group(u.frame,d*width,-0.37,width*0.54);
           build(flap,b=>{
@@ -345,7 +368,9 @@ export function covenant(crew, lambert, split = false) {
           return jaw;
         });
         u.axle=group(u.frame,0,-length,0);
-        for (const [r,len,mat] of [[0.54,width*2.3,ink],[0.41,width*2.4,foil],[0.29,width*2.45,steel],[0.14,width*2.48,beam]]) {
+        const radius=u===upper ? .77 : .54;
+        const span=u===upper ? 2.72 : width*2.3;
+        for (const [r,len,mat] of [[radius,span,ink],[radius*.78,span+.1,foil],[radius*.56,span+.15,steel],[radius*.29,span+.2,beam]]) {
           const pin=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),lambert({color:mat,flatShading:true}));
           pin.rotation.z=Math.PI/2;
           u.axle.add(pin);

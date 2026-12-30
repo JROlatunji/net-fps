@@ -1,6 +1,7 @@
 // All players see the same machine. During assembly each camera follows
 // its own pilot's head bone all the way to the socket on that machine.
 import { V, mix, soft, clamp } from './doomkit.js';
+import { armSpan } from './limbs.js';
 import { ground } from './hills.js';
 import { practiceGround } from './practice-ground.js';
 
@@ -31,8 +32,10 @@ export class Arena {
       const [bx,by,angle]=parts[body];
       const side=-Math.sign(depth);
       const mine=u===focus;
-      // The supporting cast locks first, leaving one open socket in view.
-      const t=mine ? link : link*1.57-.19*(u.station%4);
+      // The other pilots lock first, except for the equipment that
+      // needs this pilot's hand to arrive before it can dock.
+      const held=focus.forearm && u.tool && u.depth===focus.depth;
+      const t=mine ? link : held ? 1.25*link-2.15 : link*1.57-.19*(u.station%4);
       const fold=clamp((t-.85)/3.12);
       const dock=fade(t,3.52,5.9);
       const flight=Math.sin(Math.PI*dock);
@@ -44,6 +47,16 @@ export class Arena {
       // At full extension the upper and lower sockets coincide with the
       // two simulated bodies. Spread the pairs in depth as the rig turns.
       travel.position.set(x+(bx-x)*Math.sin(turn)-depth*Math.cos(turn),by,depth*Math.sin(turn));
+      // Spread the arms for the front view, carrying the grip along the
+      // same arc until the side view hands control back to the solver.
+      const spread=side*.26*(title ? 1 : 1-turn/halfTurn);
+      if (u.forearm) travel.rotation.z+=spread*dock;
+      if (u.tool && spread) {
+        const reach=armSpan[0]+armSpan[1]+.67;
+        travel.position.x+=reach*Math.sin(spread)*Math.cos(turn);
+        travel.position.y+=reach*(1-Math.cos(spread));
+        travel.position.z-=reach*Math.sin(spread)*Math.sin(turn);
+      }
       frame.visible=grow>0;
       frame.scale.set(Math.max(.001,grow),Math.max(.001,grow*(.49+.51*extend)),Math.max(.001,grow));
       if (u.tool) {
@@ -90,7 +103,8 @@ export class Arena {
       }
       if (dock<1) {
         const sx=side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
-        const sy=ground(sx)+1.95+.13*Math.sin(4*t)+2.82*fade(t,.52,2.94);
+        const lift=u.forearm ? 7.8 : 2.82;
+        const sy=ground(sx)+1.95+.13*Math.sin(4*t)+lift*fade(t,.52,2.94);
         seat.getWorldPosition(point);
         goal.set(sx,sy,mine ? 5 : -3);
         travel.position.addScaledVector(goal.sub(point),1-dock);
@@ -124,19 +138,19 @@ export class Arena {
     const sign=-Math.sign(focus.depth);
     focus.seat.getWorldPosition(target);
     const sword=focus.tool==='sword';
-    const offset=focus.forearm ? 2.36 : focus.end ? 1.11 : focus.tool ? .2 : 0;
+    const offset=focus.forearm ? 3.62 : focus.end ? 1.69 : focus.tool ? .2 : .71;
     target.y-=mix(.72,sword ? -.89 : offset,grow);
     if (sword) target.x-=.6*aim;
-    const centre=ground(x)+6.49;
-    target.lerp(goal.set(x+(title ? 0 : 2.9*turn),centre,0),pull);
+    const centre=ground(x)+7.85;
+    target.lerp(goal.set(x+(title ? 0 : 2.6*turn),centre,0),pull);
     const swivel=sign*(.28-.97*fade(t,.05,3.34)+.8*aim);
-    const yaw=mix(swivel,title ? .12 : .04+.395*turn,pull);
+    const yaw=mix(swivel,title ? .12 : .04+.375*turn,pull);
     const pitch=mix(.04+.14*grow,.12+.10*turn,pull);
-    const fit=sword ? 15.7 : focus.forearm ? 13.1 : focus.tool ? 9.65 : focus.end ? 8.85 : 5.9;
+    const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 9.65 : focus.end ? 10.75 : 7.7;
     const close=mix(3.86,fit,grow)+1.26*aim;
-    const wide=title ? 29 : 27.4+2.75*turn;
+    const wide=title ? 34.4 : 30.6+3.9*turn;
     const width=mix(2.9,sword ? 7.9 : 6.3,grow);
-    const dist=Math.max(mix(close,wide,pull),mix(width,19,pull)/(.68*camera.aspect));
+    const dist=Math.max(mix(close,wide,pull),mix(width,23,pull)/(.68*camera.aspect));
     camera.position.setFromSphericalCoords(dist,halfTurn-pitch,yaw).add(target);
     camera.lookAt(target);
     this.shadows(this.show.rig,fade(t,1.6,3.2));

@@ -176,7 +176,7 @@ export function playFight(view) {
             // Helpers wait for a person to move a leg. Give the team time
             // to pass through neutral between forward and back.
             if (legSeats.some(n=>(room.occupied & 1<<n) && (inputs[n]&3))) idle=0;
-            else if (++idle>=42) beat=0;
+            else if (++idle>=65) beat=0;
             const bots=beat || !idle ? helpers(beat++) : Array(8).fill(0);
             for (const n of order) if (!(room.occupied & 1<<n)) inputs[n]=bots[n];
           }
