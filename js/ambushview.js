@@ -53,7 +53,7 @@ for (const [x0, x1, z0, z1, y] of TIERS) for (let z = Math.max(12.4, z0 + 1); z 
   const [px, pz] = [x + 0.9 * (some(id, 3) - 0.5), z + 0.8 * (some(id, 4) - 0.5)];
   if ([...CRATES, ...BLOCKS, ...COLUMNS, ...ROOFS, ...ORGANS, TABLE, [TUNNEL.x0, TUNNEL.x1, TUNNEL.down, TUNNEL.up], ...WALKS].some(([a, b, c, d]) => px > a - 0.6 && px < b + 0.6 && pz > c - 0.6 && pz < d + 0.6)) continue;
   if (FLIGHTS.some(([a, b, n]) => px > a - 0.4 && px < b + 0.4 && pz > TIERS[n][3] - 5.6 && pz < TIERS[n][3] + 0.6)) continue;
-  if ((Math.abs(px) < 1.5 && pz < 62) || some(id, 5) < 0.12) continue;
+  if ((Math.abs(px) < 1.5 && pz < TIERS[2][2]) || some(id, 5) < 0.12) continue;
   if (Math.hypot(px - ONE[0], Z(pz) - ONE[1]) < 2) continue;
   SEA.push({ id: some(id, 9), n: id, x: px, y, z: Z(pz), yaw: Math.PI + 0.3 * (some(id, 6) - 0.5), tilt: 0, size: 0.94 + 0.14 * some(id, 7), look: new THREE.Quaternion(), bow: 0, reach: 0 });
 }
@@ -567,7 +567,7 @@ export class Ambush {
       const go = T - A.bang;
       const keys = [[-0.8, 0.25, 2.35, DOOR + 7.6, 0, 1.5, DOOR - 8], [0.4, 0.25, 2.3, DOOR + 6.8, 0, 1.6, DOOR - 8], [1.7, 0.1, 2.3, DOOR + 0.8, 0, 2.4, DOOR - 20], [2.9, -0.2, 4.9, DOOR - 0.9, 0, 3, DOOR - 30], [4.8, -0.4, 5.9, DOOR - 1.4, 0, 3.6, DOOR - 40]];
       at(fly(keys, go, 1).toArray(), fly(keys, go, 4).toArray(), (go > 0 ? 0.05 * Math.exp(-go * 5) : 0) + 0.012 * (1 - soft((go - 2) / 1)));
-      light(0.9, [0xbfd2ff, 0.8, 20, 30, 40], [[0xffb060, (go > 0 ? 30 * Math.exp(-go * 1.5) : 0) + 5, 12, 0, 2.6, DOOR + 4], [0x8fd0ff, 26, 16, 0, 4.5, FZ + 1], [0xb060ff, 60, 26, 0, 7, Z(78)]]);
+      light(0.9, [0xbfd2ff, 0.8, 20, 30, 40], [[0xffb060, (go > 0 ? 30 * Math.exp(-go * 1.5) : 0) + 5, 12, 0, 2.6, DOOR + 4], [0x8fd0ff, 26, 16, 0, 4.5, FZ + 1], [0xb060ff, 60, 26, 0, 7, Z(62)]]);
       fov = mix(68, 60, soft((go - 2) / 2));
     } else if (shot === 'look') {
       // right behind one of them; and there's a bone in it
@@ -579,7 +579,7 @@ export class Ambush {
       // from in among you: every one of them, all the way up
       const k = s / (A.rush - A.all);
       at([0.85 - 0.3 * k, 2.35, FZ + 4.2 - 0.9 * soft(k)], [0, 2.75, FZ - 24], 0.004 + 0.006 * k);
-      light(0.7, [0xbfd2ff, 0.5, 20, 30, 40], [[0x9fe4ff, 34, 15, 0, 3.6, FZ - 3], [0x4fbdea, 60, 26, 0, 6, Z(34)], [0xffb060, 6, 8, 0, 2.6, FZ + 5]]);
+      light(0.7, [0xbfd2ff, 0.5, 20, 30, 40], [[0x9fe4ff, 34, 15, 0, 3.6, FZ - 3], [0x4fbdea, 60, 26, 0, 6, Z(27)], [0xffb060, 6, 8, 0, 2.6, FZ + 5]]);
       fov = mix(56, 44, soft(k));
     } else if (shot === 'rush') {
       // low down, in the way of it

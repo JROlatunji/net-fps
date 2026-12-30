@@ -8,7 +8,7 @@ import { W } from './homeward.js';
 import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
-import { BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_GATES, WRECKS, Z } from './tiers.js';
+import { BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
 import { T as RULES } from './gunfight.js';
 
@@ -83,9 +83,9 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     box(x0 + 0.15, x1 - 0.15, y, y + h - 0.14, Z(z1) + 0.12, Z(z0) - 0.12, tone(0.5)), box(x0, x1, y + h - 0.14, y + h, Z(z1), Z(z0), tone(1.45));
     for (const z of [z0 - 0.02, z1 + 0.02]) for (let x = x0 + 0.15; x < x1 - 0.1; x += 0.42) { const long = 0.2 + 0.7 * some(x * 7 + z, 4); box(x - 0.17, x + 0.17, y + h - long, y + h - 0.04, Z(z) - 0.04, Z(z) + 0.04, tone(1.35)); }
   };
-  const chapel = (c) => c[1] < -15 && c[2] < 34;
+  const chapel = (c) => c[1] < -12.5 && c[2] < TIERS[0][3];
   const pewed = CRATES.map((c, i) => [c, i]).filter(([, i]) => i >= SMASHED);
-  for (const [c] of pewed) chapel(c) ? pew(c) : c[2] > 34 && c[2] < 62 ? table(c) : crate(c, LOW);
+  for (const [c] of pewed) chapel(c) ? pew(c) : c[2] > TIERS[1][2] && c[2] < TIERS[2][2] ? table(c) : crate(c, LOW);
   BLOCKS.forEach((c, i) => {
     const [x0, x1, z0, z1] = c;
     const y = floorOf(z0);
@@ -102,7 +102,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     view.lamp(V((x0 + x1) / 2, HIGH + 1, Z((z0 + z1) / 2)), n ? 0xffc070 : L.look.neon, 11, 1.7);
   });
   // the top table: long enough for everybody who isn't coming
-  { const [x0, x1, z0, z1] = TABLE; table(TABLE); for (let k = 0; k < 9; k++) { const x = x0 + 0.9 + k * 1.12; if (some(k, 3) > 0.25) can([x, 2 + LOW, Z(z0 + 0.7)], [x, 2 + LOW + 0.14, Z(z0 + 0.7)], 0.24, 1.6); } void x1, z1; view.lamp(V(0, 5, Z(47.3)), 0xffd9a0, 13, 1.6); }
+  { const [x0, x1, z0, z1] = TABLE; table(TABLE); for (let k = 0; k < 9; k++) { const x = x0 + 0.9 + k * 0.88; if (some(k, 3) > 0.25) can([x, 2 + LOW, Z(z0 + 0.7)], [x, 2 + LOW + 0.14, Z(z0 + 0.7)], 0.24, 1.6); } void x1, z1; view.lamp(V(0, 6, Z(37.5)), 0xffd9a0, 13, 1.6); }
   // the organ, in two halves: all pipes
   for (const [x0, x1, z0, z1] of ORGANS) {
     box(x0, x1, 4, 4 + HIGH, Z(z1), Z(z0), tone(0.4)), box(x0 - 0.08, x1 + 0.08, 4 + HIGH - 0.14, 4 + HIGH, Z(z1) - 0.08, Z(z0) + 0.08, tone(1.4));
@@ -111,11 +111,11 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
   }
   // the tunnel: its floor, its sides, its roof, and a light at each end of it
   box(U.x0, U.x1, U.y - 0.4, U.y, Z(U.open), Z(U.flat), tone(0.7, 4));
-  for (const x of [U.x0, U.x1]) box(x - 0.12, x + 0.12, U.y - 0.3, 0.02, Z(34), Z(U.down), tone(0.6)), box(x - 0.12, x + 0.12, U.y - 0.3, 2.02, Z(U.up), Z(34), tone(0.6)), box(x - 0.14, x + 0.14, 1.94, 2.03, Z(U.up), Z(U.open), tone(1.6)), box(x - 0.14, x + 0.14, -0.05, 0.03, Z(34), Z(U.down), tone(1.6));
-  box(U.x0, U.x1, 1.7, 1.99, Z(U.open), Z(34), tone(0.8, 4)), box(U.x0, U.x1, 1.6, 2.02, Z(34) - 0.05, Z(34) + 0.12, tone(1.7)), box(U.x0, U.x1, 1.6, 2.02, Z(U.open) - 0.1, Z(U.open) + 0.05, tone(1.6));
+  for (const x of [U.x0, U.x1]) box(x - 0.12, x + 0.12, U.y - 0.3, 0.02, Z(TIERS[0][3]), Z(U.down), tone(0.6)), box(x - 0.12, x + 0.12, U.y - 0.3, 2.02, Z(U.up), Z(TIERS[0][3]), tone(0.6)), box(x - 0.14, x + 0.14, 1.94, 2.03, Z(U.up), Z(U.open), tone(1.6)), box(x - 0.14, x + 0.14, -0.05, 0.03, Z(TIERS[0][3]), Z(U.down), tone(1.6));
+  box(U.x0, U.x1, 1.7, 1.99, Z(U.open), Z(TIERS[0][3]), tone(0.8, 4)), box(U.x0, U.x1, 1.6, 2.02, Z(TIERS[0][3]) - 0.05, Z(TIERS[0][3]) + 0.12, tone(1.7)), box(U.x0, U.x1, 1.6, 2.02, Z(U.open) - 0.1, Z(U.open) + 0.05, tone(1.6));
   for (let k = 0; k < 4; k++) { const y = (U.y * k) / 4; const z = U.down + ((U.flat - U.down) * k) / 4; box(U.x0, U.x1, U.y - 0.2, y - 0.01, Z(z + 0.5), Z(z), tone(k % 2 ? 0.9 : 1.1, 4)); }
   for (let k = 0; k < 11; k++) { const y = U.y + ((2 - U.y) * (k + 1)) / 11; const z = U.open + ((U.up - U.open) * k) / 11; box(U.x0, U.x1, U.y - 0.2, y, Z(z + (U.up - U.open) / 11), Z(z), tone(k % 2 ? 0.9 : 1.1, 4)), box(U.x0, U.x1, y - 0.05, y + 0.006, Z(z + 0.07), Z(z), tone(1.6)); }
-  view.lamp(V(0, 1.1, Z(35.5)), 0xffa040, 8, 1.8), view.lamp(V(0, 2.4, Z(39.5)), 0xffa040, 8, 1.4);
+  view.lamp(V(0, 1.1, Z(28)), 0xffa040, 8, 1.8), view.lamp(V(0, 2.4, Z(32.2)), 0xffa040, 8, 1.4);
   // what the stairs at the ends of the bottom tier come up on to
   for (const [x0, x1, z0, z1, y] of LANDINGS) {
     for (let x = x0; x < x1 - 0.1; x += 2.6) for (let z = z0; z < z1 - 0.1; z += 2.75) box(x, Math.min(x1, x + 2.6), y - 0.5, y - 0.01 * Math.floor(3 * some(x + z)), Z(Math.min(z1, z + 2.75)), Z(z), tone(0.85 + 0.4 * some(x * 3 + z, 2), 4));
@@ -124,14 +124,14 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     view.lamp(V((x0 + x1) / 2, y + 1.6, Z(z1 - 1.5)), 0xffc070, 10, 1.8);
   }
   // the steps up the far end of the walkways. (The walkways themselves come down, a length at a time: they're below)
-  for (const x0 of [WALKS[0][0], WALKS[3][0]]) for (let k = 0; k < STEPS; k++) { const y = (HIGH * (STEPS - k)) / STEPS; const z = 29 + 0.42 * k; box(x0, x0 + 3.2, 0, y - 0.05, Z(z + 0.42), Z(z), tone(0.5)), box(x0, x0 + 3.2, y - 0.06, y, Z(z + 0.42), Z(z), tone(k % 2 ? 1 : 1.3, 4)); }
+  for (const x0 of [WALKS[0][0], WALKS[3][0]]) for (let k = 0; k < STEPS; k++) { const y = (HIGH * (STEPS - k)) / STEPS; const z = WALK_END + 0.42 * k; box(x0, x0 + 3, 0, y - 0.05, Z(z + 0.42), Z(z), tone(0.5)), box(x0, x0 + 3, y - 0.06, y, Z(z + 0.42), Z(z), tone(k % 2 ? 1 : 1.3, 4)); }
   // What goes, when Vurst goes through it: each of them a thing of its own
   const alone = (make) => { const from = list.length; make(); return list.splice(from); };
   view.crates = [
     ...CRATES.slice(0, SMASHED).map((c) => alone(() => crate(c, LOW))),
     ...WALKS.map(([x0, x1, z0, z1]) => alone(() => {
       for (let z = z0; z < z1 - 0.1; z += 1.5) box(x0, x1, HIGH - 0.35, HIGH - 0.01 * Math.floor(3 * some(z + x0)), Z(Math.min(z1, z + 1.46)), Z(z), tone(0.9 + 0.4 * some(z * 3 + x0, 2), 4));
-      for (const x of [x0, x1 - 0.4]) box(x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 3.2), Z(z0 + 2.8), tone(0.8)), beam([x + 0.2, 1.2, Z(z0 + 3)], [x + 0.2, HIGH - 0.3, Z(z0 + 1.2)], 0.14, tone(0.7)), beam([x + 0.2, 1.2, Z(z0 + 3)], [x + 0.2, HIGH - 0.3, Z(z0 + 4.8)], 0.14, tone(0.7));
+      for (const x of [x0, x1 - 0.4]) box(x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 2.45), Z(z0 + 2.05), tone(0.8)), beam([x + 0.2, 1.2, Z(z0 + 2.25)], [x + 0.2, HIGH - 0.3, Z(z0 + 0.7)], 0.14, tone(0.7)), beam([x + 0.2, 1.2, Z(z0 + 2.25)], [x + 0.2, HIGH - 0.3, Z(z0 + 3.8)], 0.14, tone(0.7));
       for (const x of [x0, x1]) box(x - 0.07, x + 0.07, HIGH - 0.14, HIGH + 0.02, Z(z1), Z(z0), tone(1.7));
     })),
     // the columns: and the first two have half of an arch each, what there is left of it
@@ -139,7 +139,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
       const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
       for (let y = 0.5; y < 5.1; y += 1.55) { const w = 0.56 + 0.05 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.12, x + w - 0.12, y, y + 1.52, Z(z) - w - 0.07, Z(z) + w + 0.07, tone(1.15)); }
       box(x0, x1, 0, 0.5, Z(z1), Z(z0), tone(1.2)), box(x0, x1, 5.15, 5.65, Z(z1), Z(z0), tone(1.4));
-      const at = (u) => [-5.8 * Math.cos(Math.PI * u), 5.6 + 2.6 * Math.sin(Math.PI * u), Z(z)];
+      const at = (u) => [-4.95 * Math.cos(Math.PI * u), 5.6 + 2.4 * Math.sin(Math.PI * u), Z(z)];
       if (i < 2) for (let k = i ? 6 : 0; k < (i ? 9 : 5); k++) beam(at(k / 9), at((k + 1) / 9), 0.42, tone(1.3));
     })),
   ];
@@ -149,7 +149,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     for (const [a, b, c, d] of [[x0 - 0.1, x0 + 0.1, z0, z1], [x1 - 0.1, x1 + 0.1, z0, z1], [x0, x1, z0 - 0.1, z0 + 0.1], [x0, x1, z1 - 0.1, z1 + 0.1]]) box(a, b, y - 0.35, y + 0.03, Z(d), Z(c), tone(1.8));
     for (let z = wall[2]; z < wall[3] - 0.1; z += 1.3) box(wall[0], wall[1], y, y + TALL - 0.3 * some(z + i, 7), Z(Math.min(wall[3], z + 1.26)), Z(z), tone(0.65 + 0.35 * some(z, 8), 4));
     for (const h of [0.1, 1.3]) box(wall[0] - 0.05, wall[1] + 0.05, y + h, y + h + 0.1, Z(wall[3]), Z(wall[2]), tone(1.4));
-    for (const [a, b, c, d] of [...low, step]) box(a, b, y, y + LOW - 0.1, Z(d), Z(c), tone(0.6)), box(a - 0.05, b + 0.05, y + LOW - 0.1, y + LOW, Z(d) - 0.05, Z(c) + 0.05, tone(1.4));
+    for (const [a, b, c, d, h = LOW] of [...low, [...step, STEP]]) box(a, b, y, y + h - 0.1, Z(d), Z(c), tone(0.6)), box(a - 0.05, b + 0.05, y + h - 0.1, y + h, Z(d) - 0.05, Z(c) + 0.05, tone(1.4));
     const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
     can([cx - 4, y - 2.2, Z(cz - 1)], [cx + 4, y - 2.6, Z(cz + 1)], 2, 0.75);
     for (let k = 0; k < 9; k++) beam([cx + 8 * (some(i + k, 1) - 0.5), y - 0.5, Z(cz + 8 * (some(i + k, 2) - 0.5))], [cx + 13 * (some(i + k, 3) - 0.5), y - 3 - 4 * some(i + k, 4), Z(cz + 13 * (some(i + k, 5) - 0.5))], 0.14 + 0.24 * some(k, 6), tone(0.5 + 0.5 * some(k, 7)));
@@ -173,22 +173,22 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
   for (const x of [M.x0, M.x1]) box(x - 0.3, x + 0.3, 3, M.high + 0.4, Z(M.z0) - 0.5, Z(M.z0) + 0.25, tone(1.3));
   box(M.x0, M.x1, M.high, M.high + 0.5, Z(M.z0) - 0.7, Z(M.z0) + 0.3, tone(1.3));
   // what it's all stood on; and solar wings, a long way out
-  can([-46, -8, Z(16)], [46, -8, Z(16)], 6, 0.8), can([-36, -7, Z(50)], [36, -7, Z(50)], 5.5, 0.75), can([0, -8, Z(-6)], [0, -8, Z(84)], 5, 0.7);
-  for (const e of [-1, 1]) for (const z of [12, 46, 78]) {
-    beam([e * 26, -9, Z(z)], [e * 84, 4, Z(z)], 0.5, tone(0.7));
-    list.push([new THREE.Matrix4().compose(V(e * 102, 8 + 5 * some(z, 8), Z(z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, e * 0.22)), V(36, 9, 0.12)), tone(1, 2)]);
+  can([-37, -8, Z(13)], [37, -8, Z(13)], 5.5, 0.8), can([-29, -7, Z(39)], [29, -7, Z(39)], 5, 0.75), can([0, -8, Z(-6)], [0, -8, Z(68)], 5, 0.7);
+  for (const e of [-1, 1]) for (const z of [10, 37, 62]) {
+    beam([e * 21, -9, Z(z)], [e * 74, 4, Z(z)], 0.5, tone(0.7));
+    list.push([new THREE.Matrix4().compose(V(e * 92, 8 + 5 * some(z, 8), Z(z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, e * 0.22)), V(36, 9, 0.12)), tone(1, 2)]);
   }
   // light: along the edges of each tier, and up the sides of the steps
   for (const [x0, x1, z0, z1, y] of TIERS) for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 2, (z0 + z1) / 2, z1 - 2]) view.lamp(V(x, y + 1.4, Z(z)), L.look.neon, 13, 1.7).burn = x + z * 3;
-  for (const [z, y] of [[5, 0], [18, 0], [30, 0], [43, 2], [56, 2], [66, 4], [76, 4]]) for (const e of [-1, 1]) view.lamp(V(e * 7, y + 3.6, Z(z)), 0x6f9fd8, 17, 0.95);
-  for (const [x, z, y] of [[-27, 20, 0], [27, 20, 0], [-18, 47, 2], [18, 47, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
+  for (const [z, y] of [[4, 0], [14, 0], [23, 0], [33, 2], [44, 2], [52, 4], [61, 4]]) for (const e of [-1, 1]) view.lamp(V(e * 7, y + 3.6, Z(z)), 0x6f9fd8, 17, 0.95);
+  for (const [x, z, y] of [[-21, 17.6, 0], [21, 10, 0], [-14.5, 33.2, 2], [17.4, 39, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
 }
 // And the cult's candles: up both sides of the Aisle, all the way
 export function tiersCandles() {
   const at = [];
-  for (let z = 1.5; z < 81; z += 1.7) for (const e of [-1, 1]) {
+  for (let z = 1.5; z < 65; z += 1.7) for (const e of [-1, 1]) {
     const id = z * 3 + e;
-    if (some(id, 9) < 0.18 || (z > 43.6 && z < 51)) continue;
+    if (some(id, 9) < 0.18 || (z > 34.6 && z < 40.6)) continue;
     at.push([e * (3.6 + 0.35 * some(id, 21)), floorOf(z), Z(z + 0.6 * some(id, 22)), 0.15 + 0.42 * some(id, 24)]);
   }
   return at.filter(([x, , z]) => ![...CRATES, ...BLOCKS, ...COLUMNS, TABLE].some(([a, b, c, d]) => x > a - 0.2 && x < b + 0.2 && z < Z(c) + 0.2 && z > Z(d) - 0.2));
@@ -207,7 +207,7 @@ export class TiersView {
     this.face(), this.ring(), this.veils();
     if (view.cake) this.cake = view.cake;
     this.embers();
-    this.hot = [[-12, 13, Z(8)], [12, 15, Z(34)], [-8, 17, Z(62)], [8, 15, Z(78)]].map(([x, y, z]) => Object.assign(view.lamp(V(x, y, z), 0xff8a3a, 26, 1.4), { k: 0 }));
+    this.hot = [[-10, 13, Z(7)], [10, 15, Z(27)], [-7, 17, Z(49)], [7, 15, Z(62)]].map(([x, y, z]) => Object.assign(view.lamp(V(x, y, z), 0xff8a3a, 26, 1.4), { k: 0 }));
     this.root.traverse((o) => (o.userData.moves = true));
   }
   keep(o) {
@@ -366,7 +366,7 @@ export class TiersView {
     (this.halo.visible = true), this.halo.position.copy(this.at).setZ(this.at.z + 0.9), this.halo.scale.setScalar(waiting ? 5 + 1.6 * Math.sin(time * 5) : 3.4 + 9 * this.k ** 1.5), (this.halo.material.opacity = 0.75);
     (this.lamp.k = 0.7 + 1.8 * this.k + 0.2 * Math.sin(time * 9) * this.k), (this.lamp.r = 14 + 16 * this.k);
     // everything that isn't tied down, on its way to it
-    if (hill && k.in && !k.bk && Math.random() < dt * (6 + 40 * this.k)) this.spark(V((Math.random() - 0.5) * 26, 4 + Math.random() * 6, Z(62 + 18 * Math.random())), V(0, 1, 0), 1.6, 0.05 + 0.06 * Math.random(), Math.random() < 0.5 ? VIOLET : 0xd8c8ff, this.at);
+    if (hill && k.in && !k.bk && Math.random() < dt * (6 + 40 * this.k)) this.spark(V((Math.random() - 0.5) * 26, 4 + Math.random() * 6, Z(49 + 15 * Math.random())), V(0, 1, 0), 1.6, 0.05 + 0.06 * Math.random(), Math.random() < 0.5 ? VIOLET : 0xd8c8ff, this.at);
     this.fall(act, dt, time);
     this.haul ??= new Haul(this.root);
     if (this.cake) this.haul.update(this.at, this.cake.position, this.big ?? 68, { k: this.k, on: won || k.in, back: hill && k.bk, show: hill || (won && this.since < W.circle) }, dt, time);
@@ -408,16 +408,16 @@ export class TiersView {
     const late = act === 'late';
     let p;
     let size = 68;
-    if (late) { const s = this.since; p = V(0, mix(40, 15, s / 1.5), mix(Z(100), Z(-60), s / 1.5)); }
+    if (late) { const s = this.since; p = V(0, mix(40, 15, s / 1.5), mix(Z(84), Z(-60), s / 1.5)); }
     else if (won) {
       // (it stops dead. It sways, a bit; it's a very big cake)
       const s = soft(this.since / 1.1);
       this.from ??= cake?.position.clone() ?? V(0, 60, Z(120));
-      p = this.from.clone().lerp(V(0, 27, Z(72)), s), p.y += 0.35 * Math.sin(this.since * 1.4) * s, (size = mix(68, 42, s));
-    } else (this.from = null), (p = V(mix(70, 0, soft(u)), mix(150, 41, u ** 0.8), mix(Z(400), Z(104), u ** 0.7)));
+      p = this.from.clone().lerp(V(0, 27, Z(56)), s), p.y += 0.35 * Math.sin(this.since * 1.4) * s, (size = mix(68, 42, s));
+    } else (this.from = null), (p = V(mix(70, 0, soft(u)), mix(150, 41, u ** 0.8), mix(Z(400), Z(88), u ** 0.7)));
     this.big = size;
     // (and it comes nearer, the more it's got hold of her)
-    if (this.k && act === 'fight') p.lerp(_u.set(0, 34, Z(96)), 0.55 * this.k), (p.x += 0.5 * this.k * Math.sin(time * 9));
+    if (this.k && act === 'fight') p.lerp(_u.set(0, 34, Z(80)), 0.55 * this.k), (p.x += 0.5 * this.k * Math.sin(time * 9));
     const fire = won ? Math.max(0, 1 - this.since / 1.2) : clamp((u - 0.1) / 0.75);
     if (cake) (cake.visible = !(late && this.since > 1.5)), cake.position.copy(p), cake.rotation.set(0.24 + 0.12 * Math.sin(time * (0.4 + 2 * u)) * (won ? 0.2 : 1), time * (won ? 0.05 : 0.3), 0.18 * (won ? 0.3 : 1)), cake.scale.setScalar(size);
     this.flames.forEach((s, i) => { s.visible = fire > 0.02 && cake?.visible !== false; const a = i * 2.4 + time * 0.8; s.position.set(p.x + Math.sin(a) * 15, p.y - 9 + 14 * ((time * 0.9 + some(i)) % 1), p.z + Math.cos(a) * 12 - 6), s.scale.set((8 + 5 * some(i)) * (0.35 + fire), (13 + 8 * some(i, 2) + 3 * Math.sin(time * 17 + i * 3)) * (0.35 + fire), 1), s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = Math.min(1, 1.5 * fire) * (1 - 0.8 * ((time * 0.9 + some(i)) % 1))); });
@@ -450,7 +450,7 @@ export class TiersView {
     if (e.what === 'smash') { const [x0, x1, z0, z1] = DOWN[e.n]; for (let i = 0; i < 5; i++) view.foes?.crumble(V(mix(x0, x1, i / 4), e.n < SMASHED + WALKS.length ? 0.8 : 0.6 + 1.2 * i, Z((z0 + z1) / 2)), [0x8fa3b5, 0x4e5d6c, 0xdfeaf2, 0x2c3640], 9, 7, 0.34); }
     if (e.what === 'unseal') {
       const y = 2 * e.n;
-      const z = Z(e.n ? 69 : 33.8);
+      const z = Z(e.n ? 55.2 : 26.8);
       for (let i = 0; i < 9; i++) view.foes?.crumble(V((i - 4) * 4, y + 2 + 2 * some(i), z), [0x9fe0ff, 0xffffff, 0x4aa6d8], 9, 5, 0.12);
       view.hear('shieldBreak', 1.5, 0, 0.55, { x: 0, z }), view.hear('bell', 0.9, 0.1, 1.5, { x: 0, z }), view.hear('sdRumble', 0.6, 0, 1.5, { x: 0, z }), (game.shake = Math.max(game.shake ?? 0, 0.4));
       return true;

@@ -102,7 +102,8 @@ export class Gunfire {
     const hand = who ? V(who.x, who.y + 1.3, who.z) : null;
     if (mine) this.mix?.slam(e.n, e.to.length), this.gun && (this.gun.shake = 1);
     else if (hand) this.mix?.at('slam', 0, e.n, hand, cam), this.fx.push({ start: this.t, p: hand, color, nova: e.n });
-    for (const [x, y, z, what, , n] of e.to) this.damage(V(x, y, z), { n: mine ? n : null, dead: what === 2, color, magic: true, from: hand, mine });
+    for (const [x, y, z, what, id] of e.to) if (what === 3) this.fx.push({ p: V(x, y, z), start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 }), this.mix?.miss(V(x, y, z), cam), this.view.foes?.ping(id, V(x, y, z));
+    for (const [x, y, z, what, , n] of e.to) if (what !== 3) this.damage(V(x, y, z), { n: mine ? n : null, dead: what === 2, color, magic: true, from: hand, mine });
   }
   other(e) {
     const p = this.view.game.remote.get(e.p)?.group.position;
