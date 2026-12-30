@@ -71,6 +71,7 @@ import { RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
 import { PRACTICE, REHEARSAL_CP, CAR as LAB_CAR, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterChem, packChem, stepChem } from './chem.js';
+import { showing } from './barcut.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
 import { SPILL, guySpot, ringSize, stepSpill } from './spill.js';
 import { DRESSING, GUNS } from './guns.js';
@@ -696,7 +697,7 @@ export const DEATH = {
   end: 26,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
+export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || showing(world) || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 

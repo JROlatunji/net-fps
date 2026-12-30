@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { CHEM, GLASS, UP, WARD } from './level2.js';
 import { picture } from './lab.js';
+import { Hazards } from './hazard.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const CLOTH = ['#e9e2d4', '#ddd4c4', '#f0eadf'];
@@ -109,16 +110,14 @@ export function layTheBar({ b: bits, lit: lights, flat, root, part }) {
     if (n % 3 === 0) b.add(new THREE.ConeGeometry(0.07, 0.04, 6, 1, true).rotateZ(0.5).translate(x - 0.05, y + 0.31, z), n % 2 ? '#e88aa4' : '#f0d060').bar(V(x + 0.03, y + 0.18, z), V(x - 0.05, y + 0.32, z), 0.005, '#c9a56a');
     else if (n % 3 === 1) b.add(new THREE.CircleGeometry(0.045, 7).translate(x + 0.09, y + 0.24, z), '#e8d84a');
   };
-  // a bottle off the lab's shelves, with a skull on it
-  const bottle = (x, y, z, n, s = 1, face = 1) => {
+  // a bottle off the lab's shelves, with the sign on it for what's in there (hazard.js). both: you can see the back of it too
+  const inRoom = new Hazards();
+  let signs = inRoom;
+  const bottle = (x, y, z, n, s = 1, face = 1, both = false) => {
     const h = (0.24 + 0.06 * (n % 3)) * s;
     const color = ['#6a3a18', '#2f5a48', '#3a5a86', '#7a2f4a'][n % 4];
-    b.add(new THREE.CylinderGeometry(0.07 * s, 0.07 * s, h, 6, 1, true).translate(x, y + h / 2, z), color).add(new THREE.ConeGeometry(0.07 * s, 0.17 * s, 6, 1, true).translate(x, y + h + 0.085 * s, z), color).add(new THREE.CylinderGeometry(0.032 * s, 0.032 * s, 0.05 * s, 5).translate(x, y + h + 0.115 * s, z), BRASS);
-    const f = z + face * 0.074 * s;
-    const l = y + h * 0.2;
-    pane(x - 0.05 * s, x + 0.05 * s, l, l + 0.12 * s, f, '#f3ead2');
-    pane(x - 0.03 * s, x + 0.03 * s, l + 0.045 * s, l + 0.1 * s, f + face * 0.004, '#17130e');
-    pane(x - 0.016 * s, x + 0.016 * s, l + 0.018 * s, l + 0.05 * s, f + face * 0.004, '#17130e');
+    b.add(new THREE.CylinderGeometry(0.09 * s, 0.09 * s, h, 6, 1, true).translate(x, y + h / 2, z), color).add(new THREE.ConeGeometry(0.09 * s, 0.17 * s, 6, 1, true).translate(x, y + h + 0.085 * s, z), color).add(new THREE.CylinderGeometry(0.032 * s, 0.032 * s, 0.05 * s, 5).translate(x, y + h + 0.115 * s, z), BRASS);
+    for (const f of both ? [face, -face] : [face]) signs.add(x, y + h * 0.5, z + f * 0.094 * s, 0.125 * s, f);
   };
   // --- the benches, laid like the top table: cloths to the floor, her colours one side of the room and his the other ---
   {
@@ -146,7 +145,7 @@ export function layTheBar({ b: bits, lit: lights, flat, root, part }) {
     b.box(x0 + 0.4, x1 - 0.4, ry - 0.05, ry, z - 0.3, z + 0.3, WOOD).bar(V(x0 + 0.4, ry, z + 0.3), V(x1 - 0.4, ry, z + 0.3), 0.02, BRASS);
     for (let x = x0 + 0.8; x < x1; x += 3.03) b.bar(V(x, ry, z), V(x, top - 0.1, z), 0.022, BRASS);
     for (let x = x0 + 0.65, n = 0; x < x1 - 0.6; x += 0.27, n++) {
-      if (Math.abs(x - GLASS) > 2.2) bottle(x, ry, z + 0.13, n * 7 + 3, 1.25);
+      if (Math.abs(x - GLASS) > 2.2) bottle(x, ry, z + 0.13, n * 7 + 3, 1.25, 1, true);
       if (n % 2 && (x < GLASS - 1.2 || x > GLASS + 1.2) && Math.abs(x - 19) > 1.6) b.add(new THREE.ConeGeometry(0.07, 0.09, 6, 1, true).translate(x, ry - 0.2, z), '#dfeeea').bar(V(x, ry - 0.05, z), V(x, ry - 0.16, z), 0.007, '#dfeeea');
     }
     // the sign: pink neon, and a green one of what they all end up drinking
@@ -181,7 +180,9 @@ export function layTheBar({ b: bits, lit: lights, flat, root, part }) {
   }
   for (const [n, [x0, x1, z]] of K.benches.entries()) {
     if (!n) continue;
-    ({ b: bits, lit } = part(n));
+    const table = part(n);
+    ({ b: bits, lit } = table);
+    signs = new Hazards();
     ({ b, bow, flowers, candle } = trimmings(bits, lit));
     const d = K.bench.deep / 2;
     const y = UP + 1.03; // (well clear of the bench's own top: a hair above it, the two flickered through each other)
@@ -210,9 +211,10 @@ export function layTheBar({ b: bits, lit: lights, flat, root, part }) {
     }
     for (let x = x0 + 1.4; x < x1; x += 3.1) flowers(x, UP + K.bench.h, z, 1.7);
     for (let x = x0 + 0.2, n = 0; x < x1 - 0.1; x += 0.42, n++) lit.add(new THREE.OctahedronGeometry(0.026, 0).translate(x, UP + K.bench.h - 0.06 - 0.03 * Math.sin(n * 1.3), z + 0.24), n % 3 ? '#ffe2a0' : sideOf(x) ? '#a8d0ff' : '#ff9ab8');
+    table.g.add(signs.mesh());
   }
   // (and back to the room)
-  [bits, lit] = [room, lights];
+  [bits, lit, signs] = [room, lights, inRoom];
   ({ b, bow, flowers, candle } = all);
 
   // --- the ceiling: a marquee. It all comes down to the still, and past that it goes across in long loops ---
@@ -489,4 +491,5 @@ export function layTheBar({ b: bits, lit: lights, flat, root, part }) {
   root.add(board);
   b.box(bx - 1.42, bx + 1.42, by - 0.79, by + 0.79, bz, bz + 0.03, '#7a5a38');
   for (const e of [-1, 1]) b.box(bx + e * 1.39 - 0.04, bx + e * 1.39 + 0.04, UP + 1.03, by + 0.79, bz - 0.02, bz + 0.07, '#8a6844');
+  root.add(inRoom.mesh());
 }

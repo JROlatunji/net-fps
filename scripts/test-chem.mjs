@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
+import { lineTime } from '../js/grace.js';
+import { SHOW, filmAt } from '../js/barcut.js';
 import { mayCatch, switches , lobTo } from '../js/chem.js';
 import { RAT, BREAKER, DRUNK, damageHotdog, spawnHotdog } from '../js/horde.js';
 
@@ -20,6 +22,7 @@ const ticks = (w, s, each) => {
 const only = process.argv[2];
 const party = (n, seed = 4) => {
   const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'maid', 'dj', 'crasher', 'photo'][i % 6]);
   ticks(w, 0.4);
   return w;
@@ -69,6 +72,29 @@ if (!only || only === 'rules') {
     };
     return { w, c, a, b, ps, put, clear, get, pass, look };
   };
+  {
+    // walking in (js/barcut.js): everybody's held still while the camera has the room, he's had his say and she's had hers before it's over, and only once
+    const w = createWorld({ map: LAB, seed: 4, startCp: CHEM_CP });
+    const p = addPlayer(w, 'p0', undefined, 'groom');
+    const said = () => Object.keys(w.dir.lastSay);
+    ticks(w, 1);
+    assert(p.m.h !== undefined && worldEntities(w)['d:0'].cm.sh > 0, 'it’s on');
+    let s = 1;
+    while (w.dir.c.show !== undefined && s < 30) tickWorld(w, T), (s += T);
+    console.log(`  the scene: ${s.toFixed(1)} s`);
+    assert(s > SHOW.end - 1 && s < 16 && said().slice(0, 2).join() === 'chem1,chem4' && w.time - w.dir.lastSay.chem4 >= lineTime('chem4'), 'both of them, to the end');
+    assert(worldEntities(w)['d:0'].cm.sh === undefined && w.dir.c.act === 'mix');
+    ticks(w, 25);
+    assert(said().join().startsWith('chem1,chem4,chem2,chem3,chem3b,chem4b'), said().join());
+    w.hurt(p, 1e5, 0, 0, true);
+    const c = w.dir.c;
+    assert(ticks(w, 20, () => w.dir.c !== c) && w.dir.c.show === undefined, 'not again');
+    // the camera's never inside anything, and it ends on the bars
+    for (let t = 0; t <= SHOW.end; t += 0.05) {
+      const [[x, y, z]] = filmAt(t);
+      assert(x > CHEM.x0 + 0.5 && x < CHEM.x1 - 0.5 && y > UP + 1 && y < CHEM.top - 0.3 && z > CHEM.z0 + 1 && !solidAt(x, y, z), 'at ' + t);
+    }
+  }
   const booms = (w) => w.log.filter((e) => e.k === 'chemboom').map((e) => e.why);
   {
     // it starts with nobody in there but you. Three at their switches won't do it: it takes everybody, at once

@@ -40,6 +40,7 @@ const { chromium } = require('playwright');
     window.G = w.players.get(id);
     window.B = [...w.players.values()].filter((p) => p.bot);
     w.dir.practised = true;
+    delete w.dir.c.show; // (not the scene as you walk in: js/barcut.js)
     window.put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, z, yaw, vx: 0, vz: 0 });
     window.hold = (p) => {
       for (const o of w.players.values()) o.c.vial = 0;

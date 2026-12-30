@@ -56,6 +56,7 @@ function ahead(key, m, goal, time) {
 
 export function play(n, seed, how, skill, each, only = 0) {
   const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   const who = Array.from({ length: n }, (_, i) => {
     const p = addPlayer(w, 'p' + i, undefined, CAST[i]);
     p.bot = true; // (so the crew's plan has them down for things. It makes them no weaker in here)
@@ -143,6 +144,7 @@ export function play(n, seed, how, skill, each, only = 0) {
 // The rules of it: the tables, and rats that hang on
 async function rules() {
   const w = createWorld({ map: LAB, seed: 4, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   const T2 = 1 / 60;
   for (let k = 0; k < 4; k++) addPlayer(w, 'p' + k, undefined, ['groom', 'bestman', 'maid', 'dj'][k]);
   const ps = [...w.players.values()];

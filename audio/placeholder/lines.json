@@ -561,7 +561,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem2": [
-  "Those aren’t drinks! There’s a skull on that one!",
+  "There’s a skull on every single bottle!",
   "af_heart",
   1.12,
   ""
@@ -579,7 +579,7 @@
   ""
  ],
  "chem4": [
-  "Look, it’s gone right through that trolley! Mix one up, and we’ll melt our way out!",
+  "Then we’ll give the door one! His cocktails melt straight through metal. Four bars, so that’s four cocktails!",
   "af_heart",
   1.12,
   ""

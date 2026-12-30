@@ -676,7 +676,6 @@ export class BotTeam {
       if (left?.size && !job) mates = mates.filter((t) => !left.has(t.id));
       const c = view[`c:${b.id}`];
       dogs = b.human.sees(dogs);
-      b.job = job && `${job.job}${job.to ? ' to ' + job.to.id : ''}${job.guard ? ' guard ' + job.guard : ''}`; // BARRECORD: temporary, playtesting only
       const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' || d.st === 'decks' }, dt);
       const made = d.st === 'decks' ? deckHands(world, p, job, input) : job ? chemInput(world, p, job, input) : input;
       if (d.st === 'bride' && jumps(world, p)) made.jump = true; // (whatever they were in the middle of)

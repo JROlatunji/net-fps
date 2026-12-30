@@ -13,6 +13,7 @@ import { ON, RUN } from '../js/ratrun.js';
 if (process.argv[2] === 'rules') {
   // four of them, one with it in their hands, a long way from the rest
   const w = createWorld({ map: LAB, seed: 4, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   for (let i = 0; i < 4; i++) addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'maid', 'dj'][i]);
   const ps = [...w.players.values()];
   const h = w.horde;
@@ -104,6 +105,7 @@ if (process.env.TUNE) {
 }
 export function play(seed) {
   const world = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  delete world.dir.c.show; // (not the scene as you walk in: barcut.js)
   const bots = new BotTeam({ world, observer: true, isHost: true, myId: null, roster: () => ({}) });
   for (const c of ['groom', 'bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', 'manager'].slice(0, n)) bots.add(c);
   const w = world;

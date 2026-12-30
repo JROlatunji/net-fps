@@ -69,7 +69,7 @@ import { Palm } from './palm.js';
 import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
 import { winds } from './pewplan.js';
-import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
+import { filmBar } from './barcut.js';
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
 import { Skyward } from './skyward.js';
@@ -1881,6 +1881,7 @@ export class Game {
     if (this.scenery.film?.(d, dt)) return; // (level 3's opening: opening.js)
     if (this.scenery.spill?.film(d, dt)) return; // (what comes out of the cart guy: spillview.js)
     if (this.filmBride(d, dt)) return;
+    if (filmBar(this, d, dt)) return; // (walking into the bar: barcut.js)
     if (this.filmed) {
       this.filmed = false;
       document.body.classList.remove('filming');
@@ -3224,7 +3225,6 @@ export class Game {
       this.bots?.step(STEP_DT);
     }
 
-    if (net.isHost && net.world) recorder?.look(net.world, this.bots); // BARRECORD: temporary, playtesting only
     const view = net.entities();
     const d = view['d:0'];
     if (d && (d.map ?? 0) !== MAP.seed) setMap(d.map ?? 0); // (the host's city, grown here from its number)
