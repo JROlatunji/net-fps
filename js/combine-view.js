@@ -1,14 +1,14 @@
 // Standalone animation check. No match, audio, saved settings or network session.
 import * as THREE from 'three';
 import { CastFigure, loadCast, PLAYER_IDS } from './cast.js';
-import { Combine, DURATION } from './combine.js';
+import { Combine } from './combine.js';
 import { Facing, earthMaterial } from './earth.js';
 import { Ps1 } from './ps1.js';
 import { V, clamp, mix, soft, some } from './doomkit.js';
 
 const params = new URLSearchParams(location.search);
 const chosen = params.get('crew')?.split(',').filter(id => PLAYER_IDS.includes(id));
-const cast = chosen?.length ? chosen : ['groom','bestman','dj','ex','ring'];
+const cast = chosen?.length ? chosen : ['groom','bestman','dj','ex','manager','maid','flower','ring'];
 const roster = cast.slice(0,16).map(char => ({char}));
 const canvas = document.querySelector('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas });
@@ -79,16 +79,18 @@ const pulse = (t,beat) => t<beat ? 0 : Math.exp(-10*(t-beat));
 let yaw = 0, tilt = 0;
 function draw(t) {
   show.at(t);
-  let y, z, distance, angle, high, width;
+  const eight = Boolean(show.rig.clasp);
+  const finish = t-show.extra;
+  let x=0, y, z, distance, angle, high, width;
   if (t<4.45) {
     const k = soft(t/2.16), out = soft((t-2.26)/1.85);
     const backRow = roster.length>5 ? soft(t/1.76)*(1-out) : 0;
-    y = mix(0.8,0.36,k) + 1.63*backRow;
+    y = mix(0.8,0.36,k) + (eight ? 1.23 : 1.63)*backRow;
     z = 3-3*out;
-    distance = 2.85+3.6*k+6.6*out+4.65*backRow;
+    distance = 2.85+3.6*k+6.6*out+(eight ? 2.65 : 4.65)*backRow;
     angle = mix(-0.29,0.19,soft(t/4.45));
     high = 0.14;
-    width = 2.6+5*k+3*out+10*backRow;
+    width = 2.6+5*k+3*out+(eight ? 2 : 10)*backRow;
   } else if (t<6.9) {
     const k = soft((t-4.45)/2.45);
     y = -4.67;
@@ -105,6 +107,14 @@ function draw(t) {
     angle = -0.31+0.59*k;
     high = 0.21-0.17*k;
     width = 17-3*k;
+  } else if (eight && t<10.84) {
+    const k = soft((t-9.12)/1.72);
+    y = 4.12-1.14*k;
+    z = 0;
+    distance = 15.9-2*k;
+    angle = 0.24-0.51*k;
+    high = 0.11;
+    width = 16.1-2*k;
   } else if (t<10.84) {
     const k = soft((t-9.12)/1.72);
     y = mix(5.1,3.46,k);
@@ -113,21 +123,31 @@ function draw(t) {
     angle = 0.31-0.37*k;
     high = 0.31-0.13*k;
     width = 19-8*k;
+  } else if (finish<10.84) {
+    const k = soft((t-11.08)/1.29);
+    x = mix(3.64,0,k);
+    y = mix(0.57,0.52,k);
+    z = mix(6.24,1.94,k);
+    distance = 5.07+2.67*soft((t-10.84)/1.27);
+    angle = -0.54+0.69*soft((t-10.84)/1.92);
+    high = 0.03;
+    width = 4.21+2.45*k;
   } else {
-    const k = soft((t-11.97)/1.83);
-    y = mix(3.09,-0.28,k);
+    const k = soft((finish-11.97)/(eight ? 1.54 : 1.83));
+    y = mix(3.09,eight ? -0.87 : -0.28,k);
     z = 1.1*(1-k);
-    distance = 6.28+21.1*k;
-    angle = 0.23-0.44*soft((t-10.84)/3.5)+0.57*soft((t-14.34)/2.16);
+    distance = 6.28+(eight ? 20.95 : 21.1)*k;
+    angle = 0.23-0.44*soft((finish-10.84)/3.5)+(eight ? 0.44 : 0.57)*soft((finish-14.34)/2.16);
     high = -0.04+0.18*k;
-    width = 4.3+12.7*k;
+    width = 4.3+(eight ? 18 : 12.7)*k;
   }
-  const hit = Math.max(...show.rig.units.slice(0,5).map(u=>pulse(t,u.lock)), pulse(t,11.82),pulse(t,13.3));
+  const hit = Math.max(...show.rig.units.slice(0,eight ? 8 : 5).map(u=>pulse(t,u.lock)), pulse(finish,11.82),pulse(finish,13.3));
   distance = Math.max(distance,width/(0.69*camera.aspect));
   camera.position.setFromSphericalCoords(distance,Math.PI/2-high-tilt,angle+yaw);
+  camera.position.x += x;
   camera.position.y += y + hit*0.12*Math.sin(t*92);
   camera.position.z += z;
-  camera.lookAt(0,y,z);
+  camera.lookAt(x,y,z);
   facing.update(camera,earth.position,340,0,{hold:true});
   time.value = t;
   stars.rotation.y = t*0.019;
@@ -136,11 +156,11 @@ function draw(t) {
   renderer.render(scene,camera);
   ps1.end();
 }
-let t = clamp(Number(params.get('t')) || 0,0,DURATION);
+let t = clamp(Number(params.get('t')) || 0,0,show.duration);
 let play = !params.has('t');
 let last, drawn;
 function toggle() {
-  if (t>=DURATION) { t=0; yaw=tilt=0; }
+  if (t>=show.duration) { t=0; yaw=tilt=0; }
   play = !play;
   last = undefined;
 }
@@ -164,13 +184,13 @@ addEventListener('keydown',e => {
   if (e.code==='Home') { t=yaw=tilt=0; play=true; }
   if (e.code==='ArrowLeft' || e.code==='ArrowRight') {
     play=false;
-    t=clamp(t+(e.code==='ArrowLeft' ? -0.25 : 0.25),0,DURATION);
+    t=clamp(t+(e.code==='ArrowLeft' ? -0.25 : 0.25),0,show.duration);
   }
 });
 document.querySelector('#load').remove();
 renderer.setAnimationLoop(now => {
-  if (play && last!==undefined) t=Math.min(DURATION,t+Math.min(0.1,(now-last)/1000));
-  if (t>=DURATION) play=false;
+  if (play && last!==undefined) t=Math.min(show.duration,t+Math.min(0.1,(now-last)/1000));
+  if (t>=show.duration) play=false;
   last=now;
   const frame = [t,yaw,tilt,canvas.width,canvas.height,facing.uniforms.earthMap.value.version];
   if (!drawn || frame.some((v,i) => v!==drawn[i])) {

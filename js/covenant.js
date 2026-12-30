@@ -219,6 +219,68 @@ export function covenant(crew, lambert) {
     });
   }
 
+  // Eight suits make a pair of articulated wings and a separate breastplate.
+  // Their sockets stay fixed while the individual flight feathers pivot.
+  if (crew.length === 8) {
+    const spine = build(root, b => {
+      b.hull(steel, [-0.14,1.14,0.74,0,-1.3],[1.6,1.65,0.72,0,-1.37],[2.2,0.82,0.55,0,-1.5,ink]);
+      for (const s of sides) {
+        b.plate(dark, gold, -2.15, 0.42, [[0.4,0.93],[2.97,1.54],[3.45,2.89],[1.71,2.36]], s);
+        b.plate(pearl, trim, -1.8, 0.19, [[1.4,1.7],[2.85,1.89],[3.12,2.54]], s);
+      }
+    });
+    const halo = ring(root, 2.78, 0.095, 3.04, -1.91);
+    const inner = ring(halo, 2.59, 0.024, 0, 0);
+    inner.material = new THREE.MeshBasicMaterial({ color:0xffe39a });
+    const wings = sides.map(s => {
+      const u = unit(s < 0 ? 'Right wing' : 'Left wing', 0, 0, 0.69);
+      u.side = s;
+      u.dock = new THREE.Vector3(4.62*s, 3.7, -1.21);
+      const [shade, paint, bright, foil, beam] = u.colors;
+      port(u, 1.1);
+      build(u.frame, b => {
+        // A two-piece spar from the back to a gold-rimmed shoulder turbine.
+        b.plate(shade, foil, -0.79, 0.64, [[-3.17,-2.26],[-2.4,-2.54],[0.62,-0.55],[0,0.56]], s);
+        b.plate(bright, paint, -0.25, 0.31, [[-2.54,-1.85],[-0.81,-0.07],[-0.32,-0.56]], s);
+        b.hull(shade, [-1.12,0.57,0.45], [-0.43,1.11,0.58,0,0,paint], [0.56,1,0.62], [1.04,0.49,0.4,0,0,foil]);
+        b.plate(paint, foil, 0.23, 0.22, [[-0.55,0.55],[-0.13,1.66],[0.45,0.67],[0,-0.03]], s);
+        b.plate(beam, bright, 0.46, 0.09, [[-0.32,0.66],[-0.13,1.3],[0.21,0.69]], s);
+      });
+      ring(u.frame, 0.89, 0.096, 0, 0.62);
+      u.feathers = [5.74,6.15,5.75,5.28,4.62,3.74].map((length,i) => {
+        const pivot = group(u.frame, s*0.38, 0.29-0.12*i, -0.08-0.12*i);
+        const h = length;
+        build(pivot, b => {
+          b.plate(shade, foil, -0.39, 0.27, [[0,-0.31],[h*0.46,-0.68],[h-0.37,-0.36],[h,0.25],[h*0.48,0.64],[0,0.31]], s);
+          b.plate(i%2 ? paint : bright, pearl, -0.13, 0.2, [[0.14,-0.13],[h*0.46,-0.42],[h-0.72,-0.19],[h,0.25],[h*0.4,0.51]], s);
+          b.plate(paint, shade, 0.07, 0.18, [[0,-0.34],[h*0.29,-0.42],[h*0.69,0.09],[h*0.32,0.52],[0,0.28]], s);
+          b.plate(gold, brass, 0.23, 0.1, [[0.32,0.01],[1.34,-0.29],[1.77,0.05],[1.15,0.38]], s);
+        });
+        build(pivot, b => {
+          b.plate(beam, pearl, 0.27, 0.055, [[h*0.36,-0.09],[h*0.86,0.12],[h*0.38,0.18]], s);
+        }, true);
+        return pivot;
+      });
+      return u;
+    });
+
+    const clasp = unit('Ring lock', 0, 0, 0.41);
+    clasp.dock = new THREE.Vector3(0,0.39,1.88);
+    const [shade, paint, bright, foil, beam] = clasp.colors;
+    port(clasp, 1.08);
+    build(clasp.frame, b => {
+      b.plate(shade, gold, -0.46, 0.64, [[0,1.03],[1.18,0.48],[0.99,-0.69],[0,-1.48],[-0.99,-0.69],[-1.18,0.48]]);
+      b.plate(beam, foil, 0.18, 0.26, [[0,-0.58],[0.4,-0.89],[0,-1.37],[-0.4,-0.89]]);
+    });
+    clasp.latches = sides.map(s => build(clasp.frame, b => {
+      b.plate(paint, foil, -0.27, 0.52, [[0.46,-0.66],[1.59,-0.21],[2.44,1.19],[0.96,0.59]], s);
+      b.plate(bright, ink, 0.23, 0.16, [[0.71,-0.25],[1.57,0.04],[2.01,0.78],[0.88,0.28]], s);
+      b.plate(beam, foil, 0.37, 0.08, [[1.05,-0.06],[1.5,0.15],[1.74,0.54],[1.09,0.21]], s);
+    }));
+    clasp.band = ring(clasp.frame, 0.98, 0.14, 0, 0.53);
+    return { root, units, mask, eyes, combs, jewel, rings, halo, spine, wings, clasp };
+  }
+
   // The remaining eleven places are individual vanes in a cathedral fan.
   // The empty vanes take their colours from the central suit.
   const spine = build(root, b => {

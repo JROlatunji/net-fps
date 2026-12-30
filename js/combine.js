@@ -5,7 +5,7 @@ import { covenant, group } from './covenant.js';
 import { GotCake } from './gotcake.js';
 import { V, soft, mix, some, clamp } from './doomkit.js';
 
-export const DURATION = 16.5;
+const BASE_DURATION = 16.5;
 const step = (t, a, b) => soft((t-a)/(b-a));
 const offset = V(), head = V(), target = V();
 const inverse = new THREE.Quaternion();
@@ -18,9 +18,13 @@ export class Combine {
     this.people.board();
     this.rig = covenant(this.people.crew, opts => game.lambert(opts));
     this.root = this.rig.root;
+    // The eight-player cut follows the ring carrier for two extra seconds.
+    this.extra = this.rig.clasp ? 2 : 0;
+    this.duration = BASE_DURATION + this.extra;
     for (const u of this.rig.units) {
       const { n, pilot, travel } = u;
-      u.start = start[n] ?? 8.98 + 0.18*Math.abs(u.angle);
+      u.start = start[n] ?? (u.feathers ? (n===5 ? 9.03 : 9.31) :
+        u===this.rig.clasp ? 11.02 : 8.98 + 0.18*Math.abs(u.angle));
       u.lock = u.start + (n < 5 ? 1.63 : 1.32);
       if (pilot) {
         // Only the heads are left under GotCake's powered suits.
@@ -92,15 +96,16 @@ export class Combine {
       m.scale.y = (1.2+0.3*Math.sin(t*42+n)+1.6*step(t,1.9,2.7))*(1-step(k,0,0.38));
       m.material.opacity = 0.43;
     }
-    rider.visible = n !== 0 || t < 11.73;
+    rider.visible = n !== 0 || t < 11.73 + this.extra;
   }
   unit(u,t) {
     const { n, travel, frame, seat, side:s, arm, angle, pilot } = u;
     const k = clamp((t-u.start)/(u.lock-u.start));
     const deploy = step(k,0.25,0.79);
-    const dock = step(k,0.57,1);
-    const salute = step(t,11.85,12.68) - step(t,12.82,14.02);
-    const guard = step(t,12.82,14.02);
+    const dock = step(k,u===this.rig.clasp ? 0.07 : 0.57,1);
+    const finish = t-this.extra;
+    const salute = step(finish,11.85,12.68) - step(finish,12.82,14.02);
+    const guard = step(finish,12.82,14.02);
     const breath = Math.sin(2.5*t);
     const hit = t-u.lock;
     const recoil = hit < 0 ? 0 : Math.sin(hit*23)*Math.exp(-hit*8);
@@ -135,6 +140,25 @@ export class Combine {
         u.hinge.rotation.x = -travel.rotation.x*1.45;
         u.end.rotation.set(travel.rotation.x*0.45,s*0.14,-travel.rotation.z);
       }
+    } else if (u.feathers) {
+      target.set(s*2.21, 3.96+wind, 0.9);
+      target.lerp(offset.set(s*6.27,5.32+wind,0), fly);
+      travel.rotation.y = -s*0.45*fly*(1-dock);
+      travel.rotation.z = -s*(0.34*Math.sin(k*Math.PI)+0.08*recoil);
+      u.feathers.forEach((pivot,i) => {
+        // The blades stack along the flight axis, then spread from the top.
+        const open = step(finish,11.93+i*0.09,13.01+i*0.09);
+        pivot.rotation.y = s*(1.37*(1-open)+0.08);
+        pivot.rotation.z = s*mix(0.14,0.54-0.3*i+0.037*breath,open);
+      });
+    } else if (u===this.rig.clasp) {
+      target.set(0,4.28+wind,0.8);
+      target.lerp(offset.set(10.4,10.1+wind,1.7),fly);
+      target.lerp(offset.set(3.61,1.28+wind,6.24),step(t,10.3,10.95));
+      travel.rotation.y = -0.46*(1-dock)*fly;
+      travel.rotation.z = 0.21*Math.sin(k*Math.PI);
+      u.band.rotation.x = 0.33*Math.sin(k*2*Math.PI);
+      u.latches.forEach((l,i) => l.rotation.y = (i ? 1 : -1)*1.36*(1-step(k,0.58,1)));
     } else {
       const a = angle;
       // An arc behind the five, folding into the halo from the outside.
@@ -156,6 +180,7 @@ export class Combine {
     travel.position.copy(target).sub(offset);
     if (n===0) travel.position.lerp(offset.set(0,0,0),dock);
     else if (n<5) travel.position.lerp(offset.set(s*(arm ? 3.02 : 1.07),arm ? 1.01 : -2.14,0),dock);
+    else if (u.dock) travel.position.lerp(u.dock,dock);
     else travel.position.lerp(offset.set(-Math.sin(angle)*3.4,2.06+Math.cos(angle)*3.4,-1.84),dock);
     if (pilot) this.fold(u,t,k);
     const fx = u.burst;
@@ -172,20 +197,25 @@ export class Combine {
   }
   at(t) {
     const { units, mask, eyes, combs, halo, spine, rings, jewel } = this.rig;
-    this.root.position.y = 0.15*Math.sin(2*t) + 0.33*step(t,13,13.85);
-    this.root.rotation.y = 0.18*step(t,13,14.2);
+    const finish = t-this.extra;
+    this.root.position.y = 0.15*Math.sin(2*t) + 0.33*step(finish,13,13.85);
+    this.root.rotation.y = 0.18*step(finish,13,14.2);
     for (const u of units) this.unit(u,t);
-    const seal = step(t,11.01,11.75);
+    const seal = step(finish,11.01,11.75);
     mask.visible = seal > 0;
     mask.position.set(0, -0.68*(1-seal), 0.65*(1-seal));
     mask.scale.y = Math.max(0.01,seal);
-    eyes.visible = t>=11.82;
-    combs.forEach((m,i) => m.rotation.z = (i ? -1 : 1)*1.06*(1-step(t,11.39,11.95)));
+    eyes.visible = finish>=11.82;
+    combs.forEach((m,i) => m.rotation.z = (i ? -1 : 1)*1.06*(1-step(finish,11.39,11.95)));
     spine.visible = halo.visible = t>8.94;
     spine.scale.setScalar(step(t,8.94,10.2));
     halo.scale.setScalar(step(t,8.94,10.2));
     halo.rotation.x = 1.57*(1-step(t,8.94,10.2));
-    rings.forEach((m,i) => m.position.x = (i ? 1 : -1)*(0.45+1.15*(1-step(t,3.43,4.06))));
-    jewel.scale.setScalar(step(t,3.82,4.16));
+    const catchRing = this.rig.clasp ? step(t,11.68,12.37) : 0;
+    rings.forEach((m,i) => {
+      m.position.x = (i ? 1 : -1)*(0.45+1.15*(1-step(t,3.43,4.06))+0.71*catchRing);
+      m.scale.setScalar(1-0.24*catchRing);
+    });
+    jewel.scale.setScalar(step(t,3.82,4.16)*(1-catchRing));
   }
 }

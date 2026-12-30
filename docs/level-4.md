@@ -6,13 +6,14 @@ The last level of the whole game (his, Dec 29). **There's no playable level yet.
 
 Run `npm run build`, serve `dist/` and open [combine.html](../combine.html). Tap or press Space to pause, resume or replay. Drag to orbit, use the arrows to step a quarter second and Home to restart.
 
-- `combine.html` starts with Jamal, the Best Man, the DJ, the Ex and the Ring Bearer.
+- `combine.html` plays the 18.5-second eight-player cut. Jamal forms the head and torso, the Best Man and DJ form the arms, and the Ex and Father of the Bride form the legs. The Maid of Honour and Florist deploy the wings. The Ring Bearer locks the chest plate into place. Open `combine.html?t=18.5` to orbit the finished model.
+- `combine.html?crew=groom,bestman,dj,ex,ring` plays the five-player formation.
 - `combine.html?crew=groom,bestman,dj,ex,ring,maid,photo,manager,caterer,flower,mother,bartender,crasher` shows every character.
 - `combine.html?crew=flower&t=16.5` opens on the final solo pose. Any time in seconds works.
 
-This is a new model and rig (`js/covenant.js`). The scene uses the powered suits from level 3. Jamal takes the centre if present. The next four players form the gauntlets and boots. Additional players form the fan behind the helmet. Unoccupied limbs use ivory armour.
+This is a new model and rig (`js/covenant.js`). The scene uses the powered suits from level 3. Jamal takes the centre if present. The next four players form the gauntlets and boots. With eight players, the last three seats belong to the two wings and the chest lock. Other party sizes use the fan behind the helmet for additional players. Unoccupied limbs use ivory armour.
 
-For a match roster, construct `new Combine(game)` from `js/combine.js` after the cast loads, add its `root` to the scene and call `at(seconds)` using the shared clock. The standalone viewer supplies its own roster and camera. Test a solo guest, five players and sixteen players with `node scripts/test-combine.mjs` after building.
+For a match roster, import `Combine` from `js/combine.js` and create `const show = new Combine(game)` after the cast loads. Add `show.root` to the scene and call `show.at(seconds)` using the shared clock until `show.duration`. The standalone viewer supplies its own roster and camera. Test one, five, eight and sixteen players with `node scripts/test-combine.mjs` after building.
 
 ## Earlier direction
 
