@@ -8,6 +8,15 @@ const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 export const BOSS_RADIUS = 3.3;
 export const BALL_RADIUS = 0.63;
+// The fight's numbers, in one place (scripts/test-brawl-people.mjs measures them).
+export const TUNE = {
+  life:100, foe:130,          // health of each (the bars read percent)
+  first:5,                    // s before Yog-Sausoth's first attack
+  shotEvery:4.6, rushEvery:3.9, // s between attacks, far and close
+  rage:0.5, rageEvery:0.8,    // under half its health, it attacks a fifth sooner
+  shot:10, rush:10, fall:3,   // what each costs the Covenant (falls are often: ~9 a fight)
+  punch:1.25, punchMax:24,    // damage per m/s of a fist or boot, and the most per blow
+};
 
 export class Brawl {
   constructor() {
@@ -16,9 +25,10 @@ export class Brawl {
     deck.createFixture(Box(30,1,Vec2(0,-1),0),{friction:1.45});
     for (const x of [-21,21]) deck.createFixture(Box(1,16,Vec2(x,12),0));
     this.t=0;
-    this.hp=this.enemy=100;
+    this.hp=TUNE.life;
+    this.enemy=TUNE.foe;
     this.cool=0;
-    this.next=5;
+    this.next=TUNE.first;
     this.hit=null;
     this.down=0;
     this.balls=[];
@@ -92,7 +102,7 @@ export class Brawl {
     const ball=a.getUserData();
     if (ball?.shot && !ball.spent) {
       ball.spent=true;
-      this.impact(point,guard?'block':'hurt',guard?0:12);
+      this.impact(point,guard?'block':'hurt',guard?0:TUNE.shot);
     }
     if (a!==this.boss || this.cool>0) return;
     const v=b.getLinearVelocityFromWorldPoint(point);
@@ -100,10 +110,10 @@ export class Brawl {
     n.normalize();
     const strike=Vec2.dot(v,n);
     if ((part==='fist' || part==='boot') && strike>2.6) {
-      this.impact(point,'strike',clamp(Math.round(strike*1.25),5,24));
+      this.impact(point,'strike',clamp(Math.round(strike*TUNE.punch),5,TUNE.punchMax));
       this.cool=0.4;
     } else if (this.lunge && !guard) {
-      this.impact(point,'hurt',14);
+      this.impact(point,'hurt',TUNE.rush);
       this.cool=0.85;
     }
   }
@@ -124,14 +134,15 @@ export class Brawl {
       if (!this.down) this.spawn(clamp(p.x,-15,6));
     } else if (Math.abs(this.torso.getAngle())>1.39 || p.y<2.95) {
       this.down=2.1;
-      this.impact(p,'hurt',10);
+      this.impact(p,'hurt',TUNE.fall);
     }
     this.drive(inputs);
     const q=this.boss.getPosition(), v=this.boss.getLinearVelocity();
     // Wind up, then aim at the position the torso occupied when fired.
     const close=q.x-p.x<11;
     if (this.t>=this.next) {
-      this.next=this.t+(close?3.9:4.6);
+      const rage=this.enemy<TUNE.rage*TUNE.foe ? TUNE.rageEvery : 1;
+      this.next=this.t+rage*(close?TUNE.rushEvery:TUNE.shotEvery);
       if (close) this.rush=this.t;
       else {
         const shot=this.world.createDynamicBody({position:Vec2(q.x-4,q.y),gravityScale:0,bullet:true,userData:{shot:true}});
@@ -153,7 +164,7 @@ export class Brawl {
     });
   }
   snapshot() {
-    return {t:this.t,hp:this.hp,enemy:this.enemy,down:this.down,parts:this.parts.map(pos),
+    return {t:this.t,hp:100*this.hp/TUNE.life,enemy:100*this.enemy/TUNE.foe,down:this.down,parts:this.parts.map(pos),
       boss:pos(this.boss),balls:this.balls.map(pos),hit:this.hit,wind:Math.max(0,1-this.next+this.t),lunge:this.lunge};
   }
 }

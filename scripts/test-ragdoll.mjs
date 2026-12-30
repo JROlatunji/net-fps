@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Brawl } from '../js/ragdoll.js';
+import { Brawl, TUNE } from '../js/ragdoll.js';
 import { chains, helpers, movement, order } from '../js/limbs.js';
 
 assert.deepEqual(chains.flat().sort(),[0,1,2,3,4,5,6,7]);
@@ -45,13 +45,13 @@ assert.ok(walk(4)>7);
 
 // The same arena can be lost by standing still or won by timed swings.
 const idle=new Brawl();
-for (let i=0;i<4500 && idle.hp;i++) idle.step();
+for (let i=0;i<6000 && idle.hp;i++) idle.step();
 assert.equal(idle.hp,0);
-assert.equal(idle.enemy,100);
+assert.equal(idle.enemy,TUNE.foe);
 for (const solo of [false,true]) {
   const sim=new Brawl();
   let knockedDown=false;
-  for (let i=0;i<1800 && sim.enemy && sim.hp;i++) {
+  for (let i=0;i<9000 && sim.enemy && sim.hp;i++) {
     const n=Math.floor(i/32)%4;
     const swing=n%2 ? 2 : 1;
     const inputs=solo ? helpers(sim.t,sim.boss.getPosition().x-sim.torso.getPosition().x) :
