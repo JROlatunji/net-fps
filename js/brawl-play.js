@@ -50,7 +50,7 @@ export function playFight(view) {
   }
   const pads=[];
   const keys=new Set();
-  const room=new Room();
+  const room=new Room(view.boss);
   let sim=new Brawl(view.boss), phase='title', link=LINK, acc=0, last=0, sent=0, remote=null;
   let beat=0, idle=0;
   let preferred=soloSeat(params.get('seat') ?? offline);
@@ -183,7 +183,8 @@ export function playFight(view) {
       $('menu').hidden=!title || connecting;
       $('roster').hidden=title || phase==='link';
       panel.querySelector('header').hidden=phase==='link';
-      $('touch').hidden=!IS_TOUCH || phase!=='fight' || guestPause;
+      $('touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
+      pauseButton.hidden=!IS_TOUCH;
       action('quit').hidden=!(lobby || guestPause || phase==='paused');
       action('play').hidden=!lobby || room.guest;
       action('resume').hidden=!guestPause && (room.guest || phase!=='paused');
@@ -192,7 +193,7 @@ export function playFight(view) {
       const count=order.filter(i=>room.occupied & (1<<i)).length;
       if (!title) $('status').textContent=phase==='link' ? '' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
       if (!room.code && phase==='fight') {
-        $('status').textContent=seats[room.mine]+' · '+hints[room.mine]+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
+        $('status').textContent=seats[room.mine]+' · '+(view.boss && !legSeats.includes(room.mine)?'Point to aim':hints[room.mine])+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
       }
       if (!room.code && phase==='paused') {
         $('status').textContent=seats[room.mine]+(IS_TOUCH ? ' · Swipe to switch' : ' · ← → switch role');
@@ -228,16 +229,21 @@ export function playFight(view) {
       } else if (phase==='fight') {
         acc+=dt;
         while (acc>=STEP-1e-9) {
-          if (room.occupied!==255) {
+          if (view.boss && sim.down) {
+            // The same input array may span several physics steps. Clear
+            // any bot commands left over from the step before the fall.
+            for(const n of order)if(!(room.occupied & (1<<n)))inputs[n]=0;
+            beat=0;
+          }else if (room.occupied!==255) {
             // Helpers wait for a person to move a leg. Give the team time
             // to pass through neutral between forward and back.
             if (legSeats.some(n=>(room.occupied & 1<<n) && (inputs[n]&3))) idle=0;
             else if (++idle>=beatTicks+17) beat=0;
             const bots=beat || !idle ? helpers(beat++) : Array(8).fill(0);
             for (const n of order) if (!(room.occupied & 1<<n)) inputs[n]=bots[n];
-          }
-          for(const seat of [3,4]){
-            if(room.occupied & (1<<seat))followKnee(inputs,room.occupied,seat);
+            for(const seat of [3,4]){
+              if(room.occupied & (1<<seat))followKnee(inputs,room.occupied,seat);
+            }
           }
           sim.enemy.assist(inputs,room.occupied);
           sim.step(inputs);

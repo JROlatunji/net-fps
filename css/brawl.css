@@ -142,3 +142,12 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
   .boss-game .crew {font-size:10px}
   .boss-game .knee-keys {gap:.85em;padding:.6em}
 }
+.boss-game #brawl .stick-base.on::before {
+  content:'';position:absolute;top:calc(50% - 2px);left:50%;
+  width:var(--throw,0);height:4px;border-radius:2px;background:#ffcf58;
+  transform-origin:left center;transform:rotate(var(--bearing,0rad));
+  box-shadow:0 0 3px #102139;
+}
+.boss-game .crew-panel b[style*="--heading"]::before {
+  content:'→';display:inline-block;margin-right:.35em;transform:rotate(var(--heading));
+}

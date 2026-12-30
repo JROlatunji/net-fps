@@ -109,6 +109,7 @@ export class TouchControls {
       [ox,oy]=stickPoint(e);
       this.base.style.transform = `translate(${ox}px, ${oy}px)`;
       this.knob.style.transform = 'translate(0px, 0px)';
+      this.base.style.removeProperty('--throw');
       this.base.classList.add('on');
     });
     zone.addEventListener('pointermove', (e) => {
@@ -121,6 +122,10 @@ export class TouchControls {
         dy *= STICK_RADIUS / len;
       }
       this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      if(document.body.classList.contains('boss-game')){
+        this.base.style.setProperty('--bearing',Math.atan2(dy,dx)+'rad');
+        this.base.style.setProperty('--throw',Math.hypot(dx,dy)+'px');
+      }
       this.move.x = dx / STICK_RADIUS;
       this.move.y = -dy / STICK_RADIUS;
     });

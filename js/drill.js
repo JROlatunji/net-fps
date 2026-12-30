@@ -49,9 +49,10 @@ export class Drill extends Brawl {
     if(x<22 || x>38)this.paired=false;
     const inputs=Array(8).fill(0);
     inputs[mine]=input;
-    if(mine===3 || mine===4){
+    const partners=!(this.boss && this.down);
+    if(partners && (mine===3 || mine===4)){
       followKnee(inputs,1<<mine,mine,this.paired);
-    }else if(mine>=6){
+    }else if(partners && mine>=6){
       // Drive the corresponding bot knee from thigh motion. Only the
       // pilot can set the occupied hip, even while pushing off together.
       const knee=mine-3;

@@ -1,7 +1,7 @@
 // A separate PeerJS namespace keeps party-game rooms and limb rooms apart.
 // Only masks cross from guest to host. The host binds each connection to one
 // of the eight joints and releases stale inputs independently of the socket.
-import { order } from './limbs.js';
+import { order, aims } from './limbs.js';
 import { lanParty } from './lan-party.js';
 import { linkConfig } from './relay.js';
 
@@ -14,7 +14,8 @@ const send=(c,data)=>{
 };
 
 export class Room {
-  constructor() {
+  constructor(boss=false) {
+    this.boss=boss;
     this.members=new Map();
     this.mine=order[0];
     this.code='';
@@ -80,7 +81,8 @@ export class Room {
     c.on('data',m=>{
       if (!this.members.has(c)) return;
       if (Number.isInteger(m?.keys) && m.from===member.seat) {
-        member.keys=m.keys & 15;
+        member.keys=this.boss && aims(member.seat)
+          ? (m.keys>=16 && m.keys<376 ? m.keys : 0) : m.keys & 15;
         member.last=performance.now();
       }
     });

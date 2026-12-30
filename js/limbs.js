@@ -32,16 +32,14 @@ export function helpers(tick) {
   return [0,0,0,knee[n],knee[other],0,hip[n],hip[other]];
 }
 
-// A straight stick lift clears the toe. Lateral input always overrides
-// the ankle, including a deliberate toe-down extension by a human pilot.
+// Reserve 0..15 for the original joint masks. Boss aim is a screen-space
+// heading in degrees, with zero degrees pointing right.
+export const aims=seat=>seat===0||seat===1||seat===2||seat===5;
+export const heading=degrees=>16+((Math.round(degrees)%360+360)%360);
+export const radians=code=>(code-16)*Math.PI/180;
 export function pilotMovement(seat,forward,side,paired=false,boss=false){
-  // The four shoulder positions share the existing inputs. Use the dominant
-  // stick axis so a little thumb drift doesn't change the selected pose.
-  if(boss && (seat===5 || seat===0)){
-    if(Math.max(Math.abs(forward),Math.abs(side))<=.2)return 0;
-    if(Math.abs(forward)>=Math.abs(side))return forward>0?10:4;
-    return side>0?8:2;
-  }
+  if(boss && aims(seat))
+    return Math.hypot(forward,side)<.2?0:heading(Math.atan2(forward,side)*180/Math.PI);
   if((seat===3 || seat===4) && Math.abs(side)<=.2){
     if(forward>.2)side=1;
     else if(paired && forward<-.2)side=-1;

@@ -1,25 +1,25 @@
 // Host simulation for the optional grounded boss prototype.
 import {Vec2} from 'planck';
-import {shieldOffset,shieldHeight} from './limbs.js';
+import {heading,shieldOffset,shieldHeight} from './limbs.js';
 
 // Each hit has its own windup, angle and contact duration. The last column
 // describes the eye position and blade approach relative to the landing lane.
 export const patterns=[
-  {name:'Fork lash',move:'lash',hits:[[1,3.6,.16]],eye:[13.3,11.7,.22,8,8]},
-  {name:'Mustard volley',move:'spit',hits:[[-1,3.6,.1],[-1,.75,.1],[-1,.75,.1]],eye:[11,8.4,.22,4,8]},
-  {name:'Thousand eyes',move:'stare',hits:[[0,3.3,1.6]],eye:[9,12.8,.85,4,10]},
-  {name:'Devouring bite',move:'bite',hits:[[0,2.85,.55]],eye:[13.2,10,-.41,2,9]},
-  {name:'Twin roar',move:'roar',hits:[[1,3.7,.24],[-1,4.8,.24]],eye:[12,13.8,-.41,10,9]}
+  {name:'Fork lash',move:'lash',hits:[[1,3.6,.16]],eye:[13.3,11.7,.22,heading(-13),heading(13)]},
+  {name:'Mustard volley',move:'spit',hits:[[-1,3.6,.1],[-1,.75,.1],[-1,.75,.1]],eye:[11,8.4,.22,heading(-46),heading(13)]},
+  {name:'Thousand eyes',move:'stare',hits:[[0,3.3,1.6]],eye:[9,12.8,.85,heading(-46),heading(49)]},
+  {name:'Devouring bite',move:'bite',hits:[[0,2.85,.55]],eye:[13.2,10,-.41,heading(9),heading(-23)]},
+  {name:'Twin roar',move:'roar',hits:[[1,3.7,.24],[-1,4.8,.24]],eye:[12,13.8,-.41,heading(37),heading(-23)]}
 ];
 
 // Wrist offsets relative to the torso (horizontal) and arena (vertical).
 // Each entry also specifies the bot arm input and the marked point on Yog.
 const guards=[
-  [[6.2,16.5,10,17]],
-  [[5.4,7.1,4,10]],
-  [[7.4,10.5,8,16]],
-  [[7.6,13.2,2,6]],
-  [[6.2,16.5,10,12],[5.4,7.1,4,14]]
+  [[6.2,16.5,heading(37),17]],
+  [[5.4,7.1,heading(-46),10]],
+  [[7.4,10.5,heading(-13),16]],
+  [[7.6,13.2,heading(9),6]],
+  [[6.2,16.5,heading(37),12],[5.4,7.1,heading(-46),14]]
 ];
 const pose=s=>guards[s.index][s.beat]??guards[s.index][0];
 export const runeRadius=1.15;
@@ -37,7 +37,7 @@ function guard(s,sim){
   const contact=k>=0 && k<=1 && Math.abs(local.y+k*d.y)<=shieldHeight/2;
   s.gx=contact?s.x+k*ray.x:s.hx+shieldOffset;
   s.gy=contact?s.y+k*ray.y:s.hy;
-  s.aligned=s.braced && contact && (s.index!==3 || s.gx-s.tx>11);
+  s.aligned=s.braced && contact && (s.index!==3 || s.gx-s.tx>9.3);
   // Mirror the incident ray about the actual physics body's face normal.
   const outgoing=2*body.getAngle()-Math.atan2(-ray.y,-ray.x);
   const x=s.rx-s.gx,y=s.ry-s.gy;
@@ -46,7 +46,7 @@ function guard(s,sim){
   s.ey=s.gy+distance*Math.sin(outgoing);
   const error=Math.atan2(y,x)-outgoing;
   s.trim=Math.atan2(Math.sin(error),Math.cos(error))/2;
-  s.adjust=s.trim+body.getAngle()-sim.guardPitch;
+  s.aim=heading((s.trim+body.getAngle())*180/Math.PI);
   s.locked=s.aligned && Math.hypot(s.ex-s.rx,s.ey-s.ry)<=runeRadius;
 }
 export function preciseHit(blade,s){
@@ -67,12 +67,12 @@ export class YogFight{
   assist(inputs,occupied){
     const s=this.state;
     if(s.phase==='ready' && inputs.some((k,i)=>k && occupied&(1<<i)))this.change('wind');
+    if(s.down)return;
     const set=(seat,k)=>{if(!(occupied&(1<<seat)))inputs[seat]=k;};
     const pattern=patterns[s.index];
     if(s.phase==='wind'||s.phase==='strike'){
       set(5,pose(s)[2]);
-      const tilt=s.adjust>.006?2:s.adjust<-.006?1:0;
-      set(2,tilt|(s.index===3?8:0));
+      set(2,s.aim??heading(0));
     }
     if(s.phase==='open' && s.inReach){
       set(0,pattern.eye[3]);
@@ -92,6 +92,7 @@ export class YogFight{
       sim.strikes=[null,null];
       for(const key of ['origin','lane','cx','tx','gx','x'])if(Number.isFinite(s[key]))s[key]-=delta;
     }
+    s.down=sim.down;
     s.time=sim.t;
     s.age=s.time-(this.since??0);
     const {x,y}=sim.torso.getPosition();

@@ -1,4 +1,4 @@
-import {axis,seats,order} from './limbs.js';
+import {aims,axis,seats,order} from './limbs.js';
 import {IS_TOUCH} from './touch.js';
 
 function action(i,mask){
@@ -9,8 +9,11 @@ function action(i,mask){
     if(a>0)return b<0?'Push':'Extend';
     return b>0?'Toe up':b<0?'Toe down':'Rest';
   }
-  if((i===5||i===0) && document.body.classList.contains('boss-game'))
-    return ({10:'High',4:'Low',8:'Center',2:'Reach'})[mask]??'Rest';
+  if(aims(i) && document.body.classList.contains('boss-game')){
+    if(!mask)return 'Rest';
+    const deg=mask-16;
+    return (deg>180?deg-360:deg)+'°';
+  }
   if(i===0||i===5)return a>0?'Raise':a<0?'Lower':b>0?'Curl':b<0?'Extend':'Rest';
   return a>0?'Tilt up':a<0?'Tilt down':b>0?'Reach':b<0?'Retract':'Hold';
 }
@@ -53,7 +56,10 @@ export function crewDisplay(hud,room=false){
       const mask=inputs?.[i]??0;
       row.classList.toggle('pilot',i===mine);
       row.classList.toggle('active',!!mask);
-      row.lastElementChild.textContent=action(i,mask);
+      const status=row.lastElementChild;
+      status.textContent=action(i,mask);
+      if(aims(i) && mask>=16)status.style.setProperty('--heading',(16-mask)+'deg');
+      else status.style.removeProperty('--heading');
     });
     feet.forEach((foot,i)=>{
       const planted=contacts?.[1-i];
@@ -64,10 +70,12 @@ export function crewDisplay(hud,room=false){
     const leg=mine>=3 && mine!==5;
     mode.textContent=leg?(paired?'Legs together':'Alternating legs'):seats[mine];
 
-    const arm=(mine===5||mine===0) && document.body.classList.contains('boss-game');
-    const key=arm?(IS_TOUCH?['↑','↓','←','→']:['W','S','A','D']):IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
-    const actions=arm?['High','Low','Reach','Center']:mine===2 && document.body.classList.contains('boss-game')?
-      ['Aim up','Aim down','Reach']:mine>=6?['Forward','Back']:
+    if(!leg && document.body.classList.contains('boss-game')){
+      legend.innerHTML='<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · '+seats[mine]+'</span>';
+      return;
+    }
+    const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
+    const actions=mine>=6?['Forward','Back']:
       leg?(paired?['Crouch','Push','Ankle']:['Lift','Plant','Ankle']):
       mine===0||mine===5?['Raise','Lower','Elbow']:['Tilt up','Tilt down','Reach'];
     legend.innerHTML=actions.map((s,i)=>'<span><b>'+key[i]+'</b>'+s+'</span>').join('');
