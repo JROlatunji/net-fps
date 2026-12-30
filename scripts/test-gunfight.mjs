@@ -428,7 +428,7 @@ const TESTS = {
         if (w.dir.dk?.act === 'fight') for (const p of who) { const a = !p.c.down && target(w, w.dir.dk, p, 'nearest'); const { m } = p; if (a) applyInput(w, p.id, parseInput({ f: 0, s: 0, yaw: Math.atan2(-(a.at[0] - m.x), -(a.at[2] - m.z)), pitch: Math.atan2(a.at[1] - m.y - 1.6, Math.hypot(a.at[0] - m.x, a.at[2] - m.z)), atk: true, dt: 1 / 30 })); }
         tickWorld(w, 1 / 30);
       }
-      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 7 && t < (n > 1 ? 65 : 100), `${n} of them, stood still: ${t.toFixed(0)} s`); // (it starts gently, now: his, Dec 29)
+      console.log(`   (${n}: ${t.toFixed(0)} s)`), assert.ok(t > 7 && t < T.vurst + 20, `${n} of them, stood still: ${t.toFixed(0)} s`); // (it starts gently, now: his, Dec 29. But not once Vurst is there)
     }
   },
   // the way up's shut till you've won where you are; every way up; and only to you
