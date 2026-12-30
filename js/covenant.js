@@ -1,0 +1,247 @@
+// The Covenant. All dimensions are in metres. Each shell is one flat-shaded
+// mesh, built in its joint's space. +Z faces the camera, Y is up.
+import * as THREE from 'three';
+import { ARMS, gunOf } from './guns.js';
+
+const ink = 0x141629, steel = 0x434961, pearl = 0xf3eee0, gold = 0xffbf48, brass = 0xa55a21;
+const ice = 0x8cffff;
+const sides = [-1, 1];
+export const group = (parent, x = 0, y = 0, z = 0) => {
+  const o = new THREE.Group();
+  parent.add(o);
+  o.position.set(x, y, z);
+  return o;
+};
+
+// Cut-corner sections, connected in order. Bevelled appliqués are convex
+// polygons in the XY plane. Reverse faces are lit from the other side.
+class Shell {
+  xyz = [];
+  rgb = [];
+  tri(a, b, c, color) {
+    this.xyz.push(...a, ...b, ...c);
+    const rgb = new THREE.Color(color).toArray();
+    this.rgb.push(...rgb, ...rgb, ...rgb);
+  }
+  cap(loop, color) {
+    for (let i = 2; i < loop.length; i++) this.tri(loop[0], loop[i - 1], loop[i], color);
+  }
+  join(a, b, color) {
+    for (let i = 0; i < a.length; i++) {
+      const j = (i + 1) % a.length;
+      this.tri(a[i], a[j], b[j], color);
+      this.tri(b[j], b[i], a[i], color);
+    }
+  }
+  hull(color, ...rows) {
+    let last;
+    for (const [y, w, d, x = 0, z = 0, trim = color] of rows) {
+      const loop = [[-0.64,1],[0.64,1],[1,0.6],[1,-0.6],[0.64,-1],[-0.64,-1],[-1,-0.6],[-1,0.6]]
+        .map(([a,b]) => [x + a*w, y, z + b*d]);
+      if (last) this.join(last, loop, trim);
+      else this.cap(loop, color);
+      last = loop;
+    }
+    this.cap(last, color);
+  }
+  plate(color, edge, z, rise, xy, side = 1) {
+    const x = xy.reduce((a,p) => a + p[0], 0) / xy.length;
+    const y = xy.reduce((a,p) => a + p[1], 0) / xy.length;
+    const loop = (k, depth) => xy.map(([a,b]) => [side*(x+(a-x)*k), y+(b-y)*k, depth]);
+    const face = loop(0.79, z + rise);
+    this.join(loop(1,z), face, edge);
+    this.cap(face, color);
+    this.cap(loop(1,z), edge);
+  }
+  mesh(parent, material) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.xyz, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.rgb, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, material);
+    parent.add(m);
+    return m;
+  }
+}
+
+export function covenant(crew, lambert) {
+  const root = new THREE.Group();
+  const alloy = lambert({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+  const light = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  function build(parent, draw, glow = false) {
+    const b = new Shell();
+    draw(b);
+    return b.mesh(parent, glow ? light : alloy);
+  }
+  const band = new THREE.MeshStandardMaterial({ color: gold, metalness: 0.38, roughness: 0.32 });
+  function ring(parent, radius, thickness, y, z) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 6, 40), band);
+    parent.add(m);
+    m.position.set(0, y, z);
+    return m;
+  }
+
+  // A player and the machine share this origin. The joint folds out around
+  // the pilot's seat. The first five sockets exist even with a short party.
+  const units = [];
+  function unit(name, x, y, z) {
+    const n = units.length;
+    const who = crew[n]?.char;
+    const colors = ARMS[gunOf(who) - 1]?.colours ?? [0x46425b, 0xe9dec9, pearl, gold, ice];
+    const travel = group(root);
+    travel.name = name;
+    const frame = group(travel);
+    const seat = group(frame, x, y, z);
+    const u = { n, travel, frame, seat, colors, pilot: crew[n] };
+    units.push(u);
+    return u;
+  }
+  // The cockpit's gasket and raised collar stay with the moving armour.
+  function port(u, size) {
+    const [dark, paint,, trim, lamp] = u.colors;
+    const mount = group(u.seat);
+    mount.scale.setScalar(size);
+    build(mount, b => {
+      b.hull(dark, [-0.53,0.58,0.37,0,-0.2], [0.3,0.66,0.36,0,-0.23], [0.68,0.42,0.31,0,-0.22,paint]);
+      b.hull(ink, [-0.43,0.44,0.39,0,-0.09], [-0.19,0.35,0.3,0,-0.13], [0.58,0.43,0.28,0,-0.23]);
+      b.hull(steel, [-0.39,0.35,0.32,0,0.17], [-0.21,0.29,0.29,0,0.13]);
+      b.hull(trim, [-0.68,0.42,0.46], [-0.41,0.73,0.51,0,0,paint], [-0.31,0.68,0.53]);
+      for (const s of sides) {
+        b.plate(paint, trim, 0.03, 0.32, [[0.34,-0.57],[0.77,-0.24],[0.73,0.52],[0.46,0.28]], s);
+        b.plate(lamp, ink, 0.36, 0.05, [[0.48,-0.22],[0.61,-0.1],[0.61,0.18],[0.48,0.08]], s);
+      }
+    });
+    u.size = size;
+    if (!u.pilot) build(mount, b => b.plate(ice, gold, 0.14, 0.26, [[0,0.47],[0.34,0],[0,-0.33],[-0.34,0]]), true);
+  }
+
+  const core = unit('Heart', 0, 3.03, 0.84);
+  const [dark, enamel, pale, trim, lamp] = core.colors;
+  port(core, 1.19);
+  build(core.frame, b => {
+    b.hull(ink, [-2.65,1.08,0.65], [-1.96,1.57,0.88,0,0,dark], [-1.55,1.42,0.84,0,0,trim], [-1.3,1,0.67], [0,1.36,0.91]);
+    for (let i=0; i<3; i++) {
+      const y = -1.43 + i*0.39;
+      b.hull(steel, [y,1.11,0.83], [y+0.25,1.32,0.96,0,0,dark], [y+0.32,1.29,0.95]);
+    }
+    b.hull(enamel, [-0.6,1.24,0.97], [0.48,2.37,1.25], [1.62,2.55,1.04], [2,1.36,0.8,0,0,pale], [2.22,0.78,0.65,0,0,ink]);
+    for (const s of sides) {
+      // Peaked lapels and split coat tails
+      b.plate(ink, trim, 0.91, 0.48, [[0,-0.74],[2.46,1.22],[2.55,2.16],[1.54,1.9]], s);
+      b.plate(pearl, pale, 1.36, 0.15, [[0,0.1],[1.68,2.03],[0.34,1.85]], s);
+      b.plate(enamel, dark, -0.89, 0.43, [[0.72,-1.47],[1.52,-1.56],[2.87,-5.22],[1.24,-4.16]], s);
+      b.plate(dark, trim, 0.65, 0.4, [[0.43,-1.74],[1.53,-1.62],[2.08,-3.1],[1.01,-2.8]], s);
+      b.plate(trim, brass, 1.5, 0.18, [[0,1.62],[0.85,1.97],[0.81,1.31]], s);
+    }
+    b.plate(lamp, trim, 0.96, 0.25, [[0,-1.35],[0.45,-1.9],[0,-2.32],[-0.45,-1.9]]);
+  });
+  const rings = sides.map(s => {
+    const m = ring(core.frame, 0.69, 0.135, 0.54, 1.65);
+    m.position.x = s*0.45;
+    m.rotation.x = s*0.32;
+    return m;
+  });
+  const jewel = build(core.frame, b => b.plate(ice, lamp, 1.77, 0.37, [[0,1],[0.31,0.61],[0,0.06],[-0.31,0.61]]), true);
+
+  // Helmet, rising faceplate, and two hinged combs.
+  build(core.seat, b => {
+    b.hull(dark, [-0.75,0.62,0.56,0,-0.57], [0.33,1.03,0.76,0,-0.65], [0.88,0.78,0.67,0,-0.55,enamel], [1.19,0.29,0.35,0,-0.58,trim]);
+    for (const s of sides)
+      b.hull(trim, [-0.47,0.13,0.42,s*0.97,-0.16], [0.48,0.24,0.48,s,-0.21], [0.97,0.05,0.22,s*1.22,-0.42]);
+  });
+  const mask = group(core.seat);
+  build(mask, b => {
+    b.plate(ink, enamel, 0.26, 0.44, [[-1,0.5],[0,1.07],[1,0.5],[0.72,-0.36],[0,-0.91],[-0.72,-0.36]]);
+    for (const s of sides) {
+      for (let i=0; i<3; i++) {
+        const y = -0.36-i*0.11;
+        b.plate(ink, steel, 1.01, 0.015, [[0.05,y],[0.32-i*0.05,y+0.08],[0.28-i*0.05,y+0.01],[0.05,y-0.08]], s);
+      }
+    }
+    b.plate(pearl, pale, 0.7, 0.31, [[0,0.02],[0.57,-0.25],[0.4,-0.68],[0,-0.89],[-0.4,-0.68],[-0.57,-0.25]]);
+    b.plate(trim, brass, 0.7, 0.28, [[0,1.18],[0.29,0.58],[0,0.12],[-0.29,0.58]]);
+    for (const s of sides) {
+      b.plate(enamel, trim, 0.71, 0.13, [[0,0.21],[0.94,0.51],[0.93,0.82],[0,0.59]], s);
+      b.plate(dark, gold, 0.71, 0.19, [[0.39,-0.78],[0.95,-0.53],[0.92,0.21],[0.57,-0.13]], s);
+    }
+  });
+  const eyes = build(mask, b => {
+    for (const s of sides) b.plate(0xffffff, ice, 0.72, 0.035, [[0.07,0.12],[0.78,0.37],[0.6,0.06],[0.19,-0.05]], s);
+  }, true);
+  const combs = sides.map(s => build(core.seat, b => {
+    b.plate(gold, brass, 0.14, 0.23, [[0.62,0.33],[1.2,0.41],[2.2,2.04],[0.78,0.94]], s);
+    b.plate(pearl, trim, 0, 0.2, [[0.8,0.09],[1.47,0.28],[1.93,1.06],[1,0.63]], s);
+  }));
+
+  for (const arm of [true,false]) for (const s of sides) {
+    const u = unit((s < 0 ? 'Right ' : 'Left ') + (arm ? 'gauntlet' : 'boot'), 0, -0.83, 1.04);
+    const [shade, paint, bright, foil, beam] = u.colors;
+    u.side = s;
+    u.arm = arm;
+    u.hinge = group(u.frame, 0, arm ? -2.04 : -2.43);
+    u.hinge.add(u.seat);
+    port(u, 1);
+    build(u.frame, b => {
+      b.hull(ink, [-2.65,0.43,0.48], [-2,0.62,0.68], [-0.3,0.79,0.74,0,0,steel], [0.25,0.55,0.6]);
+      b.hull(bright, [-1.87,0.6,0.66], [-1.63,0.8,0.76,0,0,foil], [-0.42,0.84,0.84]);
+      b.plate(shade, paint, 0.73, 0.19, [[-0.48,-0.46],[0.48,-0.46],[0.33,-1.47],[0,-1.7],[-0.33,-1.47]]);
+      if (arm) {
+        b.hull(paint, [-0.83,1,0.96], [-0.67,1.42,1.13,0.2*s,0,foil], [0.44,1.62,1.3,0.38*s], [1.09,1.16,1.04,0.44*s,0,shade]);
+        b.plate(paint, foil, 1.05, 0.41, [[-0.9,0.68],[2.36,1.75],[1.72,-0.49],[0,-1.04]], s);
+        b.plate(bright, shade, 1.46, 0.08, [[-0.34,0.34],[1.71,1.06],[1.15,0.33],[0,-0.19]], s);
+        for (let i=0; i<3; i++) {
+          const x = 0.1+i*0.37;
+          b.plate(beam, ink, 1.46, 0.06, [[x,-0.49],[x+0.16,-0.43],[x+0.32,0.01],[x+0.16,-0.05]], s);
+        }
+      }
+    });
+    build(u.hinge, b => {
+      b.hull(shade, [-2.82,0.69,0.69], [-2.52,0.96,0.94,0,0,foil], [-0.71,1.1,1.06,0,0,paint], [0.18,0.84,0.86], [0.43,0.58,0.63,0,0,bright]);
+      for (const d of sides) {
+        b.plate(paint, foil, 0.81, 0.35, [[0.25,-2.51],[1,-2.14],[1.24,0.27],[0.7,-0.21]], d);
+        b.plate(bright, shade, 0.31, 0.31, [[0.86,-2.21],[1.42,-1.48],[1.55,0.31],[0.9,-0.41]], d);
+      }
+      b.plate(bright, foil, 1.02, 0.14, [[0,-1.27],[0.55,-1.71],[0,-2.45],[-0.55,-1.71]]);
+    });
+    u.end = group(u.hinge, 0, -2.68);
+    build(u.end, b => {
+      if (arm) {
+        b.hull(ink, [-1.28,0.71,0.61], [-0.33,0.8,0.78], [0.13,0.64,0.66,0,0,steel]);
+        for (let i=0; i<4; i++) {
+          const x = (i-1.5)*0.39;
+          b.hull(bright, [-1.39,0.15,0.43,x,0.22], [-0.98,0.18,0.51,x,0.4,steel], [-0.53,0.18,0.43,x,0.43]);
+        }
+        b.hull(shade, [-1,0.24,0.3,-0.62*s,0.81], [-0.52,0.31,0.35,-0.74*s,0.67], [-0.24,0.21,0.3,-0.7*s,0.4,foil]);
+      } else {
+        b.hull(ink, [-1.31,1.12,1.61,0,0.46], [-1.03,1.17,1.65,0,0.46], [-0.87,1.14,1.62,0,0.46,foil], [-0.39,1.02,1.4,0,0.37,paint], [0.14,0.73,0.82,0,0,shade]);
+        b.plate(bright, shade, 1.77, 0.37, [[-0.81,-0.88],[0.81,-0.88],[0.62,-0.51],[0,-0.25],[-0.62,-0.51]]);
+      }
+    });
+  }
+
+  // The remaining eleven places are individual vanes in a cathedral fan.
+  // The empty vanes take their colours from the central suit.
+  const spine = build(root, b => {
+    b.hull(ink, [-0.25,0.94,0.67,0,-1.25],[1.73,1.4,0.82,0,-1.32],[2.44,0.81,0.53,0,-1.31,steel]);
+    for (let i=-5; i<=5; i++) {
+      const a = i*0.45;
+      const point = (x,y) => [x*Math.cos(a)-y*Math.sin(a),2.06+y*Math.cos(a)+x*Math.sin(a)];
+      b.plate(gold, brass,-2.17,0.29,[point(-0.14,0),point(-0.2,3.66),point(0.2,3.66),point(0.14,0)]);
+    }
+  });
+  const halo = ring(root, 3.38, 0.12, 2.06, -1.76);
+  for (let i=0; i<11; i++) {
+    const u = unit('Pinion ' + (i+1), 0, 0, 0.27);
+    u.angle = (i % 2 ? 1 : -1) * Math.ceil(i/2) * 0.45;
+    const [shade, paint, bright, foil, beam] = u.pilot ? u.colors : core.colors;
+    const h = i === 0 ? 2.22 : i < 5 ? 3.4 : 4.51;
+    build(u.frame, b => {
+      b.plate(paint, shade, -0.51, 0.7, [[0,-2.4],[0.76,0.25],[0,h],[-0.76,0.25]]);
+      for (const s of sides)
+        b.plate(bright, foil, 0.12, 0.18, [[0.14,0],[0.62,0.23],[0,h]], s);
+      b.plate(beam, gold, 0.23, 0.15, [[0,0.31],[0.24,0.88],[0,h-0.49],[-0.24,0.88]]);
+    });
+    if (u.pilot) port(u, 0.74);
+  }
+  return { root, units, mask, eyes, combs, jewel, rings, halo, spine };
+}
