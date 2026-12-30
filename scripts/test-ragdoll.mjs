@@ -12,6 +12,7 @@ assert.equal(test.parts.length,17);
 assert.equal(test.motors.length,14);
 assert.equal(test.grips.length,2);
 assert.deepEqual(['right-arm','sword','left-arm','shield'].map(soloSeat),order.slice(4));
+assert.deepEqual(test.snapshot().strikes,[null,null]);
 const speeds=keys=>{
   test.drive(keys);
   return [...test.motors.map(({j})=>j.getMotorSpeed()),...test.grips.map(j=>j.getMotorSpeed())];
@@ -49,8 +50,8 @@ for (const sign of [1,-1]) {
 function walk(players) {
   const sim=new Brawl();
   let crest=false;
-  for (let i=0;i<1080;i++) {
-    const n=Math.floor(i/48)%4;
+  for (let i=0;i<1800;i++) {
+    const n=Math.floor(i/83)%4;
     const hip=[1,0,-1,-1], knee=[1,0,-1,-1], foot=[1,0,0,1];
     const other=(n+2)%4;
     const inputs=Array(8).fill(0);
@@ -65,7 +66,12 @@ function walk(players) {
     if (ground(x)>3.3 && y>11) crest=true;
     assert.equal(sim.down,0);
   }
-  if (players===4) assert.ok(crest);
+  if (players===4) {
+    assert.ok(crest);
+    for (const hit of sim.snapshot().strikes) {
+      assert.ok(hit && Number.isFinite(hit.x) && hit.power>0 && hit.power<=1);
+    }
+  }
   return sim.torso.getPosition().x;
 }
 assert.ok(Math.abs(walk(0))<.3);
@@ -90,5 +96,5 @@ for (let i=0;i<210 && sim.down;i++) {
 assert.equal(sim.down,0);
 const {x,y}=sim.torso.getPosition();
 assert.ok(Math.abs(x-fallenAt)<.1 && ground(x)>4 && y>ground(x)+7);
-assert.deepEqual(Object.keys(sim.snapshot()),['t','down','parts']);
+assert.deepEqual(Object.keys(sim.snapshot()),['t','down','parts','strikes']);
 console.log('Eight pilots, independent joints, coordinated hill crossing and hillside recovery OK');

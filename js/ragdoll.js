@@ -10,23 +10,36 @@ const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 export class Brawl {
   constructor() {
-    const world = this.world = new World(Vec2(0,-30));
+    const world = this.world = new World(Vec2(0,-10));
     const floor=world.createBody();
     floor.createFixture(Chain(profile.map((y,i)=>Vec2(i-LIMIT,y)).reverse()),{friction:1.45});
     for (const x of [-LIMIT-1,LIMIT+1]) floor.createFixture(Box(1,25,Vec2(x,20),0));
     this.t=0;
     this.down=0;
     this.spawn(0);
+    // Only sharp impulses make a footfall. Keep the most recent strike
+    // per boot so a guest can miss a packet without missing the landing.
+    world.on('post-solve',(contact,impulse)=>{
+      const a=contact.getFixtureA().getBody();
+      const boot=a===floor ? contact.getFixtureB().getBody() : a;
+      if (boot.getUserData()!=='boot') return;
+      const foot=boot===this.parts[9] ? 0 : 1;
+      const force=impulse.normalImpulses.reduce((sum,v)=>sum+v,0);
+      if (force<24 || this.t-(this.strikes[foot]?.t ?? -1)<.46) return;
+      const point=contact.getWorldManifold(null).points[0];
+      this.strikes[foot]={t:this.t,x:point.x,power:clamp((force-12)/56,.22,1)};
+    });
   }
 
   spawn(x) {
     for (const body of this.parts ?? []) this.world.destroyBody(body);
+    this.strikes=[null,null];
     this.parts=[];
     this.motors=[];
     this.grips=[];
     // A body's origin is its upper socket, not its centre of mass.
     const part=(name,at,w,h,cx,cy,density,friction=0.48) => {
-      const b=this.world.createDynamicBody({position:at,angularDamping:0.7,linearDamping:0.12,userData:name});
+      const b=this.world.createDynamicBody({position:at,angularDamping:0.48,linearDamping:0.08,userData:name});
       b.createFixture(Box(w/2,h/2,Vec2(cx,cy),0),{density,friction,filterGroupIndex:-1});
       this.parts.push(b);
       return b;
@@ -49,9 +62,9 @@ export class Brawl {
       const upper=part(arm?'arm':'thigh',base,1.22,a,0,-a/2,(arm?1.63:3.21)/a);
       const lower=part(arm?'forearm':'shin',Vec2(base.x,base.y-a),1.5,b,0,-b/2,(arm?1.98:2.95)/b);
       const end=part(arm?'fist':'boot',Vec2(base.x,base.y-a-b),arm?1.68:3.25,arm?1.4:1.12,arm?0:0.46,arm?-0.65:-0.75,1.1,arm?0.45:2.2);
-      hinge(torso,upper,arm?-1.3:-1,arm?2.7:1.24,arm?2400:7800);
-      hinge(upper,lower,arm?-0.06:-1.91,arm?2.19:0.04,arm?1500:5400);
-      hinge(lower,end,-0.85,0.85,arm?400:2150);
+      hinge(torso,upper,arm?-1.3:-1,arm?2.7:1.24,arm?690:2600);
+      hinge(upper,lower,arm?-0.06:-1.91,arm?2.19:0.04,arm?450:1800);
+      hinge(lower,end,-0.85,0.85,arm?130:715);
     }
     // A pivot in the palm and a sliding shaft give each equipment pilot
     // two independent movements. Both transmit ground reactions to the arm.
@@ -59,14 +72,14 @@ export class Brawl {
       const hand=this.parts[3+i*3];
       const pivot=hand.getWorldPoint(Vec2(0,-.67));
       const socket=part('grip',pivot,1.5,.32,0,0,.42);
-      hinge(hand,socket,-1.55,1.65,480);
+      hinge(hand,socket,-1.55,1.65,155);
       const gear=i===0 ? part('sword',pivot,5.88,.58,4.27,0,.105) :
         part('shield',pivot,.85,4.85,1.47,0,.16);
       if (i===0) gear.createFixture(Box(.35,1.25,Vec2(1.32,0),0),
         {density:.12,friction:.5,filterGroupIndex:-1});
       const slide=this.world.createJoint(new PrismaticJoint({
         enableLimit:true, lowerTranslation:-.42, upperTranslation:1.48,
-        enableMotor:true, maxMotorForce:590,
+        enableMotor:true, maxMotorForce:195,
       },socket,gear,pivot,Vec2(1,0)));
       this.grips.push(slide);
     }
@@ -77,7 +90,7 @@ export class Brawl {
     // A limited reaction wheel resists tipping. No translation or gait
     // controller: the only purchase on the floor is contact friction.
     const a=trunk.getAngle();
-    if (!this.down) trunk.applyTorque(clamp(-12000*a-3400*trunk.getAngularVelocity(),-5800,5800),true);
+    if (!this.down) trunk.applyTorque(clamp(-4000*a-1960*trunk.getAngularVelocity(),-1930,1930),true);
     for (let i=0;i<4;i++) {
       const [upper,lower]=chains[i];
       const x=axis(inputs[upper]);
@@ -92,17 +105,17 @@ export class Brawl {
         const pitch=axis(inputs[lower]);
         const angle=i===0 ? -.22+1.02*pitch : -.78+.66*pitch;
         j.setMaxMotorTorque(this.down ? 0 : torque);
-        j.setMotorSpeed(clamp(12*(angle-j.getJointAngle()),-7,7));
+        j.setMotorSpeed(clamp(6*(angle-j.getJointAngle()),-3.3,3.3));
         const slide=this.grips[i];
-        slide.setMaxMotorForce(this.down ? 0 : 590);
+        slide.setMaxMotorForce(this.down ? 0 : 195);
         const reach=z>0 ? 1.45 : z<0 ? -.4 : 0;
-        slide.setMotorSpeed(clamp(13*(reach-slide.getJointTranslation()),-6,6));
+        slide.setMotorSpeed(clamp(7*(reach-slide.getJointTranslation()),-3.6,3.6));
       }
       for (let k=0;k<3;k++) {
         const {j,torque}=this.motors[3*i+k];
         j.setMaxMotorTorque(this.down ? 0 : torque);
-        const max=i<2 ? 8.4 : 4.1;
-        j.setMotorSpeed(clamp(11*(goals[k]-j.getJointAngle()),-max,max));
+        const max=i<2 ? 3.2 : 2.4;
+        j.setMotorSpeed(clamp(6.4*(goals[k]-j.getJointAngle()),-max,max));
       }
     }
   }
@@ -120,6 +133,6 @@ export class Brawl {
     this.world.step(STEP,18,8);
   }
   snapshot() {
-    return {t:this.t,down:this.down,parts:this.parts.map(pos)};
+    return {t:this.t,down:this.down,parts:this.parts.map(pos),strikes:this.strikes.slice()};
   }
 }

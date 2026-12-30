@@ -3,6 +3,7 @@
 import { V, mix, soft, clamp } from './doomkit.js';
 import { armSpan } from './limbs.js';
 import { ground } from './hills.js';
+import { footfalls } from './footfalls.js';
 import { practiceGround } from './practice-ground.js';
 
 export const LINK=9;
@@ -15,6 +16,10 @@ export class Arena {
     Object.assign(this,{show,scene,camera,ps1,renderer});
     ps1.dither=false;
     this.shadows=practiceGround(scene);
+    this.thud=footfalls();
+    this.lastStrike=[-1,-1];
+    this.track=0;
+    this.time=0;
     this.pilots=show.rig.units.slice(1);
     this.core=show.rig.units[0];
     this.core.burst.visible=false;
@@ -141,19 +146,43 @@ export class Arena {
     const offset=focus.forearm ? 3.62 : focus.end ? 1.69 : focus.tool ? .2 : .71;
     target.y-=mix(.72,sword ? -.89 : offset,grow);
     if (sword) target.x-=.6*aim;
-    const centre=ground(x)+7.85;
-    target.lerp(goal.set(x+(title ? 0 : 2.6*turn),centre,0),pull);
+    // Let the chassis move a little inside the shot as it loads a foot.
+    // Follow the ground instead of bouncing along with the hip joint.
+    const dt=Math.max(0,s.t-this.time);
+    this.time=s.t;
+    this.track=s.t===0 ? x : x+clamp((this.track-x)*Math.exp(-5*dt),-1.4,1.4);
+    let kick=0;
+    s.strikes?.forEach((hit,i)=>{
+      if (!hit) return;
+      const age=s.t-hit.t;
+      if (hit.t!==this.lastStrike[i]) {
+        this.lastStrike[i]=hit.t;
+        if (age<.25) this.thud(hit.power,i);
+      }
+      kick+=hit.power*Math.sin(age*39)*Math.exp(-9*age);
+    });
+    // Crane up before a rising foreground ridge can obscure the feet.
+    const rise=Math.max(0,ground(this.track+8)-ground(this.track-2));
+    const slope=fade(rise,.1,2.8);
+    const centre=ground(this.track)+7.22+.36*slope;
+    target.lerp(goal.set(this.track+(title ? 0 : 2.05*turn),centre,0),pull);
     const swivel=sign*(.28-.97*fade(t,.05,3.34)+.8*aim);
-    const yaw=mix(swivel,title ? .12 : .04+.375*turn,pull);
-    const pitch=mix(.04+.14*grow,.12+.10*turn,pull);
+    const yaw=mix(swivel,title ? .15 : -.16+.59*turn+.075*Math.sin(this.track*.1)-.18*slope,pull);
+    const pitch=mix(.04-.09*grow, title ? -.24 : -.29+.048*turn,pull);
     const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 9.65 : focus.end ? 10.75 : 7.7;
     const close=mix(3.86,fit,grow)+1.26*aim;
-    const wide=title ? 34.4 : 30.6+3.9*turn;
+    // Widen the lens through the reveal, descending to spectator height.
+    const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope;
+    camera.fov=mix(39,52,pull);
+    camera.updateProjectionMatrix();
     const width=mix(2.9,sword ? 7.9 : 6.3,grow);
-    const dist=Math.max(mix(close,wide,pull),mix(width,23,pull)/(.68*camera.aspect));
-    camera.position.setFromSphericalCoords(dist,halfTurn-pitch,yaw).add(target);
+    const dist=Math.max(mix(close,wide,pull),mix(width,25,pull)/(1.94*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
+    const elevation=Math.max(pitch,Math.asin(clamp((ground(this.track)+1.55+rise*1.85-target.y)/dist,-1,1)));
+    camera.position.setFromSphericalCoords(dist,halfTurn-elevation,yaw).add(target);
+    camera.position.y-=.17*kick;
+    target.y+=.14*kick;
     camera.lookAt(target);
-    this.shadows(this.show.rig,fade(t,1.6,3.2));
+    this.shadows(this.show.rig,fade(t,1.6,3.2),s);
     const hit=Math.exp(-11*Math.abs(t-5.91));
     ps1.setFlash(hit*.1,hit*.09,hit*.04);
     ps1.begin();

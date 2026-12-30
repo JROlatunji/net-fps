@@ -19,8 +19,9 @@ export function movement(seat,forward,side) {
 
 // Vacant stations have the same limited inputs as a guest. No navigation
 // forces or automatic steps on an occupied limb, even if it goes idle.
+export const beatTicks=83;
 export function helpers(tick) {
-  const n=Math.floor(tick/48)%4;
+  const n=Math.floor(tick/beatTicks)%4;
   const hip=[2,0,1,1], knee=[1|8,0,2,2|8];
   const other=(n+2)%4;
   return [0,0,0,knee[n],knee[other],0,hip[n],hip[other]];

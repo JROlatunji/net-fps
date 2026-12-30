@@ -1,10 +1,36 @@
 import * as THREE from 'three';
+import { NOISE, some } from './doomkit.js';
 import { LIMIT, ground } from './hills.js';
 
 // Continuous white training surface. The lane is flat across its width,
 // so both feet land on the exact profile simulated by the host.
 export function practiceGround(scene) {
-  scene.background=new THREE.Color(0xe6f2ff);
+  // The sky stays at infinity through the low tracking shot.
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(720,32,20),new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 ray;
+      ${NOISE}
+      void main(){
+        vec3 d=normalize(ray);
+        float h=max(d.y,0.);
+        vec3 sky=mix(vec3(.92,.95,1.),vec3(.033,.19,.47),smoothstep(.01,.79,h));
+        vec2 q=d.xz/max(h,.085);
+        float cloud=fbm(vec3(q*vec2(.63,2.2),1.36));
+        float streak=smoothstep(.43,.74,cloud)*smoothstep(.06,.35,h);
+        sky=mix(sky,vec3(.99,.97,.93),.72*streak);
+        float sun=max(dot(d,normalize(vec3(.14,.5,-1.))),0.);
+        sky+=vec3(1.,.78,.45)*(.27*pow(sun,10.)+.48*pow(sun,85.)+2.*smoothstep(.998,.999,sun));
+        gl_FragColor=vec4(sky,1.);
+      }`
+  }));
+  scene.add(sky);
   scene.fog=new THREE.Fog(0xe9f4ff,34,125);
   const geometry=new THREE.PlaneGeometry(2*LIMIT,116,2*LIMIT,58);
   geometry.rotateX(-Math.PI/2);
@@ -13,7 +39,8 @@ export function practiceGround(scene) {
     const x=p.getX(i), z=p.getZ(i);
     const bank=THREE.MathUtils.smoothstep(Math.abs(z),9,38);
     const ridge=6+3*Math.sin(x*0.16+z*0.08)+4*Math.cos(x*0.085-z*0.12);
-    p.setY(i,ground(x)+bank*ridge);
+    // Keep a clear camera track in front of the lane on the steep hills.
+    p.setY(i,z>9 ? ground(x)*(1-THREE.MathUtils.smoothstep(z,9,21)) : ground(x)+bank*ridge);
   }
   geometry.computeVertexNormals();
   // Analytic grid and lane paint follow the hills without floating above
@@ -83,6 +110,11 @@ export function practiceGround(scene) {
     bar(orange,x,1.85,-7.7,.33,.44,.33);
     bar(navy,x,2.16,-7.7,.36,.18,.36);
   }
+  // Small runway lights pass in the foreground, giving the boots scale.
+  for (let x=-LIMIT;x<=LIMIT;x+=5) {
+    bar(navy,x,.12,7.65,.52,.24,.36);
+    bar(orange,x,.28,7.65,.36,.12,.26);
+  }
   for (const x of [-LIMIT,LIMIT]) {
     bar(white,x,1,0,.6,2,16);
     bar(orange,x,1.97,0,.65,.14,16);
@@ -95,9 +127,42 @@ export function practiceGround(scene) {
     scene.add(m);
   }
 
+  // One reusable cloud per boot. The powder travels out along the
+  // actual slope while heavier fragments follow short ballistic arcs.
+  const rock=new THREE.IcosahedronGeometry(1,0);
+  const clouds=[1.07,-1.07].map(z=>{
+    const powder=new THREE.MeshBasicMaterial({color:0xb9ccdf,transparent:true,depthWrite:false});
+    const pieces=Array.from({length:22},(_,i)=>{
+      const m=new THREE.Mesh(rock,i%3 ? powder : navy);
+      const angle=2.4*i;
+      m.rotation.set(i,angle,0);
+      scene.add(m);
+      return {m,dx:Math.cos(angle),dz:Math.sin(angle),v:some(i,7),chip:i%3===0};
+    });
+    return (hit,now)=>{
+      const age=hit ? now-hit.t : 2;
+      const k=Math.min(1,age/1.1);
+      powder.opacity=.78*(1-k)**2;
+      for(const {m,dx,dz,v,chip} of pieces) {
+        m.visible=k<1;
+        if (!m.visible) continue;
+        const amp=hit.power;
+        const radius=.48+(1-(1-k)**3)*(1.8+v*3)*amp;
+        const x=hit.x+radius*dx;
+        const lift=chip ? age*((3+v*5)*amp-9*age) : k*(.5+v)*amp;
+        if (chip && lift<0) { m.visible=false; continue; }
+        m.position.set(x,ground(x)+lift,z+radius*dz);
+        const size=amp*(chip ? .045+.097*v : (.59+v*1.05)*(.55+k));
+        m.scale.set(1.6*size,size,size);
+        m.rotation.x=age*(chip ? 12 : 1)+v;
+      }
+    };
+  });
+
   // Project each joint onto the curved floor. Raised limbs cast softer
   // shadows while a grounded boot leaves a dark contact patch.
-  return (rig,opacity)=>{
+  return (rig,opacity,{strikes,t})=>{
+    clouds.forEach((update,i)=>update(strikes?.[i],t));
     const project=(i,x,y,z,r)=>{
       const h=Math.max(0,y-ground(x));
       shade[i].set(x+h*.31,z-h*.39,r+.14*h,opacity*(.34+.39*Math.exp(-h)));
