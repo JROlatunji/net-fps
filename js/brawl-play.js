@@ -123,7 +123,7 @@ export function playFight(view) {
   function input() {
     if (guestPause || phase!=='fight' || room.mine<0) return 0;
     const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
-    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'));
+    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'),false,view.boss);
   }
   function begin(skip=false) {
     clear();

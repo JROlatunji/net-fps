@@ -52,7 +52,7 @@ export function freePractice(boss=false){
     acc+=Math.min(.15,(now-(last??now))/1000);
     last=now;
     const input=pilotMovement(mine,stick.move.y+axis('W','Up')-axis('S','Down'),
-      stick.move.x+axis('D','Right')-axis('A','Left'),sim.paired);
+      stick.move.x+axis('D','Right')-axis('A','Left'),sim.paired,boss);
     while(acc>=STEP){
       sim.freeStep(input,mine);
       acc-=STEP;

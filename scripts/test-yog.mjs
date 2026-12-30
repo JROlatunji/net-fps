@@ -11,6 +11,20 @@ function start(index=0){
   sim.enemy.update(sim);
   return sim;
 }
+// Exercise the actual arm pilot mapping with the shield bot aiming independently.
+const poses=[[[1,0]],[[-1,0]],[[0,1]],[[0,-1]],[[.85,.32],[-.85,-.3]]];
+for(const [index,sequence] of poses.entries()){
+  const sim=start(index),s=sim.enemy.state;
+  for(let tick=0;tick<900 && s.phase!=='open';tick++){
+    const [up,right]=sequence[s.beat]??sequence[0];
+    const mask=pilotMovement(5,up,right,false,true);
+    sim.freeStep(mask,5);
+    assert.equal(sim.inputs[5],mask);
+  }
+  assert.equal(s.phase,'open',patterns[index].name+' arm control');
+  assert.equal(s.hull,6);
+}
+assert.equal(pilotMovement(5,1,0),2); // ordinary practice retains separate elbow control
 // Physical stick inputs. Release at the chosen angle, including between hits.
 const pitches=[[.32],[-.17],[.17],[-.26],[.155,-.044]];
 for(let index=0;index<patterns.length;index++){
