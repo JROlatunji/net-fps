@@ -4,7 +4,7 @@
 import { CANDLE, GLUTTON, KNEELER, PALLBEARER, USHER, WISHER, spawnHotdog } from './horde.js';
 import { groundUnder, solidAt } from './geo.js';
 import { FRONT } from './ambush.js';
-import { HIGH, ISLES, LOW, ROOFS, TABLE, TIERS, WALKS, Z } from './tiers.js';
+import { HIGH, ISLES, LOW, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z } from './tiers.js';
 import { add, doing, dropDome, say } from './foes.js';
 
 export const R = 10; // m, a bubble: twice as big across as they were (his, Dec 29), so there's a bit of the chapel, or of the buffet, inside it
@@ -80,7 +80,7 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   };
   const [x0, x1] = [TIERS[Math.min(n, 1)][0] + 1.4, TIERS[Math.min(n, 1)][1] - 1.4];
   const y = n ? 2 : 0;
-  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > R + 0.9) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
+  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > R + 0.9) && !(Math.abs(x) < 3.3 && z > TUNNEL.down - 0.6 && z < TUNNEL.up + 0.8) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
   const band = (a, b, wide = 1) => () => [(x0 + (x1 - x0) * rand()) * wide, a + (b - a) * rand()];
   let out = 0, up = 0;
   list.forEach((what, k) => {

@@ -125,7 +125,7 @@ function futlong(world, V, dt, { many, next }) {
   if (!V.started) {
     (V.started = true), wakeBoss(world, V, 'futlong', many);
     const n = T.chaps[Math.min(8, many)];
-    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 5.4 : 11.4) * (n === 1 ? 0.7 : 1), 4, Z(k > 1 ? 67.8 : 66)], Math.PI, { ward: V.boss?.id ?? 0 });
+    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 5.4 : 11.4) * (n === 1 ? 0.5 : 1), 4, Z(k > 1 ? 67.8 : 66)], Math.PI, { ward: V.boss?.id ?? 0 });
   }
   if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
   if (!V.boss?.dead) return;
