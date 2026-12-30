@@ -3,6 +3,7 @@ import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
 import { flight, jumpRing, place, target } from './fivebot.js'; // (the last fight as a gunfight)
 import { slotOf } from './lords.js';
+import { nextStep } from './nav.js';
 
 const far = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
 const mineOf = (p) => { let n = 0; for (const c of String(p.id)) n = (n * 31 + c.charCodeAt(0)) % 97; return n / 97; };
@@ -35,7 +36,7 @@ export function deckJob(world, p, horde) {
     const z = lead ? o.z1 + 4 : o.z1 - 3;
     return { job: 'wait', at: [((mine % 4) - 1.5) * 1.1, 0, z - Math.floor(mine / 4)], dogs: [] };
   }
-  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, fly: o.fly, dogs: [], alone: Boolean(o.fly), hop: true }; } // (hop: they aim for themselves, in deckHands)
+  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, fly: o.fly, run: o.run, dogs: [], alone: Boolean(o.fly), hop: true }; } // (hop: they aim for themselves, in deckHands)
   if (V.act === 'altar') return go('plug', ALTAR.x + ((mine % 5) - 2) * 1.2, ALTAR.z + ALTAR.d + (!real.length || V.t > D.lone ? 0.7 : 4));
   const lords = V.lords.filter((L) => !L.dead).map((L) => ({ L, i: slotOf(h, L.id) })).filter((q) => q.i >= 0);
   const pos = ({ i }) => [h.x[i], h.z[i], h.yaw[i]];
@@ -113,7 +114,31 @@ export function deckHands(world, p, job, input) {
   if (job?.fly) {
     const o = flight(p, job.fly);
     if (o.dir) { const [s, c] = [Math.sin(made.yaw ?? 0), Math.cos(made.yaw ?? 0)]; (made.f = -o.dir[0] * s - o.dir[1] * c), (made.s = o.dir[0] * c - o.dir[1] * s), (made.sprint = o.sprint), (made.jump = o.jump); }
-  } else if (p.m.g && jumpRing(V, p.m)) made.jump = !p.m.jh;
+    return made;
+  }
+  // (round whatever's in the way, it's all taller than they are; unless they're off to get somebody up: bot.js)
+  const { m } = p;
+  const o = (p.goes ??= { x: m.x, z: m.z, stuck: 0, off: 0 });
+  const dt = 1 / 60;
+  const friend = [...world.players.values()].some((q) => q !== p && q.c.down && Math.hypot(q.m.x - m.x, q.m.z - m.z) < 14 && Math.abs(q.m.y - m.y) < 1.5);
+  if (!friend && job?.at) {
+    const [x, y, z] = job.at;
+    const far = Math.hypot(x - m.x, z - m.z);
+    made.f = made.s = 0;
+    if (far > 0.6) {
+      const step = far > 2.5 || Math.abs(y - m.y) > 1 ? nextStep('go' + p.id, m.x, m.y, m.z, x, y, z, world.time) : null;
+      const [a, b] = step ? [step.x - m.x, step.z - m.z] : [x - m.x, z - m.z];
+      const l = Math.hypot(a, b) || 1;
+      const [s, c] = [Math.sin(made.yaw ?? 0), Math.cos(made.yaw ?? 0)];
+      (made.f = (-a * s - b * c) / l), (made.s = (a * c - b * s) / l), (made.jump = false);
+      if (Math.hypot(m.x - o.x, m.z - o.z) > 0.25) (o.x = m.x), (o.z = m.z), (o.stuck = 0);
+      else if ((o.stuck += dt) > 0.5) (made.jump = m.g || m.vy < 1), (made.s += o.stuck % 2 < 1 ? 0.8 : -0.8);
+      made.sprint = Boolean(job.run || (far > 9 && !made.atk));
+    }
+  }
+  if (m.g && jumpRing(V, m)) made.jump = !m.jh;
+  // (knocked off it: back towards the middle, on the jets)
+  if (!m.g && !(p.blown > 0) && Math.abs(m.x) > DECKS[0].x1 - 1.5 && Math.abs(m.x) < DECKS[0].x1 + 7) { if ((o.off += dt) > 0.4) (made.yaw = (Math.sign(m.x) * Math.PI) / 2), Object.assign(made, { f: 1, s: 0, sprint: true, atk: false, jump: o.off % 0.8 > 0.07 }); } else o.off = 0;
   return made;
 }
 function hands(world, p, job, input) {
