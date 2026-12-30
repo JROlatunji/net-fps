@@ -2,7 +2,7 @@
 
 ## The Covenant · eight-player walking practice
 
-Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a nine-second close-up of their own powered suit folding into a limb, sword or shield. The camera follows the pilot to their station, holds on the lock, then pulls out to reveal the whole team. The TV camera follows the Groom into the right shoulder.
+Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a 10.4-second transformation sequence of their own powered suit folding into a limb, sword or shield. The camera follows the pilot to their station, holds on the lock, then pulls out to reveal the whole team. The TV camera follows the Groom into the right shoulder.
 
 The white practice arena has a flat starting circle, rolling hills in both directions and markers ten metres apart. The counter tracks signed displacement from the start. There are no enemies, damage or time limits.
 
@@ -25,7 +25,7 @@ Each arm pilot moves the whole arm and hand. The sword pilot controls angle and 
 
 The shield is 8.25 metres tall. Release the stick to guard straight ahead. Hold up or down to cover high or low, or push diagonally forward for a 45° guard. Push right to extend or left to pull in. The two cyan arrows show the actual direction of the shield as it moves under load. Only the shield pilot sees them.
 
-In Solo, pause with Escape or the existing pause button. Use left and right or swipe horizontally while paused to switch roles. Resume with Escape or **Resume**. The standalone HTML starts in play. To watch your transformation, pause, quit to the menu and choose **Solo**.
+In Solo, pause with Escape or the existing pause button. Use left and right or swipe horizontally while paused to switch roles. Resume with Escape or **Resume**. The standalone HTML opens on your transformation. To replay it, pause, quit to the menu and choose **Solo**.
 
 To try a role on your own, open `/combine.html?lan&seat=sword` and choose **Solo**. Replace `sword` with `shield`, `right-arm` or `left-arm` to switch roles. The legs wait for a leg pilot, so you can practise the arm movements standing still. Multiplayer uses join order regardless of the link.
 

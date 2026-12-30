@@ -16,8 +16,27 @@ export function thud(rate) {
   return pcm;
 }
 
+// Filtered air rushes and short mechanical latches, timed to the pose.
+export const cues=[
+  [.16,1.22,.76,true],[.73,1.35,.57,false],[1.33,.78,.84,true],
+  [2.44,1.6,.45,false],[2.93,1.82,.46,false],[3.46,1.18,.79,false],
+  [3.76,.52,.82,true],[5.9,.88,1,false],[6.45,.84,.76,true],[7.48,.64,1,false]
+];
+export function rush(rate) {
+  const samples=new Float32Array(rate*1.4|0);
+  let seed=23,low=0,high=0;
+  for (let i=0;i<samples.length;i++) {
+    const k=i/samples.length;
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const n=seed/2147483648-1;
+    low+=(n-low)*(1-Math.exp(-(450+14000*k*k)/rate));
+    high+=(n-high)*(1-Math.exp(-380/rate));
+    samples[i]=(.47*low+.79*high)*Math.sin(Math.PI*k)**2;
+  }
+  return samples;
+}
 export function footfalls() {
-  let ctx,buffer;
+  let ctx,buffer,wind;
   function unlock() {
     if (!window.AudioContext) return;
     ctx??=new AudioContext();
@@ -26,17 +45,27 @@ export function footfalls() {
     const samples=thud(ctx.sampleRate);
     buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate);
     buffer.copyToChannel(samples,0);
+    const air=rush(ctx.sampleRate);
+    wind=ctx.createBuffer(1,air.length,ctx.sampleRate);
+    wind.copyToChannel(air,0);
   }
   addEventListener('pointerdown',unlock,{once:true});
   addEventListener('keydown',unlock,{once:true});
-  return (power,foot)=>{
+  function play(power,speed,air=false) {
     if (ctx?.state!=='running' || !buffer) return;
     const src=ctx.createBufferSource();
-    src.buffer=buffer;
-    src.playbackRate.value=foot ? .94 : 1;
+    src.buffer=air ? wind : buffer;
+    src.playbackRate.value=speed;
     const gain=ctx.createGain();
     gain.gain.value=.67*power;
     src.connect(gain).connect(ctx.destination);
     src.start();
+  }
+  return {
+    step:(power,foot)=>play(power,foot ? .94 : 1),
+    link:(from,to)=>{
+      for (const [at,speed,power,air] of cues)
+        if (from<at && to>=at && to-at<.28) play(power,speed,air);
+    }
   };
 }

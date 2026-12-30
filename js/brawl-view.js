@@ -1,12 +1,14 @@
 // All players see the same machine. During assembly each camera follows
 // its own pilot's head bone all the way to the socket on that machine.
+import { Group } from 'three';
+import { ascension } from './ascension.js';
 import { V, mix, soft, clamp } from './doomkit.js';
 import { armSpan } from './limbs.js';
 import { ground } from './hills.js';
 import { footfalls } from './footfalls.js';
 import { practiceGround } from './practice-ground.js';
 
-export const LINK=9;
+export const LINK=10.4;
 const fade=(t,a,b)=>soft((t-a)/(b-a));
 const point=V(), target=V(), goal=V();
 const halfTurn=Math.PI/2;
@@ -15,8 +17,12 @@ export class Arena {
   constructor({show,scene,camera,ps1,renderer}) {
     Object.assign(this,{show,scene,camera,ps1,renderer});
     ps1.dither=false;
-    this.shadows=practiceGround(scene);
-    this.thud=footfalls();
+    this.hills=new Group();
+    scene.add(this.hills);
+    this.shadows=practiceGround(this.hills);
+    this.crown=ascension(scene);
+    this.sound=footfalls();
+    this.lastLink=0;
     this.lastStrike=[-1,-1];
     this.track=0;
     this.time=0;
@@ -26,9 +32,11 @@ export class Arena {
   }
 
   pose({parts,link},title,focus) {
-    const turn=title ? .35 : fade(link,7.65,LINK)*halfTurn;
+    const turn=title ? .35 : fade(link,8.7,LINK)*halfTurn;
     const [x,y,a]=parts[0];
     const core=this.core;
+    const solo=link>=.71 && link<3.72;
+    this.hills.visible=core.travel.visible=!solo;
     core.travel.position.set(x,y,0);
     core.travel.rotation.set(-a,turn,0,'YXZ');
     core.frame.scale.setScalar(Math.max(.001,fade(link,1.9,3.6)));
@@ -37,12 +45,13 @@ export class Arena {
       const [bx,by,angle]=parts[body];
       const side=-Math.sign(depth);
       const mine=u===focus;
+      travel.visible=mine || !solo;
       // The other pilots lock first, except for the equipment that
       // needs this pilot's hand to arrive before it can dock.
       const held=focus.forearm && u.tool && u.depth===focus.depth;
       const t=mine ? link : held ? 1.25*link-2.15 : link*1.57-.19*(u.station%4);
-      const fold=clamp((t-.85)/3.12);
-      const dock=fade(t,3.52,5.9);
+      const fold=clamp((t-1.14)/2.73);
+      const dock=fade(t,3.82,5.9);
       const flight=Math.sin(Math.PI*dock);
       const grow=fade(t,1.38,2.91);
       const extend=fade(t,2.15,3.62);
@@ -107,6 +116,20 @@ export class Arena {
         u.end.rotation.x=angle-parts[body+1][2]-1.48*(1-extend);
         u.end.scale.setScalar(Math.max(.001,fade(t,2.45,3.45)));
       }
+      // Roll the folded pilot through a full revolution as the suit
+      // unfolds. The rider stays attached to the moving armour socket.
+      if (mine && t>1.19 && t<2.55) {
+        travel.rotation.y+=side*Math.PI*2*fade(t,1.19,2.55);
+      }
+      if (u.forearm) {
+        u.forearm.position.x=side*2.85*(1-fade(t,2.38,3.46));
+        u.hand.position.z=2.1*(1-fade(t,2.73,3.56));
+      }
+      if (u.end) u.end.position.z=2.5*(1-fade(t,2.47,3.44));
+      if (u.fins) u.fins.forEach((fin,i)=>{
+        const gap=1-fade(t,2.3+i*.13,3.26+i*.13);
+        fin.position.x=(i?1:-1)*((u.blade ? .42 : .06)+gap*(u.blade?2.1:1.45));
+      });
       if (dock<1) {
         const sx=side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
         const lift=u.forearm ? 7.8 : 2.82;
@@ -114,12 +137,13 @@ export class Arena {
         seat.getWorldPosition(point);
         goal.set(sx,sy,mine ? 5 : -3);
         travel.position.addScaledVector(goal.sub(point),1-dock);
-        travel.position.y+=1.46*flight;
+        travel.position.y+=(mine ? 3.15 : 1.46)*flight;
+        if (mine) travel.position.z+=2.7*flight;
       }
       if (!u.locked || fold<1) this.show.fold(u,t,fold);
       u.locked=fold===1 && dock===1;
       const age=t-5.9;
-      u.burst.visible=age>=0 && age<.48;
+      u.burst.visible=!solo && age>=0 && age<.48;
       if (u.burst.visible) {
         seat.getWorldPosition(u.burst.position);
         u.burst.position.z+=.7;
@@ -136,16 +160,18 @@ export class Arena {
     // On TV, feature the Groom's shoulder. Every controller gets its own
     // take, timed to arrive at the same shared pose before input starts.
     const focus=this.pilots.find(u=>u.station===(mine<0 ? 0 : mine));
+    if (!title && t<LINK) this.sound.link(this.lastLink,t);
+    this.lastLink=title || t>=LINK ? 0 : t;
     this.pose(s,title,focus);
-    const pull=fade(t,6.26,7.98);
-    const turn=fade(t,7.65,LINK);
-    const grow=fade(t,1.4,3.45);
+    const pull=fade(t,6.22,7.55);
+    const turn=fade(t,8.7,LINK);
+    const grow=fade(t,focus.tool ? 1.52 : 1.77,3.39);
     const aim=fade(t,3.48,5.52);
     const sign=-Math.sign(focus.depth);
     focus.seat.getWorldPosition(target);
     const sword=focus.tool==='sword';
     const offset=focus.forearm ? 3.62 : focus.end ? 1.69 : focus.tool ? .2 : .71;
-    target.y-=mix(.72,sword ? -.89 : offset,grow);
+    target.y-=mix(.72,sword ? -.89 : offset,fade(t,2.17,3.43));
     if (sword) target.x-=.6*aim;
     // Let the chassis move a little inside the shot as it loads a foot.
     // Follow the ground instead of bouncing along with the hip joint.
@@ -158,7 +184,7 @@ export class Arena {
       const age=s.t-hit.t;
       if (hit.t!==this.lastStrike[i]) {
         this.lastStrike[i]=hit.t;
-        if (age<.25) this.thud(hit.power,i);
+        if (age<.25) this.sound.step(hit.power,i);
       }
       kick+=hit.power*Math.sin(age*39)*Math.exp(-9*age);
     });
@@ -167,11 +193,11 @@ export class Arena {
     const slope=fade(rise,.1,2.8);
     const centre=ground(this.track)+7.22+.36*slope;
     target.lerp(goal.set(this.track+(title ? 0 : 2.05*turn),centre,0),pull);
-    const swivel=sign*(.28-.97*fade(t,.05,3.34)+.8*aim);
+    const swivel=sign*(.36-.42*fade(t,.05,1.35)-.62*fade(t,2.37,3.76)+.8*aim);
     const yaw=mix(swivel,title ? .15 : -.16+.59*turn+.075*Math.sin(this.track*.1)-.18*slope,pull);
     const pitch=mix(.04-.09*grow, title ? -.24 : -.29+.048*turn,pull);
     const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 14.6 : focus.end ? 10.75 : 7.7;
-    const close=mix(3.86,fit,grow)+1.26*aim;
+    const close=mix(4.05,fit,grow)+1.26*aim-.66*Math.sin(Math.PI*fade(t,.12,1.21));
     // Widen the lens through the reveal, descending to spectator height.
     const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope;
     camera.fov=mix(39,52,pull);
@@ -183,9 +209,10 @@ export class Arena {
     camera.position.y-=.17*kick;
     target.y+=.14*kick;
     camera.lookAt(target);
+    this.crown(t,camera,target,dist,focus,this.pilots);
     this.shadows(this.show.rig,fade(t,1.6,3.2),s);
-    const hit=Math.exp(-11*Math.abs(t-5.91));
-    ps1.setFlash(hit*.1,hit*.09,hit*.04);
+    const hit=[.71,2.45,3.72,5.91,7.48].reduce((v,mark)=>v+Math.exp(-14*Math.abs(t-mark)),0);
+    ps1.setFlash(hit*.23,hit*.18,hit*.105);
     ps1.begin();
     renderer.render(scene,camera);
     ps1.end();

@@ -31,7 +31,7 @@ export function practiceGround(scene) {
       }`
   }));
   scene.add(sky);
-  scene.fog=new THREE.Fog(0xe9f4ff,34,125);
+  (scene.parent ?? scene).fog=new THREE.Fog(0xe9f4ff,34,125);
   const geometry=new THREE.PlaneGeometry(2*LIMIT,116,2*LIMIT,58);
   geometry.rotateX(-Math.PI/2);
   const p=geometry.attributes.position;

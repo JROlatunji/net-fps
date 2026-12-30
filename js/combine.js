@@ -72,12 +72,16 @@ export class Combine {
     const lean = Math.sin(t*3+n);
     const tuck = step(k,0,0.52);
     const spin = (b,x,y=0,z=0) => this.people.spin(o,b,x,y,z);
-    spin('Spine', 0.07+0.42*tuck);
+    // Wind up, cross both arms, then throw them open before folding.
+    const cross=u.guards ? step(t,0,.43)*(1-step(t,.58,.85)) : 0;
+    const flare=u.guards ? step(t,.52,.86)*(1-step(t,1.17,1.64)) : 0;
+    spin('Spine', 0.07+0.42*tuck+.21*cross-.22*flare);
     spin('Head', -0.09-0.42*tuck, 0.12*Math.sin(t+n)*(1-tuck));
     for (const s of [-1,1]) {
       const a = s===1 ? 'L' : 'R';
-      spin('UpperArm'+a, mix(0.14,-1.13,tuck),0,s*mix(0.28+0.1*lean,-0.19,tuck));
-      spin('Forearm'+a,-0.54-0.92*tuck,0,-s*0.37*tuck);
+      spin('UpperArm'+a, mix(0.14,-1.13,tuck)-1.08*cross,-s*.46*cross,
+        s*(mix(0.28+0.1*lean,-0.19,tuck)+flare*(1.24+.31*s)));
+      spin('Forearm'+a,-0.54-0.92*tuck-.81*cross+.43*flare,0,-s*(0.37*tuck+1.25*cross));
       spin('Thigh'+a, mix(-0.38+s*0.24*lean,-1.42,tuck),0,s*0.17);
       spin('Shin'+a, 0.55+1.56*tuck);
     }

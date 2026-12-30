@@ -13,7 +13,7 @@ try {
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{ if (!/^(blob|data):/.test(r.url())) errors.push(r.url()); });
     await page.setContent(html);
-    await page.waitForSelector('[data-phase="fight"]',{timeout:60000});
+    await page.waitForSelector('[data-phase="fight"]',{timeout:120000});
     await page.waitForFunction(()=>[...document.images].filter(img=>img.naturalWidth).length===8);
     const role=()=>page.locator('#status').evaluate(el=>el.textContent.split(' ·')[0]);
     const initial=await role();

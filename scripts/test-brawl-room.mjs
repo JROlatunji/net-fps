@@ -55,7 +55,7 @@ try {
   await host.click('[data-action=play]');
   await host.waitForSelector('[data-phase="link"]');
   // Only this controller’s pilot should still be in flight when the
-  // supporting cast has docked. Both cameras reveal the same rig at 9s.
+  // supporting cast has docked. Both cameras reveal the same rig at 10.4s.
   for (const [page,seat] of [[host,6],[guest,3]]) {
     await page.waitForFunction(n=>{
       const units=testGame.show.rig.units.filter(u=>u.pilot);

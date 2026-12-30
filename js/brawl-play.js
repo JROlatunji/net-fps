@@ -242,7 +242,8 @@ export function playFight(view) {
     if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
     lastDraw=draw;
   }
-  if (offline || params.has('practice') || params.has('fight')) begin(true);
+  if (params.has('practice') || params.has('fight')) begin(true);
+  else if (offline) begin();
   view.renderer.setAnimationLoop(frame);
   return {room,get sim(){return sim;},get phase(){return phase;}};
 }
