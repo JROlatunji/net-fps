@@ -46,3 +46,22 @@ for(const keys of inputs){
 }
 assert.ok(clipped,'A knee 12 ticks late should clip the barrier');
 console.log('Same trajectory in ordinary practice. Late knee clips hurdle.');
+
+// Free play starts at the lane marker. Bots walk without taking over an
+// idle human knee, then match that knee for the two-footed push.
+const free=new Drill();
+assert.equal(free.torso.getPosition().x,0);
+const hips=new Set();
+while(free.t<22 && !free.paired){
+  free.freeStep(0);
+  assert.equal(free.inputs[4],0);
+  hips.add(free.inputs[6]);
+}
+assert.ok(hips.has(1) && hips.has(2));
+assert.ok(free.paired && free.torso.getPosition().x>24);
+for(const input of [9,6,0]){
+  free.freeStep(input);
+  assert.equal(free.inputs[3],input);
+  assert.equal(free.inputs[4],input);
+}
+console.log('Free play starts at zero, alternates strides and pairs knees near the hurdle.');

@@ -9,7 +9,7 @@ import {kneePractice} from './knee-practice.js';
 const ramp=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
 export function playDrill(view,interactive=false){
   const {camera,scene,ps1,renderer}=view;
-  const arena=new Arena(view);
+  const arena=new Arena({...view,clearSky:interactive});
   const practice=interactive ? kneePractice() : null;
   const bots=practice?.sim ?? new Drill();
   const bar=(x,y,z,w,h,d,color)=>{
@@ -68,7 +68,7 @@ export function playDrill(view,interactive=false){
       camera.position.set(54,6,26-4*ramp(t,6.8,8.4));
     }
     camera.fov=47;
-    camera.position.sub(aim).multiplyScalar(Math.max(1,1.6/camera.aspect)).add(aim);
+    camera.position.sub(aim).multiplyScalar(Math.max(1,(practice ? .83 : 1.6)/camera.aspect)).add(aim);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
     for(const [i,hit] of state.strikes.entries())

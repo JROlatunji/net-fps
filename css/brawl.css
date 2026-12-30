@@ -36,3 +36,19 @@
   #roster span {display:none}
   #brawl #menu button,#brawl input {padding:0.5em 0.8em}
 }
+
+/* Free play. The two columns are indicators, transparent to stick input. */
+.crew-panel {
+  position:absolute; top:2.5%; left:1.5%; width:9.2em; padding:.65em .85em;
+  background:#0b1933ed; color:#b8c9e2; border-radius:.7em;
+  font:600 clamp(12px,1.65vmin,16px)/1.4 system-ui,sans-serif;
+  text-transform:none; font-variant-numeric:tabular-nums;
+}
+.crew-panel:last-child {left:auto;right:1.5%}
+.crew-panel strong {display:block;letter-spacing:.14em;text-transform:uppercase;
+  border-bottom:1px solid #ffffff30;padding-bottom:.35em;margin-bottom:.3em}
+.crew-panel div {display:flex;justify-content:space-between;align-items:center;height:1.9em}
+.crew-panel b {font:700 1.4em/1 system-ui,sans-serif;text-align:center;width:1em}
+.crew-panel .active {color:#6df5e2}
+.crew-panel .pilot {color:#ffcd61}
+@media(max-height:460px){.crew-panel{width:7.2em;font-size:10px;padding:.4em .6em}.crew-panel div{height:1.6em}}

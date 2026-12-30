@@ -14,12 +14,12 @@ const point=V(), target=V(), goal=V();
 const halfTurn=Math.PI/2;
 
 export class Arena {
-  constructor({show,scene,camera,ps1,renderer}) {
+  constructor({show,scene,camera,ps1,renderer,clearSky=false}) {
     Object.assign(this,{show,scene,camera,ps1,renderer});
     ps1.dither=false;
     this.hills=new Group();
     scene.add(this.hills);
-    this.shadows=practiceGround(this.hills);
+    this.shadows=practiceGround(this.hills,clearSky);
     this.crown=ascension(scene);
     this.sound=footfalls();
     this.lastLink=0;

@@ -4,10 +4,11 @@ import { LIMIT, ground } from './hills.js';
 
 // Continuous white training surface. The lane is flat across its width,
 // so both feet land on the exact profile simulated by the host.
-export function practiceGround(scene) {
+export function practiceGround(scene,clearSky=false) {
   // The sky stays at infinity through the low tracking shot.
   const sky=new THREE.Mesh(new THREE.SphereGeometry(720,32,20),new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,
+    defines:clearSky?{CLEAR_SKY:1}:{},
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -20,18 +21,26 @@ export function practiceGround(scene) {
       void main(){
         vec3 d=normalize(ray);
         float h=max(d.y,0.);
+        #ifdef CLEAR_SKY
+        vec3 sky=mix(vec3(.33,.62,.94),vec3(.023,.12,.34),smoothstep(.0,.67,h));
+        #else
         vec3 sky=mix(vec3(.92,.95,1.),vec3(.033,.19,.47),smoothstep(.01,.79,h));
+        #endif
         vec2 q=d.xz/max(h,.085);
         float cloud=fbm(vec3(q*vec2(.63,2.2),1.36));
         float streak=smoothstep(.43,.74,cloud)*smoothstep(.06,.35,h);
+        #ifdef CLEAR_SKY
+        sky=mix(sky,vec3(.99,.97,.93),.24*streak);
+        #else
         sky=mix(sky,vec3(.99,.97,.93),.72*streak);
+        #endif
         float sun=max(dot(d,normalize(vec3(.14,.5,-1.))),0.);
         sky+=vec3(1.,.78,.45)*(.27*pow(sun,10.)+.48*pow(sun,85.)+2.*smoothstep(.998,.999,sun));
         gl_FragColor=vec4(sky,1.);
       }`
   }));
   scene.add(sky);
-  (scene.parent ?? scene).fog=new THREE.Fog(0xe9f4ff,34,125);
+  (scene.parent ?? scene).fog=clearSky?null:new THREE.Fog(0xe9f4ff,34,125);
   const geometry=new THREE.PlaneGeometry(2*LIMIT,116,2*LIMIT,58);
   geometry.rotateX(-Math.PI/2);
   const p=geometry.attributes.position;
@@ -47,6 +56,7 @@ export function practiceGround(scene) {
   // them. Cool shadows and distance fog separate each ridge from the next.
   const shade=Array.from({length:17},()=>new THREE.Vector4());
   const track=new THREE.ShaderMaterial({
+    defines:clearSky?{CLEAR_SKY:1}:{},
     uniforms:{shade:{value:shade}},
     vertexShader:`
       varying vec3 p, n;
@@ -89,7 +99,11 @@ export function practiceGround(scene) {
           }
         }
         c=mix(c,vec3(.14,.21,.35),shadow);
+        #ifdef CLEAR_SKY
+        gl_FragColor=vec4(c*mix(1.,.69,smoothstep(14.,64.,abs(p.z))),1.);
+        #else
         gl_FragColor=vec4(mix(c,vec3(.815,.90,1.),smoothstep(32.,94.,dist)),1.);
+        #endif
       }`,
   });
   scene.add(new THREE.Mesh(geometry,track));
