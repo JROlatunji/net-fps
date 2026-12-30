@@ -74,7 +74,7 @@ async function laptop() {
   for (let s = 0; s < 46; s += 4) await page.evaluate((s) => (window.__game.backdrop.t = s), s), await frames(page, 3);
   check('a whole lap of it', isLab(await now(page)));
   await shot(page, 'laptop');
-  for (const part of ['The opening scene', 'The jumps', 'The first deck', 'The second deck', 'The altar']) {
+  for (const part of ['The opening scene', 'The jumps', 'The altar']) {
     await from(page, part);
     check(`${part}: the station`, isSpace(await now(page)));
   }

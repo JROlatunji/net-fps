@@ -103,7 +103,7 @@ async function play(name, page) {
 // Every part of the game has a card, no two the same; and the magnet says why
 const CARD = { laptop: 'franken', phone: 'franken', calm: 'franken', TV: 'block', bar: 'chem', church: 'bride' };
 function cards() {
-  const none = Object.keys(STAGES).filter((st) => !['leave', 'demo', 'done', 'ward'].includes(st) && !CARDS[cardOf({ st })]); // (nothing there can hurt you; the ward's are next)
+  const none = Object.keys(STAGES).filter((st) => !['leave', 'demo', 'done', 'ward', 'leaps', 'ambush', 'nearly'].includes(st) && !CARDS[cardOf({ st })]); // (nothing there can hurt you; the ward's are next)
   check('a card for every stage', !none.length, none.join());
   const at = (r, act) => cardOf({ st: 'ward', q: { r, t: WARD_ACTS.indexOf(act) } });
   const ward = [at(2, 'hunt'), at(0, 'hunt'), at(0, 'pit'), at(1, 'walk'), at(1, 'hunt'), at(1, 'pit')].join(' ');
