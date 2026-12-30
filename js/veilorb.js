@@ -16,7 +16,7 @@ const SHROUD_F = `uniform float time, beat, inn, k, seed, size; uniform vec4 hit
     float rim = pow(1. - abs(dot(normalize(vN), normalize(-vP))), 5.);
     // (right down to the deck, all the way round: the Groom, Dec 30, of the gaps there were. And it glows there, which he likes: a band of light, m high however big it is, with a ragged top to it)
     float a = atan(vL.x, vL.z);
-    float hem = vL.y * size - .3 - .26 * sin(a * 5. + time * .7) - .16 * sin(a * 13. - time * 1.6);
+    float hem = vL.y * size / clamp(size / 7.5, .55, 1.) - .3 - .26 * sin(a * 5. + time * .7) - .16 * sin(a * 13. - time * 1.6);
     float thread = smoothstep(.006 + .022 * slow, 0., abs(n - .5)) * smoothstep(.25, .6, slow) + .06 * smoothstep(.09, 0., abs(n - .5));
     float glow = .5 * rim * (1. - inn) + thread * (.55 + .6 * beat) + (.95 * smoothstep(.3, 0., hem) + .35 * smoothstep(1.5, 0., hem)) * mix(1., .6, inn);
     float hole = smoothstep(.62, .7, n);

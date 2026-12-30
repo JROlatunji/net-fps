@@ -1,7 +1,7 @@
 import { CLIMBING, KINDS, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
 import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
-import { flight, jumpRing, place, target } from './fivebot.js'; // (the last fight as a gunfight)
+import { flight, jumpRing, place, skirt, target } from './fivebot.js'; // (the last fight as a gunfight)
 import { slotOf } from './lords.js';
 import { nextStep } from './nav.js';
 
@@ -127,7 +127,7 @@ export function deckHands(world, p, job, input) {
     made.f = made.s = 0;
     if (far > 0.6) {
       const step = far > 2.5 || Math.abs(y - m.y) > 1 ? nextStep('go' + p.id, m.x, m.y, m.z, x, y, z, world.time) : null;
-      const [a, b] = step ? [step.x - m.x, step.z - m.z] : [x - m.x, z - m.z];
+      const [a, b] = skirt(V, m, ...(step ? [step.x - m.x, step.z - m.z] : [x - m.x, z - m.z]), job.at);
       const l = Math.hypot(a, b) || 1;
       const [s, c] = [Math.sin(made.yaw ?? 0), Math.cos(made.yaw ?? 0)];
       (made.f = (-a * s - b * c) / l), (made.s = (a * c - b * s) / l), (made.jump = false);

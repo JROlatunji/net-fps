@@ -9,21 +9,75 @@ import { inFire, warded } from './rites.js';
 const flat = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
 const EYE = 1.6;
 
-// What there is to do about the bubbles (ranks.js): how many of them are out in the open, and which bubble's next, if it's time for one. The nearest to all of you; and everybody goes for the same one
+// Whether to open a bubble, and which (the Groom, Dec 30: “It should not be default bot behaviour to burst a bubble but an intelligent strategic behaviour”). Only if everybody's up, and well enough; there's next to nobody left outside; and
+// there's time to be done with it before whoever's due. Then it's the one there's least to: not many in it, near you, something to get behind outside it, and not right up against another. One at a time, and all together; and once they're out,
+// that's dealt with before anybody thinks about the next.
+//   With somebody real there, it's for them to say. The bots wait where they can cover it, and go in after whoever goes in
+const LONG = 9; // s it takes, about, from starting for it to there being nobody left of it
 function plan(world, V) {
   if (V.plan_?.at === world.time) return V.plan_;
   const h = world.horde;
   const orbs = (V.orbs ?? []).filter((f) => f.dome > 0);
+  const inside = new Map(orbs.map((f) => [f.id, 0]));
   let open = 0;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && !h.side[i] && h.y[i] > -1 && KINDS[h.kind[i]].hp < 700 && ![SINGER, WATCHER].includes(h.kind[i]) && !V.f.all.get(h.id[i])?.hid && !V.f.all.get(h.id[i])?.isle && !V.f.all.get(h.id[i])?.perch && !(h.kind[i] === KNEELER && domeOver(V, h.x[i], h.y[i], h.z[i]))) open++;
-  const up = [...world.players.values()].filter((p) => !p.c.down);
-  const x = up.reduce((a, p) => a + p.m.x, 0) / (up.length || 1), z = up.reduce((a, p) => a + p.m.z, 0) / (up.length || 1);
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.side[i] || h.y[i] < -1 || KINDS[h.kind[i]].hp >= 700 || [SINGER, WATCHER].includes(h.kind[i])) continue;
+    const f = V.f.all.get(h.id[i]);
+    const o = f?.hid ? f.hid : h.kind[i] === KNEELER ? domeOver(V, h.x[i], h.y[i] + 0.3, h.z[i])?.id : 0;
+    if (o) inside.set(o, (inside.get(o) ?? 0) + 1);
+    else if (!f?.isle && !f?.perch) open++;
+  }
+  const all = [...world.players.values()];
+  const up = all.filter((p) => !p.c.down);
+  const real = up.filter((p) => !p.bot);
+  const n = up.length || 1;
+  const x = up.reduce((a, p) => a + p.m.x, 0) / n, z = up.reduce((a, p) => a + p.m.z, 0) / n;
+  const due = { bottom: 55, middle: 125 }[V.leg] ?? 0;
+  const left = due - V.spent;
+  const well = up.length === all.length && up.every((p) => p.c.hp > p.c.maxHp * 0.6);
+  const worth = (f) => {
+    const cover = SPOTS.filter((s) => { const d = Math.hypot(s[0] - f.at[0], s[2] - f.at[2]); return Math.abs(s[1] - f.at[1]) < 1 && d > f.R + 1 && d < f.R + 6; }).length;
+    const close = orbs.some((o) => o !== f && Math.hypot(o.at[0] - f.at[0], o.at[2] - f.at[2]) < f.R + o.R + 1);
+    return 2.4 * (inside.get(f.id) ?? 0) / n + 0.35 * Math.hypot(f.at[0] - x, f.at[2] - z) - 0.4 * Math.min(8, cover) + (close ? 2 : 0);
+  };
   const was = orbs.find((f) => f.id === V.plan_?.orb?.id);
-  const orb = was ?? orbs.sort((a, b) => Math.hypot(a.at[0] - x, a.at[2] - z) - Math.hypot(b.at[0] - x, b.at[2] - z))[0] ?? null;
-  // (once there aren't many left outside; or it's nearly time for him, and it's now or never)
-  const due = { bottom: 55, middle: 125 }[V.leg];
-  const go = orb && V.leg !== 'hill' && !V.boss && (open <= 1 + 1.6 * up.length || (due && V.spent > due - 14 && open < 6 * up.length));
-  return (V.plan_ = { at: world.time, open, orb, go });
+  const in_ = orbs.find((f) => real.some((p) => domeOver(V, p.m.x, p.m.y + 0.6, p.m.z) === f));
+  const best = [...orbs].sort((a, b) => worth(a) - worth(b))[0] ?? null;
+  const going = Boolean(was && V.plan_.go); // (having started: see it through, unless it's gone wrong)
+  const orb = in_ ?? (going ? was : best);
+  const time = LONG + (orb ? Math.hypot(orb.at[0] - x, orb.at[2] - z) / 7 : 0);
+  const can = Boolean(orb) && ['bottom', 'middle'].includes(V.leg) && !V.boss;
+  const go = can && (going ? up.length > all.length / 2 && left > 2 : well && open <= 0.8 + 0.8 * n && left > time);
+  return (V.plan_ = { at: world.time, open, orb, go, in_, left });
+}
+// Which way to go, [x, z], when it's (x, z) they want to go and `to` is where they'll end up: round any bubble that isn't where they're off to, and straight out of one they've no business in
+export function skirt(V, m, x, z, to) {
+  const l = Math.hypot(x, z);
+  if (!l || !V?.orbs?.length || V.boss) return [x, z];
+  for (const f of V.orbs) {
+    if (!(f.dome > 0) || Math.abs(m.y - f.at[1]) > 2 || Math.hypot(to[0] - f.at[0], to[2] - f.at[2]) < f.R) continue;
+    const [a, b] = [m.x - f.at[0], m.z - f.at[2]];
+    const d = Math.hypot(a, b) || 0.01;
+    if (d < f.R + 0.3) return [(a / d) * l, (b / d) * l];
+    if (d > f.R + 1.8 || (x * a + z * b) / (l * d) > -0.05) continue;
+    const e = -b * x + a * z > 0 ? 1 : -1;
+    return [(-b * e * l) / d + (a / d) * l * 0.12, (a * e * l) / d + (b / d) * l * 0.12];
+  }
+  return [x, z];
+}
+// Somewhere to be, near a bubble that's best left alone: behind something, with it in view round the end of that, and out of its way
+function watchIt(world, V, p, orb, mine) {
+  let best = null;
+  for (const [k, s] of SPOTS.entries()) {
+    if (Math.abs(s[1] - orb.at[1]) > 1) continue;
+    const d = Math.hypot(s[0] - orb.at[0], s[2] - orb.at[2]);
+    if (d < orb.R + 4 || d > 17 || (V.orbs ?? []).some((o) => o.dome > 0 && Math.hypot(s[0] - o.at[0], s[2] - o.at[2]) < o.R + 2.5)) continue;
+    const taken = [...world.players.values()].some((o) => o !== p && Math.hypot(o.m.x - s[0], o.m.z - s[2]) < 1.8);
+    const hid = !clearLine(s[0], s[1] + 1, s[2], orb.at[0], orb.at[1] + 1.4, orb.at[2]);
+    const score = flat(p, s[0], s[2]) + (hid ? 0 : 5) + (taken ? 12 : 0) + ((k * 7 + mine * 3) % 5) * 0.3;
+    if (!best || score < best.score) best = { score, s };
+  }
+  return best && { job: 'watch', at: best.s, exact: true };
 }
 
 // What to shoot, from here: { i, at: its light, d }, or nothing
@@ -155,10 +209,13 @@ export function place(world, V, p, mine, of, how = 'smart') {
       if (!edge(...at)) return { job: 'flank', at, exact: true, run: true };
     }
     // (into the next bubble, all together; or if you're in one, see it through)
-    const { orb, go: now } = plan(world, V);
+    // (a bot, with somebody real there: it's up to them. In after them, once they're in)
+    const { orb, go: now, in_, open } = plan(world, V);
+    const led = p.bot && [...world.players.values()].some((o) => !o.bot);
     const mineIn = domeOver(V, m.x, m.y + 0.6, m.z);
-    const to = mineIn ?? (now && c.hp > c.maxHp * 0.7 ? orb : null);
-    if (to && (mineIn ? c.hp > c.maxHp * 0.3 : true)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 2.8 * Math.sin(a), to.at[1], to.at[2] + 2.8 * Math.cos(a)], exact: true, run: true }; }
+    const to = mineIn && (led ? in_ === mineIn : now || mineIn.awake) ? mineIn : (led ? in_ : now && orb) || null;
+    if (to && c.hp > c.maxHp * (mineIn ? 0.3 : 0.5)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 2.6 * Math.sin(a), to.at[1], to.at[2] + 2.6 * Math.cos(a)], exact: true, run: true }; }
+    if (orb && !V.boss && open < 1) { const s = watchIt(world, V, p, orb, mine); if (s) return s; }
   }
   return near(world, V, p, mine, how);
 }
@@ -183,6 +240,9 @@ function near(world, V, p, mine, how) {
   // (it's up there, and you can't be: as near as you'll get)
   const shut = sealed(V);
   if (shut >= 0 && Z(shut ? 54 : 25.6) > at[2]) return { job: 'fight', at: [Math.max(-14, Math.min(14, at[0])), shut * 4, Z(shut ? 50.6 : 19)] };
+  // (not into a bubble, on the way back from somebody: round it)
+  const by = (V.orbs ?? []).find((f) => f.dome > 0 && Math.hypot(at[0] - f.at[0], at[2] - f.at[2]) < f.R + 1.2);
+  if (by) { const [x, z] = [at[0] - by.at[0], at[2] - by.at[2]]; const l = Math.hypot(x, z) || 1; (at[0] = by.at[0] + (x / l) * (by.R + 1.6)), (at[2] = by.at[2] + (z / l) * (by.R + 1.6)); }
   // (nothing there to stand on: go to it, then)
   return { job: 'fight', at: edge(...at) ? [h.x[i], h.y[i], h.z[i]] : at };
 }

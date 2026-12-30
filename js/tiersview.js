@@ -181,7 +181,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
   // light: along the edges of each tier, and up the sides of the steps
   for (const [x0, x1, z0, z1, y] of TIERS) for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 2, (z0 + z1) / 2, z1 - 2]) view.lamp(V(x, y + 1.4, Z(z)), L.look.neon, 13, 1.7).burn = x + z * 3;
   for (const [z, y] of [[4, 0], [14, 0], [23, 0], [33, 2], [44, 2], [52, 4], [61, 4]]) for (const e of [-1, 1]) view.lamp(V(e * 7, y + 3.6, Z(z)), 0x6f9fd8, 17, 0.95);
-  for (const [x, z, y] of [[-21, 17.6, 0], [21, 10, 0], [-14.5, 33.2, 2], [17.4, 39, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
+  for (const [x, z, y] of [[-21, 16, 0], [22, 10, 0], [-17, 38, 2], [17.6, 37, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
 }
 // And the cult's candles: up both sides of the Aisle, all the way
 export function tiersCandles() {
