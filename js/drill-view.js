@@ -29,6 +29,13 @@ export function playDrill(view,interactive=false){
   const trail=bar(0,0,0,4,.42,.42,0xff9a18);
   scene.add(bolt);
   const aim=new T.Vector3(),dir=new T.Vector3();
+  // Project the two actual knee sockets so the overlapping legs stay legible.
+  const markers=interactive?[8,11].map(body=>{
+    const ring=document.createElement('div');
+    ring.style.cssText='position:absolute;width:clamp(12px,2vmin,26px);aspect-ratio:1;border-radius:50%;border:3px solid '+(body===11?'#ffcf58':'#6bf5da')+';box-shadow:0 0 0 2px #13203c,inset 0 0 0 2px #13203c;transform:translate(-50%,-50%);pointer-events:none';
+    document.getElementById('brawl').prepend(ring);
+    return {ring,unit:arena.pilots.find(u=>u.body===body)};
+  }):[];
   let start,previous=0;
   renderer.setAnimationLoop(now=>{
     start??=now;
@@ -71,6 +78,14 @@ export function playDrill(view,interactive=false){
     camera.position.sub(aim).multiplyScalar(Math.max(1,(practice ? .83 : 1.6)/camera.aspect)).add(aim);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
+    if(interactive){
+      camera.updateMatrixWorld();
+      for(const {ring,unit} of markers){
+        const p=unit.travel.getWorldPosition(dir).project(camera);
+        ring.style.left=(1+p.x)*50+'%';
+        ring.style.top=(1-p.y)*50+'%';
+      }
+    }
     for(const [i,hit] of state.strikes.entries())
       if(hit && hit.t>previous)arena.sound.step(hit.power,i);
     if(bots.block>previous || bots.hit>previous)arena.sound.step(1,0);

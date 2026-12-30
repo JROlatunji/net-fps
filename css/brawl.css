@@ -37,18 +37,48 @@
   #brawl #menu button,#brawl input {padding:0.5em 0.8em}
 }
 
-/* Free play. The two columns are indicators, transparent to stick input. */
-.crew-panel {
-  position:absolute; top:2.5%; left:1.5%; width:9.2em; padding:.65em .85em;
-  background:#0b1933ed; color:#b8c9e2; border-radius:.7em;
-  font:600 clamp(12px,1.65vmin,16px)/1.4 system-ui,sans-serif;
-  text-transform:none; font-variant-numeric:tabular-nums;
+.crew {
+  --gold:#ffcf58; --teal:#6bf5da; --ink:#0c1930f2;
+  position:absolute; inset:0; pointer-events:none;
+  font:600 clamp(12px,1.65vmin,16px)/1.3 system-ui,sans-serif;
+  text-transform:none;
 }
-.crew-panel:last-child {left:auto;right:1.5%}
-.crew-panel strong {display:block;letter-spacing:.14em;text-transform:uppercase;
-  border-bottom:1px solid #ffffff30;padding-bottom:.35em;margin-bottom:.3em}
-.crew-panel div {display:flex;justify-content:space-between;align-items:center;height:1.9em}
-.crew-panel b {font:700 1.4em/1 system-ui,sans-serif;text-align:center;width:1em}
-.crew-panel .active {color:#6df5e2}
-.crew-panel .pilot {color:#ffcd61}
-@media(max-height:460px){.crew-panel{width:7.2em;font-size:10px;padding:.4em .6em}.crew-panel div{height:1.6em}}
+#brawl:not([data-phase="fight"]) .in-room {display:none}
+.crew-panel,.knee-keys,.crew-mode {
+  position:absolute; border-radius:.8em; color:#ebf2ff; background:var(--ink);
+  box-shadow:0 3px 12px #10253f26;
+}
+.crew-panel {top:2.5%;left:1.5%;width:12.1em;padding:.8em}
+.crew-panel:nth-child(2) {left:auto;right:1.5%}
+.in-room .crew-panel {top:10%}
+.crew-panel strong,.crew-panel div {display:flex;align-items:center;justify-content:space-between}
+.crew-panel strong {text-transform:uppercase;letter-spacing:.09em;padding-bottom:.55em;border-bottom:1px solid #ffffff36}
+.crew-panel em {font:700 .85em system-ui;letter-spacing:.04em;color:#a9bad4}
+.crew-panel em:before {content:'';display:inline-block;width:.58em;height:.58em;background:currentColor;border-radius:100%;margin-right:.42em}
+.crew-panel .planted,.crew-panel .active b {color:var(--teal)}
+.crew-panel div {height:1.9em;color:#c3d0e5}
+.crew-panel div:nth-child(4){border-top:1px solid #ffffff26;margin-top:.28em}
+.crew-panel span {text-transform:capitalize}
+.crew-panel b {color:#98abc7;font-weight:600}
+.crew-panel .pilot {background:#ffcd581c;padding:0 .4em;margin:0 -.4em;border-radius:.3em}
+.crew-panel .pilot,.crew-panel .pilot b {color:var(--gold)}
+.crew-panel .pilot span:after {content:' YOU';font-size:.72em;font-weight:800;letter-spacing:.05em}
+.crew-mode,.knee-keys {left:50%;transform:translateX(-50%);white-space:nowrap}
+.crew-mode {top:2.5%;padding:.62em 1em;font-size:.92em;letter-spacing:.06em;text-transform:uppercase}
+.knee-keys {bottom:2.4%;display:flex;gap:1.5em;padding:.66em 1.1em}
+.knee-keys b {font:800 1.1em monospace;color:var(--gold);margin-right:.5em}
+@media(max-height:490px),(max-width:620px){
+  .crew {font-size:11px}
+  .crew-panel {width:10.6em;padding:.55em}
+  .crew-panel div {height:1.6em}
+}
+@media(max-width:550px){
+  .crew-mode {top:calc(2.5% + 11.8em)}
+  .knee-keys {bottom:5%}
+}
+@media(max-height:400px){
+  .crew {font-size:10px}
+  .crew-mode {display:none}
+  .in-room .crew-panel {top:12%}
+  .in-room .crew-panel:first-child {left:56px}
+}

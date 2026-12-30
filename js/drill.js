@@ -1,5 +1,5 @@
 import {Brawl,STEP} from './ragdoll.js';
-import {helpers,movement,beatTicks} from './limbs.js';
+import {helpers,movement,followKnee} from './limbs.js';
 import {Vec2,Box,Circle} from 'planck';
 function inContact(body){
   for(let edge=body.getContactList();edge;edge=edge.next)
@@ -42,20 +42,12 @@ export class Drill extends Brawl {
     return keys;
   }
   freeStep(leftKnee){
-    // A free knee always belongs to its pilot, including at neutral.
-    // Alternate strides on the approach, then pair the legs at the hurdle.
-    const tick=Math.round(this.t/STEP);
     const x=this.torso.getPosition().x;
     if(x>=25 && x<36)this.paired=true;
     if(x<22 || x>38)this.paired=false;
-    const inputs=helpers(Math.floor(tick/78)*beatTicks);
-    if(this.paired){
-      const hip=leftKnee&1 ? 2 : 0;
-      inputs[3]=leftKnee;
-      inputs[6]=inputs[7]=hip;
-      inputs[5]=leftKnee?2:0;
-    }
+    const inputs=Array(8).fill(0);
     inputs[4]=leftKnee;
+    followKnee(inputs,1<<4,4,this.paired);
     this.inputs=inputs;
     this.step(inputs);
   }

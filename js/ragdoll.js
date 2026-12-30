@@ -142,6 +142,16 @@ export class Brawl {
     this.drive(inputs);
     this.world.step(STEP,18,8);
   }
+  footContacts(){
+    return [9,12].map(i=>{
+      for(let e=this.parts[i].getContactList();e;e=e.next){
+        const c=e.contact;
+        if(c.isTouching() && !c.getFixtureA().isSensor() && !c.getFixtureB().isSensor() &&
+            e.other.isStatic() && Math.abs(c.getWorldManifold(null).normal.y)>.5)return true;
+      }
+      return false;
+    });
+  }
   snapshot() {
     return {t:this.t,down:this.down,parts:this.parts.map(pos),strikes:this.strikes.slice()};
   }

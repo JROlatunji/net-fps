@@ -31,3 +31,26 @@ export function helpers(tick) {
   const other=(n+2)%4;
   return [0,0,0,knee[n],knee[other],0,hip[n],hip[other]];
 }
+
+// A straight stick lift clears the toe. Lateral input always overrides
+// the ankle, including a deliberate toe-down extension by a human pilot.
+export function pilotMovement(seat,forward,side,paired=false){
+  if((seat===3 || seat===4) && Math.abs(side)<=.2){
+    if(forward>.2)side=1;
+    else if(paired && forward<-.2)side=-1;
+  }
+  return movement(seat,forward,side);
+}
+
+// Only fill vacant seats. The player's shin sets the rhythm of the
+// opposite leg and its hip, without changing any occupied joint.
+export function followKnee(inputs,occupied,seat,paired=false){
+  const knee=inputs[seat];
+  const bend=knee&1, extend=knee&2;
+  const opposite=seat===4?3:4;
+  const set=(i,v)=>{if(!(occupied & (1<<i)))inputs[i]=v;};
+  set(seat+3,bend?2:extend&&!paired?1:0);
+  if(!(occupied & (1<<opposite)))set(opposite+3,paired?(bend?2:0):bend?1:extend?2:0);
+  set(opposite,paired?knee:bend?2:extend?9:0);
+  if(paired)set(5,knee?2:0);
+}

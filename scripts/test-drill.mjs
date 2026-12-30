@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {pilotMovement,followKnee} from '../js/limbs.js';
 import {Brawl} from '../js/ragdoll.js';
 import {Drill} from '../js/drill.js';
 
@@ -47,21 +48,31 @@ for(const keys of inputs){
 assert.ok(clipped,'A knee 12 ticks late should clip the barrier');
 console.log('Same trajectory in ordinary practice. Late knee clips hurdle.');
 
-// Free play starts at the lane marker. Bots walk without taking over an
-// idle human knee, then match that knee for the two-footed push.
+// In free play the player's knee sets the pace. The two halves of
+// a stride alternate foot loading, then both legs fold at the hurdle.
 const free=new Drill();
+const drive=y=>free.freeStep(pilotMovement(4,y,0,free.paired));
 assert.equal(free.torso.getPosition().x,0);
-const hips=new Set();
-while(free.t<22 && !free.paired){
-  free.freeStep(0);
-  assert.equal(free.inputs[4],0);
-  hips.add(free.inputs[6]);
+const support=new Set();
+for(let tick=0;tick<1500 && !free.paired;tick++){
+  const lift=Math.floor(tick/130)%2===0;
+  drive(lift?1:-1);
+  support.add(free.footContacts().join());
+  if(!free.paired)assert.deepEqual(free.inputs.slice(3,5),lift?[2,9]:[9,2]);
 }
-assert.ok(hips.has(1) && hips.has(2));
+assert.ok(support.has('true,false') && support.has('false,true'));
 assert.ok(free.paired && free.torso.getPosition().x>24);
-for(const input of [9,6,0]){
-  free.freeStep(input);
-  assert.equal(free.inputs[3],input);
-  assert.equal(free.inputs[4],input);
+for(let i=0;i<380;i++){
+  drive(i<118?1:i<137?-1:i<222?1:0);
+  if(free.paired)assert.equal(free.inputs[3],free.inputs[4]);
 }
-console.log('Free play starts at zero, alternates strides and pairs knees near the hurdle.');
+assert.ok(!free.clipped && free.torso.getPosition().x>38);
+assert.equal(free.inputs[4],0);
+const seats=[0,0,0,0,9,0,0,0];
+followKnee(seats,(1<<4)|(1<<6),4);
+assert.equal(seats[6],0,'an occupied hip can stay neutral');
+assert.equal(seats[7],2);
+console.log('Human-led gait, both support feet, paired takeoff and seat ownership OK.');
+const pair=[0,0,0,2,9,0,0,0];
+for(const seat of [3,4])followKnee(pair,(1<<3)|(1<<4),seat);
+assert.deepEqual(pair,[0,0,0,2,9,0,1,2]);

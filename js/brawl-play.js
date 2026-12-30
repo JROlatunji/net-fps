@@ -1,8 +1,9 @@
 import { DefaultLoadingManager } from 'three';
 import { Brawl, STEP } from './ragdoll.js';
+import {crewDisplay} from './crew-display.js';
 import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
-import { beatTicks, helpers, movement, order, seats, soloSeat } from './limbs.js';
+import { beatTicks, helpers, pilotMovement, followKnee, order, seats, soloSeat } from './limbs.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
 
 const $=id=>document.getElementById(id);
@@ -37,6 +38,7 @@ export function playFight(view) {
       <div class="touch-zone touch-move"></div><div class="stick-base"><div class="stick-knob"></div></div>
       <button data-touch="pause" aria-label="Pause">II</button>
     </div>`;
+  const crew=crewDisplay(panel,true);
   const action=name=>panel.querySelector('[data-action="'+name+'"]');
   const pauseButton=panel.querySelector('[data-touch="pause"]');
   if (offline) {
@@ -117,7 +119,7 @@ export function playFight(view) {
   function input() {
     if (guestPause || phase!=='fight' || room.mine<0) return 0;
     const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
-    return movement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'));
+    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'));
   }
   function begin(skip=false) {
     clear();
@@ -228,14 +230,18 @@ export function playFight(view) {
             const bots=beat || !idle ? helpers(beat++) : Array(8).fill(0);
             for (const n of order) if (!(room.occupied & 1<<n)) inputs[n]=bots[n];
           }
+          for(const seat of [3,4]){
+            if(room.occupied & (1<<seat))followKnee(inputs,room.occupied,seat);
+          }
           sim.step(inputs);
           acc-=STEP;
         }
       }
-      state={...sim.snapshot(),phase,inputs,link};
+      state={...sim.snapshot(),feet:sim.footContacts(),phase,inputs,link};
       if (now-sent>33 && room.members.size) {room.publish(state);sent=now;}
     }
     ui(state);
+    if(phase==='fight')crew(state.inputs,state.feet,room.mine,false);
     const title=phase==='title'||phase==='lobby';
     const canvas=view.renderer.domElement;
     const draw=[title,state.link,state.t,room.mine,canvas.width,canvas.height];
