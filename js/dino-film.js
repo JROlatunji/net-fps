@@ -45,7 +45,37 @@ function saurian(u){
     part(tail,gem,i%2?shade:paint,0,.03*i,-.52*i,w,w*.95,1.32);
     part(tail,spike,trim,0,w*.62,-.52*i,.48,.7,.5,-.4);
   }
-  if(id===4 || id===2) part(tail,gem,gold,0,.21,-2.65,1.2,1,1.4);
+  // Keep the cockpit clear. The neck and dorsal armour collapse on separate hinges.
+  const neck=joint(root,0,1.6,1.5);
+  const herb=[1,2,4,5,7].includes(id);
+  const reach=[1.23,.75,.69,1.68,.69,.67,.89,1.15][id];
+  const width=[1.18,1,.66,.75,1.17,.71,.82,.81][id];
+  const rise=[.53,.1,3.28,.6,-.44,-.24,.63,1.06][id];
+  const extension=[.45,.74,1.52,.84,.64,1.17,.72,.92][id];
+  const crest=joint(hull,0,0,0);
+  if(id===2){ // Brachiosaurus
+    for(let i=0;i<8;i++){
+      const w=1.52-i*.084;
+      part(neck,drum,i%2?paint:shade,0,.44*i,.17*i,w,.52,w,.37);
+      part(neck,cube,i%3?trim:cyan,0,.44*i,.17*i+w*.45,.38,.31,.15,.37);
+    }
+  }else part(neck,gem,paint,0,rise*.43,extension*.55,1.61,1.51,2.13,-rise*.55);
+  if(id===3){ // Spinosaurus sail
+    for(let i=0;i<9;i++){
+      const h=1.4+2.56*Math.sin(Math.PI*i/9);
+      const z=-1.15-i*.35;
+      part(crest,cube,i%2?paint:shade,0,1.18+h/2,z,.38,h,.42,-.18);
+      part(crest,cube,trim,0,1.18+h,z-h*.09,.46,.32,.43,-.18);
+    }
+  }
+  if(id===4){ // Ankylosaurus
+    part(tail,gem,steel,0,0,-2.65,2.4,1.5,1.8);
+    part(crest,gem,paint,0,1.43,-1.3,4.75,2.05,4);
+  }
+  if(id===7){ // Parasaurolophus
+    part(head,gem,paint,0,1.36,-1.02,.92,1.05,4.96,.36);
+    part(head,gem,gold,0,1.59,-1.08,.65,.57,4.94,.36);
+  }
   // Independent track frames, outboard cannons and clamshell canopy.
   for(const s of [-1,1]){
     const track=joint(root,s*1.57,.64,0);
@@ -78,25 +108,51 @@ function saurian(u){
     part(head,cube,ink,s*.8,.48,.66,.53,.37,.54,.14,s*.32,-s*.15);
     part(head,cube,cyan,s*.86,.52,.8,.5,.145,.37,.14,s*.32,-s*.18);
     part(head,gem,trim,s*.74,.78,.44,.92,.27,1,0,0,s*.32);
-    for(let k=0;k<4;k++)part(head,spike,white,s*.57,-.19,.51+k*.36,.23,.39,.26,Math.PI);
-    if([2,5,7].includes(id)){
-      part(head,gem,shade,s*.79,.89,-.39,1.65,1.73,.57,-.34,0,-s*.42);
-      part(head,spike,white,s*.78,1.18,.73,.46,1.68,.48,.85);
-    } else {
-      part(head,spike,trim,s*.69,1,-.09,.64,id===1?2.25:1.26,.7,-.77,0,-s*.3);
+    if(!herb)for(let k=0;k<4;k++)part(head,spike,white,s*.57,-.19,.51+k*.36,.23,.39,.26,Math.PI);
+    switch(id){
+      case 0: // Tyrannosaurus jaw hinges and claws
+        part(head,drum,trim,s*.88,.19,.11,.84,.27,.84,0,0,Math.PI/2);
+        for(let i=0;i<3;i++)part(track,spike,white,.31*(i-1),0,2.46,.31,.96,.38,1.8);
+        break;
+      case 1: // Triceratops
+        part(head,gem,paint,s*.81,1.02,-.56,2.87,3.32,.71,-.24,0,-s*.34);
+        part(head,gem,trim,s*.86,1.09,-.29,2.12,2.61,.33,-.24,0,-s*.34);
+        part(head,spike,white,s*.82,1.52,1.66,.69,3.2,.74,.97,0,-s*.11);
+        break;
+      case 4:
+        for(let i=0;i<5;i++){
+          part(track,gem,shade,0,1.18,i*.83-1.64,1.83,1.23,1.31);
+          part(track,spike,trim,s*.77,1.53,i*.83-1.64,.64,1.42,.62,0,0,-s*1.08);
+        }
+        part(head,spike,white,s*.97,.66,0,.61,1.45,.63,-.7,0,-s*1.19);
+        break;
+      case 5: // Stegosaurus plates and tail spikes
+        for(let i=0;i<6;i++){
+          const h=1.6+1.49*Math.sin(Math.PI*i/5);
+          part(crest,gem,i%2?gold:bright,s*1.02,1.47+h*.36,1.43-i*.88,.48,h,1.42,-.24,0,-s*.32);
+        }
+        for(let i=0;i<2;i++)part(tail,spike,white,s*.53,.48,-1.78-i*.58,.44,2,.49,-.53,0,-s*.86);
+        break;
+      case 6: // Twin Dilophosaurus crests and a folding mechanical fan
+        part(head,gem,gold,s*.51,1.17,.32,.37,1.67,2.11);
+        for(let i=-3;i<=3;i++){
+          const a=i*.39;
+          part(head,gem,i%2?bright:paint,s*1.68*Math.cos(a),.16+1.68*Math.sin(a),-.52,2.69,1.13,.36,0,0,s*a);
+          part(head,gem,trim,s*2.73*Math.cos(a),.16+2.73*Math.sin(a),-.48,.51,.74,.38,0,0,s*a);
+        }
+        break;
     }
   }
   part(head,gem,paint,0,.42,.18,2.07,1.67,1.87);
   part(head,gem,bright,0,.22,1.12,1.52,.87,1.94);
   part(head,cube,shade,0,.04,1.26,1.37,.26,1.58);
   for(const s of [-1,1])part(head,gem,ink,s*.34,.36,1.91,.22,.16,.26);
-  part(head,spike,gold,0,.87,1.23,.42,[2,5,7].includes(id)?1.38:.62,.48,.58);
-  if(id===3 || id===6)for(let i=0;i<4;i++)
-    part(head,gem,trim,0,1.13,.62-.36*i,.32,1+i*.31,.61,-.3);
+  if(id===1)part(head,spike,white,0,.78,1.74,.64,1.76,.67,.59);
+  if(herb)part(head,gem,trim,0,-.04,1.94,1.48,.61,.71);
   const jaw=joint(head,0,-.25,.04);
   part(jaw,gem,ink,0,-.09,.99,1.31,.43,2.06);
   part(jaw,cube,paint,0,-.21,1.08,1.29,.21,1.65);
-  for(let i=-2;i<=2;i++)part(head,spike,white,i*.24,-.2,1.99,.22,.33,.22,Math.PI);
+  if(!herb)for(let i=-2;i<=2;i++)part(head,spike,white,i*.24,-.2,1.99,.22,.33,.22,Math.PI);
   const shadow=part(root,drum,0x687792,0,.015,0,4.74,.02,5.43);
   return (time,k,boarded,air)=>{
     shadow.visible=air===0;
@@ -123,14 +179,19 @@ function saurian(u){
       gun.position.x=s*(1.62-.94*k);
       gun.scale.setScalar(1-.78*k);
     }
-    head.position.set(0,1.84-2.61*k,1.43-.74*k);
-    head.scale.setScalar(1-.53*k);
+    const stow=ease(k,0,.86);
+    neck.scale.setScalar(1-stow);
+    crest.scale.y=1-stow;
+    head.position.set(0,1.84-2.61*k+rise*(1-stow),1.43-.74*k+extension*(1-stow));
+    head.scale.set(width,id===0?1.32:1,reach).multiplyScalar(1-.53*k);
+    head.rotation.y=(1-stow)*.16*Math.sin(time*2+id);
+    guns.forEach(g=>g.scale.multiplyScalar([1,.78,.74,.86,.51,.42,.56,.8][id]));
     root.scale.setScalar(1-k*(u.tool ? .48 : .28));
   };
 }
 
 const reveal=7.85;
-const duration=16;
+const duration=21;
 const slots=[1,0,3,5,6,2,4,7];
 const pad=V(),seat=V(),eye=V(),aim=V();
 
@@ -189,12 +250,23 @@ class Film extends Arena {
       }
       tank.position.copy(seat).multiplyScalar(k);
       tank.rotation.z=u.blade ? rider.rotation.z*k : 0;
-      u.animateTank(age,k,landed,air);
+      if(this.portrait>=0){
+        const pair=Math.floor(this.portrait);
+        travel.visible=(slot>>1)===((pair+2)%4);
+        const side=slot%2?1:-1;
+        travel.position.x+=side*(pair===0?1.28:.49);
+        travel.rotation.y=-side*(.9+.11*Math.sin(Math.PI*this.portrait));
+      }
+      u.animateTank(age+(this.portrait>=0 ? .28*Math.sin(Math.PI*this.portrait) : 0),k,landed,air);
     }
   }
 
-  at(t){
+  at(clock){
+    // Four paired portraits between boarding and liftoff.
+    const parade=clock-4.12;
+    const t=clock-Math.min(5,Math.max(0,parade));
     this.timecode=t;
+    this.portrait=parade>=0 && parade<5 ? parade/1.25 : -1;
     const {camera,scene,renderer,ps1,state}=this;
     if(t>=reveal){
       state.link=Math.min(13.24,t-2.5);
@@ -229,6 +301,14 @@ class Film extends Arena {
         aim.lerp(pad.set(point.x,point.y+1.52-4.85*fold,point.z),1-pull);
         eye.lerp(pad.set(point.x-6.25+9*fold,point.y+2.7-5*fold,point.z+8.6+4.3*fold),1-pull);
       }
+    }
+    if(parade>=0 && parade<5){
+      const pair=Math.floor(parade/1.25);
+      const pan=parade/1.25-pair;
+      const x=pair%2?7.4:-7.4, z=pair<2?-6:2;
+      aim.set(x,pair===3?3.36:2.32,z+.6);
+      eye.set(x-1.36+2.72*pan,3.64-pan,z+(pair===3?13.25:12.25));
+      camera.fov=48;
     }
     camera.position.copy(eye);
     camera.lookAt(aim);
