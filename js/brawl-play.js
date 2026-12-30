@@ -1,3 +1,4 @@
+import { DefaultLoadingManager } from 'three';
 import { Brawl, STEP } from './ragdoll.js';
 import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
@@ -6,6 +7,9 @@ import { IS_TOUCH, TouchControls } from './touch.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
+const offline=document.documentElement.dataset.solo;
+const hints=['↑↓ shoulder · ←→ elbow','↑↓ angle · ←→ reach','↑↓ aim · ←→ reach · ↗↘ diagonal',
+  '↑↓ knee · ←→ foot','↑↓ knee · ←→ foot','↑↓ shoulder · ←→ elbow','↑↓ swing thigh','↑↓ swing thigh'];
 export function playFight(view) {
   const arena=new Arena(view);
   const panel=document.createElement('main');
@@ -35,11 +39,15 @@ export function playFight(view) {
     </div>`;
   const action=name=>panel.querySelector('[data-action="'+name+'"]');
   const pauseButton=panel.querySelector('[data-touch="pause"]');
+  if (offline) {
+    action('roomHost').hidden=action('roomWatch').hidden=panel.querySelector('form').hidden=true;
+  }
   const pads=[];
   const keys=new Set();
   const room=new Room();
   let sim=new Brawl(), phase='title', link=LINK, acc=0, last=0, sent=0, remote=null;
   let beat=0, idle=0;
+  let preferred=soloSeat(params.get('seat') ?? offline);
   const legSeats=order.slice(0,4);
   let lastUI='', previousMask=-1, connecting=false, guestPause=false;
   const stick=Object.assign(Object.create(TouchControls.prototype),{
@@ -51,10 +59,29 @@ export function playFight(view) {
   for (const n of order) {
     const char=view.show.people.crew[n].char;
     const pad=document.createElement('div');
-    pad.innerHTML=`<img alt="" src="images/faces/${char}.jpg"><span>${seats[n]}</span>`;
+    pad.innerHTML=`<img alt="" src="${DefaultLoadingManager.resolveURL('images/faces/'+char+'.jpg')}"><span>${seats[n]}</span>`;
     pads[n]=pad;
     $('roster').append(pad);
   }
+  function takeSeat(n) {
+    preferred=room.mine=n;
+    room.occupied=1<<n;
+    beat=idle=0;
+  }
+  function cycle(delta) {
+    if (phase!=='paused' || room.code) return;
+    clear();
+    takeSeat(order[(order.indexOf(room.mine)+delta+order.length)%order.length]);
+  }
+  // Reuse horizontal movement while paused. Never reassign a network seat.
+  let swipe;
+  addEventListener('pointerdown',e=>{
+    swipe=phase==='paused' && !e.target.closest('button') ? e.clientX : null;
+  });
+  addEventListener('pointerup',e=>{
+    if (swipe!=null && Math.abs(e.clientX-swipe)>36) cycle(Math.sign(e.clientX-swipe));
+    swipe=null;
+  });
   function pause() {
     if (room.guest && (phase==='fight' || guestPause)) guestPause=!guestPause;
     else if (room.guest) return;
@@ -62,10 +89,22 @@ export function playFight(view) {
     else if (phase==='paused') phase='fight';
     clear();
   }
-  pauseButton.onclick=action('resume').onclick=pause;
+  pauseButton.onclick=pause;
+  // Browsers can suppress the next synthetic click after a swipe.
+  // Handle touch release directly and ignore any following click.
+  const resume=action('resume');
+  resume.onclick=()=>{ if (room.guest ? guestPause : phase==='paused') pause(); };
+  resume.onpointerup=e=>{
+    if (e.pointerType==='touch' && document.elementFromPoint(e.clientX,e.clientY)===resume) resume.onclick();
+  };
   addEventListener('keydown',e=>{
     if (e.target.tagName==='INPUT' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.code==='Escape') pause();
+    if (phase==='paused' && !room.code) {
+      if (['KeyA','ArrowLeft'].includes(e.code)) cycle(-1);
+      if (['KeyD','ArrowRight'].includes(e.code)) cycle(1);
+      return;
+    }
     if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
       e.preventDefault();
       keys.add(e.code);
@@ -82,11 +121,7 @@ export function playFight(view) {
   }
   function begin(skip=false) {
     clear();
-    const seat=soloSeat(params.get('seat'));
-    if (!room.code && seat>=0) {
-      room.mine=seat;
-      room.occupied=1<<seat;
-    }
+    if (!room.code && preferred>=0) takeSeat(preferred);
     sim=new Brawl();
     phase=skip?'fight':'link';
     link=skip?LINK:0;
@@ -95,6 +130,13 @@ export function playFight(view) {
   action('solo').onclick=()=>begin();
   action('play').onclick=()=>begin();
   action('quit').onclick=()=>{
+    if (offline) {
+      clear();
+      phase='title';
+      sim=new Brawl();
+      link=LINK;
+      return;
+    }
     params.delete('practice');
     params.delete('fight');
     location.replace(location.pathname+(params.size?'?'+params:''));
@@ -141,6 +183,12 @@ export function playFight(view) {
       $('result').textContent=phase==='paused' || guestPause ? 'Paused' : '';
       const count=order.filter(i=>room.occupied & (1<<i)).length;
       if (!title) $('status').textContent=phase==='link' ? '' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
+      if (!room.code && phase==='fight') {
+        $('status').textContent=seats[room.mine]+' · '+hints[room.mine]+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
+      }
+      if (!room.code && phase==='paused') {
+        $('status').textContent=seats[room.mine]+(IS_TOUCH ? ' · Swipe to switch' : ' · ← → switch role');
+      }
       for (const n of order) {
         pads[n].classList.toggle('mine',n===room.mine);
         pads[n].classList.toggle('bot',!(room.occupied & 1<<n));
@@ -194,7 +242,7 @@ export function playFight(view) {
     if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
     lastDraw=draw;
   }
-  if (params.has('practice') || params.has('fight')) begin(true);
+  if (offline || params.has('practice') || params.has('fight')) begin(true);
   view.renderer.setAnimationLoop(frame);
   return {room,get sim(){return sim;},get phase(){return phase;}};
 }

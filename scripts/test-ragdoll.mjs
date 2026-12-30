@@ -41,9 +41,16 @@ for (const [i,[first,second]] of chains.entries()) {
 for (const sign of [1,-1]) {
   for (let i=0;i<90;i++) test.step([0,movement(1,sign,sign),movement(2,-sign,-sign)]);
   assert.ok(sign*(test.motors[12].j.getJointAngle()+.22)>.35);
-  assert.ok(-sign*(test.motors[13].j.getJointAngle()+.78)>.35);
+  assert.ok(-sign*test.parts[16].getAngle()>.55);
   assert.ok(test.grips[sign>0 ? 0 : 1].getJointTranslation()>1);
   assert.ok(test.grips[sign>0 ? 1 : 0].getJointTranslation()<-.2);
+}
+// The guard stays in the requested world direction under a moving arm.
+for (const [keys,angle] of [[2,1.28],[10,Math.PI/4],[8,0],[9,-Math.PI/4],[1,-1.28]]) {
+  for (const shoulder of [2,0]) {
+    for (let i=0;i<150;i++) test.step([0,0,keys,0,0,shoulder]);
+    assert.ok(Math.abs(test.parts[16].getAngle()-angle)<.15);
+  }
 }
 // Build a complete alternating step with Level 1 controls only. Compare
 // distance travelled if one or both pairs miss their cue.
@@ -51,7 +58,7 @@ function walk(players) {
   const sim=new Brawl();
   let crest=false;
   for (let i=0;i<1800;i++) {
-    const n=Math.floor(i/83)%4;
+    const n=Math.floor(i/81)%4;
     const hip=[1,0,-1,-1], knee=[1,0,-1,-1], foot=[1,0,0,1];
     const other=(n+2)%4;
     const inputs=Array(8).fill(0);

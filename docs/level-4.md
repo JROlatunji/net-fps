@@ -19,15 +19,21 @@ Players get the next vacant seat in join order. The highlighted portrait shows y
 | 5 | Right arm | Swing shoulder forward / back | Extend / curl elbow |
 | 6 | Sword | Raise / lower blade | Draw back / thrust |
 | 7 | Left arm | Swing shoulder forward / back | Extend / curl elbow |
-| 8 | Shield | Tip up / down | Pull in / push out |
+| 8 | Shield | Aim high / low | Pull in / push out |
 
-Each arm pilot moves the whole arm and hand. The partner in the sword guard or shield controls the angle and reach relative to that hand. The weight of each piece and its contact with the ground feed back through the arm. Try lifting the sword arm while your partner lowers the blade for a level thrust.
+Each arm pilot moves the whole arm and hand. The sword pilot controls angle and reach relative to the right hand. The shield pilot sets the direction of the guard independently of the left hand. The weight of each piece and its contact with the ground feed back through the arm. Try lifting the sword arm while your partner lowers the blade for a level thrust.
+
+The shield is 8.25 metres tall. Release the stick to guard straight ahead. Hold up or down to cover high or low, or push diagonally forward for a 45° guard. Push right to extend or left to pull in. The two cyan arrows show the actual direction of the shield as it moves under load. Only the shield pilot sees them.
+
+In Solo, pause with Escape or the existing pause button. Use left and right or swipe horizontally while paused to switch roles. Resume with Escape or **Resume**. The standalone HTML starts in play. To watch your transformation, pause, quit to the menu and choose **Solo**.
 
 To try a role on your own, open `/combine.html?lan&seat=sword` and choose **Solo**. Replace `sword` with `shield`, `right-arm` or `left-arm` to switch roles. The legs wait for a leg pilot, so you can practise the arm movements standing still. Multiplayer uses join order regardless of the link.
 
-Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. In Solo, try a four-count rhythm on the right hip. Push forward for one beat, release for one beat, then pull back for two beats. Aim for one beat every 0.92 seconds (about 65 BPM). The helpers start when you move a leg. A fall cuts joint power for about two seconds before the machine stands up on the slope.
+Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. In Solo, try a four-count rhythm on the right hip. Push forward for one beat, release for one beat, then pull back for two beats. Aim for one beat every 0.9 seconds (about 67 BPM). The helpers start when you move a leg. A fall cuts joint power for about two seconds before the machine stands up on the slope.
 
 The host runs the 17 rigid bodies, 14 hinges and two sliding joints at 90 Hz in the vertical plane. Gravity is 10 m/s², with limited drive torque and a slower swing for each joint. A strong boot contact sends its time, position and strength to each screen for the low thud, dust and camera reaction. Traction and collisions move the machine. The ground mesh and contact surface share the same height samples in `js/hills.js`. Open `combine.html?practice` to go straight to solo walking for testing.
+
+Build a standalone offline copy with `node scripts/build-practice.mjs shield dist/Shield.html` after installing dependencies and building. The first argument is the initial seat, for example `right-arm`. Open the resulting file in a current browser with WebGL 2. All eight pilots and their textures are embedded. The network lobby is only available in the regular build. Run `node scripts/test-practice-html.mjs dist/Shield.html` to check keyboard and touch input with networking disabled.
 
 After building, run `node scripts/test-ragdoll.mjs` for physics and `node scripts/test-brawl-room.mjs` for the eight-seat LAN room, including keyboard and touch. Browser tests use Playwright and accept `CHROMIUM` for a local executable.
 

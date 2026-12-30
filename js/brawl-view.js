@@ -76,7 +76,8 @@ export class Arena {
           u.blade.scale.y=Math.max(.002,fade(t,2.52,3.87));
           seat.rotation.z=-travel.rotation.z;
         } else {
-          u.face.rotation.y=-.92*turn/halfTurn;
+          u.face.rotation.y=-.68*turn/halfTurn;
+          u.aim.visible=mine && !title && link>=LINK;
         }
         u.fins.forEach((fin,i)=>{
           const folded=1-fade(t,2.17+i*.16,3.28+i*.16);
@@ -169,13 +170,13 @@ export class Arena {
     const swivel=sign*(.28-.97*fade(t,.05,3.34)+.8*aim);
     const yaw=mix(swivel,title ? .15 : -.16+.59*turn+.075*Math.sin(this.track*.1)-.18*slope,pull);
     const pitch=mix(.04-.09*grow, title ? -.24 : -.29+.048*turn,pull);
-    const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 9.65 : focus.end ? 10.75 : 7.7;
+    const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 14.6 : focus.end ? 10.75 : 7.7;
     const close=mix(3.86,fit,grow)+1.26*aim;
     // Widen the lens through the reveal, descending to spectator height.
     const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope;
     camera.fov=mix(39,52,pull);
     camera.updateProjectionMatrix();
-    const width=mix(2.9,sword ? 7.9 : 6.3,grow);
+    const width=mix(2.9,sword ? 7.9 : focus.tool ? 8.1 : 6.3,grow);
     const dist=Math.max(mix(close,wide,pull),mix(width,25,pull)/(1.94*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
     const elevation=Math.max(pitch,Math.asin(clamp((ground(this.track)+1.55+rise*1.85-target.y)/dist,-1,1)));
     camera.position.setFromSphericalCoords(dist,halfTurn-elevation,yaw).add(target);

@@ -174,7 +174,7 @@ export function practiceGround(scene) {
       project(u.body,x,y,z,1.43);
       if (u.tool) {
         const tip=(u.blade ?? u.face).localToWorld(new THREE.Vector3(0,u.blade ? 3 : 0,0));
-        project(u.body-1,tip.x,tip.y,tip.z,u.blade ? 1 : 2.3);
+        project(u.body-1,tip.x,tip.y,tip.z,u.blade ? 1 : 3.5);
       }
       if (u.forearm) {
         const elbow=u.forearm.getWorldPosition(new THREE.Vector3());

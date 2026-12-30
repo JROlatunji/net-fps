@@ -2,6 +2,11 @@ export const seats = ['Right arm','Sword','Shield','Right knee','Left knee','Lef
 // Pivot-to-pivot lengths in metres, shared by the shells and the solver.
 export const armSpan = [3.45,3.75];
 export const legSpan = [3.75,3.95];
+export const shieldHeight=8.25;
+export const shieldOffset=2.05;
+// Aim in the arena plane. A forward diagonal splits the difference
+// between a vertical guard and covering the head or feet.
+export const shieldPitch=(pitch,reach)=>pitch*(reach>0 ? Math.PI/4 : 1.28);
 export const standingHeight = 2.14 + legSpan[0] + legSpan[1] + 1.38;
 
 // Arm pairs own the whole arm and its equipment. Legs split at the knee.
@@ -19,7 +24,7 @@ export function movement(seat,forward,side) {
 
 // Vacant stations have the same limited inputs as a guest. No navigation
 // forces or automatic steps on an occupied limb, even if it goes idle.
-export const beatTicks=83;
+export const beatTicks=81;
 export function helpers(tick) {
   const n=Math.floor(tick/beatTicks)%4;
   const hip=[2,0,1,1], knee=[1|8,0,2,2|8];

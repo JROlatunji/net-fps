@@ -14,6 +14,9 @@
 #brawl #commands {justify-content:flex-end; font-size:clamp(11px,1vw,15px); margin-bottom:3px; text-shadow:1px 1px #080622}
 #brawl #commands button {min-height:26px}
 #brawl #status {margin-right:auto;color:white}
+#brawl:is([data-phase="fight"],[data-phase="paused"]) #status {
+  padding:3px 7px; background:#101123ed; color:#fff3d0; border-left:3px solid #ffcc50;
+}
 #brawl #result {position:absolute; top:41%; width:100%; font:italic 1000 7vw sans-serif; text-align:center; text-shadow:0 5px #100822; color:#ffce55}
 #roster {display:flex; gap:4px; justify-content:center; align-items:center}
 #roster div {display:flex; align-items:center; flex:1; gap:5px; min-width:0; background:#101123df; font-size:clamp(10px,1vw,16px); border-bottom:3px solid #77798f; padding:4px}

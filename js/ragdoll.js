@@ -1,7 +1,7 @@
 // Metres, seconds and radians in the vertical plane of the practice arena.
 // Only the host runs Box2D. Positive angles swing a hanging segment forward.
 import { World, Vec2, Box, Circle, Chain, RevoluteJoint, PrismaticJoint } from 'planck';
-import { armSpan, axis, chains, legSpan, standingHeight } from './limbs.js';
+import { armSpan, axis, chains, legSpan, shieldHeight, shieldOffset, shieldPitch, standingHeight } from './limbs.js';
 
 import { ground, LIMIT, profile } from './hills.js';
 
@@ -72,9 +72,10 @@ export class Brawl {
       const hand=this.parts[3+i*3];
       const pivot=hand.getWorldPoint(Vec2(0,-.67));
       const socket=part('grip',pivot,1.5,.32,0,0,.42);
-      hinge(hand,socket,-1.55,1.65,155);
+      if (i===0) hinge(hand,socket,-1.55,1.65,155);
+      else hinge(hand,socket,-4.9,3,210);
       const gear=i===0 ? part('sword',pivot,5.88,.58,4.27,0,.105) :
-        part('shield',pivot,.85,4.85,1.47,0,.16);
+        part('shield',pivot,.85,shieldHeight,shieldOffset,0,.1);
       if (i===0) gear.createFixture(Box(.35,1.25,Vec2(1.32,0),0),
         {density:.12,friction:.5,filterGroupIndex:-1});
       const slide=this.world.createJoint(new PrismaticJoint({
@@ -103,9 +104,15 @@ export class Brawl {
         goals[1]=clamp(goals[1],0,2.06);
         const {j,torque}=this.motors[12+i];
         const pitch=axis(inputs[lower]);
-        const angle=i===0 ? -.22+1.02*pitch : -.78+.66*pitch;
+        // The shield pilot chooses a direction independent of the arm.
+        // Counter-rotate the wrist with finite torque so it can still
+        // be pushed off target by a hard landing or a fast arm swing.
+        const angle=i===0 ? -.22+1.02*pitch : shieldPitch(pitch,z)-j.getBodyA().getAngle();
         j.setMaxMotorTorque(this.down ? 0 : torque);
-        j.setMotorSpeed(clamp(6*(angle-j.getJointAngle()),-3.3,3.3));
+        const limit=i===0 ? 3.3 : 5;
+        const speed=i===0 ? 6*(angle-j.getJointAngle()) :
+          9*(angle-j.getJointAngle())-j.getBodyA().getAngularVelocity();
+        j.setMotorSpeed(clamp(speed,-limit,limit));
         const slide=this.grips[i];
         slide.setMaxMotorForce(this.down ? 0 : 195);
         const reach=z>0 ? 1.45 : z<0 ? -.4 : 0;

@@ -1,7 +1,7 @@
 // The Covenant. All dimensions are in metres. Each shell is one flat-shaded
 // mesh, built in its joint's space. +Z faces the camera, Y is up.
 import * as THREE from 'three';
-import { armSpan, chains, legSpan } from './limbs.js';
+import { armSpan, chains, legSpan, shieldHeight, shieldOffset } from './limbs.js';
 import { ARMS, gunOf } from './guns.js';
 
 const ink = 0x141629, steel = 0x434961, pearl = 0xf3eee0, gold = 0xffbf48, brass = 0xa55a21;
@@ -300,15 +300,27 @@ export function covenant(crew, lambert, split = false) {
       const shaft=group(u.frame);
       shaft.rotation.x=Math.PI/2;
       build(shaft,b=>b.hull(steel,[-1.84,.21,.21],[1.18,.24,.24],[1.44,.61,.61,0,0,brass]));
-      face.position.z=1.47;
+      shaft.scale.y=shieldOffset/1.47;
+      face.position.z=shieldOffset;
+      // Enlarge the armour while keeping the pilot at the original scale.
+      const panel=group(face);
+      panel.scale.set(1.6,shieldHeight/5.05,1);
+      // Chevrons project along the physical normal rather than the
+      // decorative cant of the front plates. Only the shield pilot sees them.
+      const aim=u.aim=group(u.frame,0,0,shieldOffset+1.85);
+      aim.rotation.y=-Math.PI/2;
+      for(const x of [0,.8]) for (const d of sides) {
+        build(aim,b=>b.plate(ink,ink,0,.1,[[x-.3,.82*d],[x+.1,.82*d],[x+.86,0],[x+.28,0]]));
+        build(aim,b=>b.plate(ice,beam,.11,.03,[[x-.11,.7*d],[x+.05,.7*d],[x+.7,0],[x+.43,0]]),true);
+      }
       // A folding kite shield with a raised rim and a central spine.
-      build(face,b=>{
+      build(panel,b=>{
         b.hull(ink,[-2.59,.04,.06],[-1,.65,.32,0,0,brass],[1.71,.63,.32,0,0,shade],[2.46,.05,.09,0,0,gold]);
         b.plate(foil,gold,.32,.14,[[0,-2.54],[.42,-.98],[0,2.36],[-.42,-.98]]);
         b.plate(beam,bright,.46,.05,[[0,-1.87],[.14,-1.19],[0,-.82],[-.14,-1.19]]);
       });
       u.fins=sides.map(d=>{
-        const fin=group(face,d*.06,0,0);
+        const fin=group(panel,d*.06,0,0);
         build(fin,b=>{
           b.plate(gold,brass,-.29,.52,[[0,-2.53],[1.65,-1.06],[2.12,1.46],[0,2.43]],d);
           b.plate(paint,shade,.23,.12,[[.12,-2.08],[1.45,-.92],[1.89,1.32],[.12,2.09]],d);

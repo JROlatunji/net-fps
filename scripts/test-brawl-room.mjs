@@ -113,7 +113,7 @@ try {
     await host.waitForFunction(()=>{
       const {motors,grips}=testGame.fight.sim;
       const angle=n=>motors[n].j.getJointAngle();
-      return angle(1)>.8 && angle(3)>.5 && angle(12)>.2 && angle(13)<-1.1 &&
+      return angle(1)>.8 && angle(3)>.5 && angle(12)>.2 && testGame.fight.sim.parts[16].getAngle()<-.5 &&
         grips.every(j=>j.getJointTranslation()>1);
     });
   } finally {

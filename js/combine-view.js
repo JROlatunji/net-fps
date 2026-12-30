@@ -71,7 +71,7 @@ const rim = new THREE.DirectionalLight(0x97beff,3.2);
 rim.position.set(4,3,-5);
 scene.add(key,rim,new THREE.HemisphereLight(0xd7e5ff,0xb9a7f8,1.38));
 
-await loadCast();
+await loadCast(undefined, practice ? cast : undefined);
 const game = {
   lambert: options => ps1.patch(new THREE.MeshLambertMaterial(options)),
   crewFigure: model => new CastFigure(model, game.lambert),
