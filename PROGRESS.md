@@ -513,3 +513,4 @@ errors, real frame rate.
 - Dec 30: **Yog reflection teamwork**. The left wrist has to reach the ring. Use up/down to adjust shield pitch and release to hold. A block protects hull, reflecting each hit into the rune opens the eye. Tested all five attacks with node scripts/test-yog.mjs.
 - Dec 30: **Yog shield arm reach**. Up lifts shoulder and elbow together, down guards low, left reaches and right centers. Verified a vertical touchscreen drag through Fork Lash and simulated arm inputs through all five attacks.
 - Dec 30: **Straight shield arm against Yog**. Lock the left elbow, drive all four poses from the shoulder and move the wrist rings onto the new arc. Tested all five attacks and portrait touch input.
+- Dec 30: **Straight sword arm against Yog**. Both arms use the same shoulder controls. Blade pitch is independent. Retuned all five eye positions and tested the full fight and a portrait touchscreen raise.

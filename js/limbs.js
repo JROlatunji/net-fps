@@ -37,7 +37,7 @@ export function helpers(tick) {
 export function pilotMovement(seat,forward,side,paired=false,boss=false){
   // The four shoulder positions share the existing inputs. Use the dominant
   // stick axis so a little thumb drift doesn't change the selected pose.
-  if(boss && seat===5){
+  if(boss && (seat===5 || seat===0)){
     if(Math.max(Math.abs(forward),Math.abs(side))<=.2)return 0;
     if(Math.abs(forward)>=Math.abs(side))return forward>0?10:4;
     return side>0?8:2;

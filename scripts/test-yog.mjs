@@ -63,10 +63,14 @@ for(let tick=0;tick<90*120 && s.phase!=='won';tick++){
   const mask=tick===0?1:walk?(s.age%2<1?9:2):0;
   const before=s.broken;
   team.freeStep(mask,4);
+  assert.ok(Math.abs(team.parts[1].getAngle()-team.parts[2].getAngle())<.02,"straight sword elbow");
   if(s.broken!==before)assert.ok(team.torso.getPosition().x>s.origin+1.95);
   assert.equal(team.inputs[4],mask);
 }
 assert.equal(s.phase,'won');
+for(const [index,[up,right]] of [[0,1],[-1,0],[-1,0],[0,-1],[1,0]].entries()){
+  assert.equal(pilotMovement(0,up,right,false,true),patterns[index].eye[3]);
+}
 assert.equal(s.broken,31);
 assert.equal(s.hull,6);
 const loss=start();

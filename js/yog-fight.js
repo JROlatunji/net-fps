@@ -5,11 +5,11 @@ import {shieldOffset,shieldHeight} from './limbs.js';
 // Each hit has its own windup, angle and contact duration. The last column
 // describes the eye position and blade approach relative to the landing lane.
 export const patterns=[
-  {name:'Fork lash',move:'lash',hits:[[1,3.6,.16]],eye:[8,12.1,.75,8,8]},
-  {name:'Mustard volley',move:'spit',hits:[[-1,3.6,.1],[-1,.75,.1],[-1,.75,.1]],eye:[12,6.5,-.14,2,9]},
-  {name:'Thousand eyes',move:'stare',hits:[[0,3.3,1.6]],eye:[10.1,13,.94,2,8]},
-  {name:'Devouring bite',move:'bite',hits:[[0,2.85,.55]],eye:[10.6,8.7,.42,6,8]},
-  {name:'Twin roar',move:'roar',hits:[[1,3.7,.24],[-1,4.8,.24]],eye:[8.2,12.3,.75,8,8]}
+  {name:'Fork lash',move:'lash',hits:[[1,3.6,.16]],eye:[13.3,11.7,.22,8,8]},
+  {name:'Mustard volley',move:'spit',hits:[[-1,3.6,.1],[-1,.75,.1],[-1,.75,.1]],eye:[11,8.4,.22,4,8]},
+  {name:'Thousand eyes',move:'stare',hits:[[0,3.3,1.6]],eye:[9,12.8,.85,4,10]},
+  {name:'Devouring bite',move:'bite',hits:[[0,2.85,.55]],eye:[13.2,10,-.41,2,9]},
+  {name:'Twin roar',move:'roar',hits:[[1,3.7,.24],[-1,4.8,.24]],eye:[12,13.8,-.41,10,9]}
 ];
 
 // Wrist offsets relative to the torso (horizontal) and arena (vertical).
@@ -74,7 +74,7 @@ export class YogFight{
       const tilt=s.adjust>.006?2:s.adjust<-.006?1:0;
       set(2,tilt|(s.index===3?8:0));
     }
-    if(s.phase==='open' && s.ready){
+    if(s.phase==='open' && s.inReach){
       set(0,pattern.eye[3]);
       set(1,pattern.eye[4]);
     }
@@ -133,7 +133,7 @@ export class YogFight{
             s.lane=x+4.5;
             const [dx,cy,angle]=pattern.eye;
             s.cx=s.lane+dx;s.cy=cy;s.angle=angle;
-            s.ready=false;
+            s.ready=false;s.inReach=false;
             s.distance=4.5;
             this.change('open');
           }
@@ -143,7 +143,8 @@ export class YogFight{
       const feet=sim.footContacts();
       const planted=[9,12].some((i,n)=>feet[n] && sim.parts[i].getPosition().x>s.origin+1.8);
       s.distance=s.lane-x;
-      s.ready=planted && Math.abs(x-s.lane)<2.55;
+      s.inReach=Math.abs(x-s.lane)<2.55;
+      s.ready=planted && s.inReach;
       if(s.ready && s.age>1 && preciseHit(sim.parts[14],s)){
         s.broken|=1<<s.index;
         this.change(s.broken===31?'won':'reel');

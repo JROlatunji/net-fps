@@ -9,7 +9,7 @@ function action(i,mask){
     if(a>0)return b<0?'Push':'Extend';
     return b>0?'Toe up':b<0?'Toe down':'Rest';
   }
-  if(i===5 && document.body.classList.contains('boss-game'))
+  if((i===5||i===0) && document.body.classList.contains('boss-game'))
     return ({10:'High',4:'Low',8:'Center',2:'Reach'})[mask]??'Rest';
   if(i===0||i===5)return a>0?'Raise':a<0?'Lower':b>0?'Curl':b<0?'Extend':'Rest';
   return a>0?'Tilt up':a<0?'Tilt down':b>0?'Reach':b<0?'Retract':'Hold';
@@ -64,7 +64,7 @@ export function crewDisplay(hud,room=false){
     const leg=mine>=3 && mine!==5;
     mode.textContent=leg?(paired?'Legs together':'Alternating legs'):seats[mine];
 
-    const arm=mine===5 && document.body.classList.contains('boss-game');
+    const arm=(mine===5||mine===0) && document.body.classList.contains('boss-game');
     const key=arm?(IS_TOUCH?['↑','↓','←','→']:['W','S','A','D']):IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
     const actions=arm?['High','Low','Reach','Center']:mine===2 && document.body.classList.contains('boss-game')?
       ['Aim up','Aim down','Reach']:mine>=6?['Forward','Back']:
