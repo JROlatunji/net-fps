@@ -9,7 +9,7 @@ import { nextStep } from '../js/nav.js';
 import { T } from '../js/gunfight.js';
 import { P } from '../js/foes.js';
 import { B } from '../js/bosses.js';
-import { flight, jumpRing, place, target } from '../js/fivebot.js';
+import { flight, jumpRing, place, skirt, target } from '../js/fivebot.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld } from '../js/sim.js';
 
 const merge = (a, b) => { for (const [k, v] of Object.entries(b)) if (v && typeof v === 'object' && !Array.isArray(v)) merge(a[k], v); else a[k] = v; };
@@ -63,7 +63,7 @@ export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, w
         const far = Math.hypot(to[0] - m.x, to[2] - m.z);
         if (far > 0.6) {
           const step = far > 2.5 || Math.abs(to[1] - m.y) > 1 ? nextStep('go' + k, m.x, m.y, m.z, ...to, w.time) : null;
-          const [x, z] = step ? [step.x - m.x, step.z - m.z] : [to[0] - m.x, to[2] - m.z];
+          const [x, z] = skirt(V, m, ...(step ? [step.x - m.x, step.z - m.z] : [to[0] - m.x, to[2] - m.z]), to);
           const l = Math.hypot(x, z) || 1;
           const [sin, cos] = [Math.sin(input.yaw), Math.cos(input.yaw)];
           (input.f = (-x * sin - z * cos) / l), (input.s = (x * cos - z * sin) / l);

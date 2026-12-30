@@ -10,7 +10,8 @@ import { clearLine, eachBox, groundUnder } from './geo.js';
 import { burst, doing, face, nearestOrb, ouch, say, slot, wrap } from './foes.js';
 
 export const U = {
-  at: 7, // m across: where he comes through (the tunnel's up the middle). He comes down in the aisle, and straight up it at you (the Groom, Dec 30)
+  at: -19.4, // m across: where he comes through. Straight down on the far bubble in the chapel, if it's there; and then he's after the rest of them (the Groom, Dec 30)
+  land: [-20.8, 22.2],
   third: 235, shield: 210, // for each of you (to the 0.9)
   come: [0.9, 2.5, 3.5, 4.2, 5.6], // s in: up out of the deck, behind the veil; at it, with his hands in it; through it; down; and on you
   walk: 3.4, turn: 2.7, rest: [1.15, 0.85, 0.55], quick: [1, 0.88, 0.76], // (each third: how long he waits, and how long he takes over it)
@@ -20,7 +21,7 @@ export const U = {
   rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 50, shove: 13 },
   leap: { from: 9, far: 30, long: 1.2, high: 8, under: 2.8 },
   blow: { up: 7.6, long: 0.7, side: 0.9 }, // (whatever he hits you with, you go flying: the Groom, Dec 29: “Vurst doesn't actually smack people off the platform, his attacks need more power”. m/s up; s till you can do anything about it, and then you've your jets; and how much of it's to whichever side's nearer)
-  tear: { first: 10, again: 12, wind: 1.35, r: 2.3 }, // (he goes for the bubbles you've left: s after he's down with you, s between, s he shows you first, and how near its heart he's got to pass)
+  tear: { none: 0.4, first: 5.5, again: 10, wind: 1.35, r: 2.3 }, // (he goes for the bubbles you've left, and there's no stopping him: s after he's down with you, if he didn't land on one, and if he did; s between, s he shows you first, and how near its heart he's got to pass)
   stun: 4, jammed: 4.8, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -37,7 +38,8 @@ export function wakeVurst(world, V, L, many) {
 export function guardVurst(world, V, L, dmg, crit) {
   if (L.do === 'emerge' || L.do === 'dying' || L.do === 'getup') return 0;
   if (L.shield > 0) {
-    L.shield -= dmg;
+    // (he's going for a bubble: it wears it down, but it doesn't stop him: “Vurst should not be stunnable when charging to burst a bubble”)
+    L.shield = L.sure ? Math.max(1, L.shield - dmg) : L.shield - dmg;
     if (L.shield <= 0) broken(world, V, L, U.stun);
     return 0.001;
   }
@@ -68,13 +70,13 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const t = U.come[4] - L.t;
     const [a, b, c, d] = U.come;
     const k = (x, y) => Math.max(0, Math.min(1, (t - x) / (y - x)));
-    h.x[i] = U.at * (1 - k(c, d)), (h.yaw[i] = Math.PI);
+    h.x[i] = U.at + (U.land[0] - U.at) * k(c, d), (h.yaw[i] = Math.PI);
     if (t < c) (h.z[i] = Z(40 - 12.4 * k(a * 0.7, b))), (h.y[i] = 2);
-    else { const u = k(c, d); (h.z[i] = Z(27.6 - 9.6 * u)), (h.y[i] = 2 * (1 - u) + 4 * 2.2 * u * (1 - u)); }
+    else { const u = k(c, d); (h.z[i] = Z(27.6 + (U.land[1] - 27.6) * u)), (h.y[i] = 2 * (1 - u) + 4 * 2.2 * u * (1 - u)); }
     if (t >= b && !L.at_) (L.at_ = 1), say(world, 'grip', { id: L.id });
     if (t >= c - 0.25 && L.at_ === 1) (L.at_ = 2), say(world, 'rip', { id: L.id });
-    if (t >= d && L.at_ === 2) (L.at_ = 3), say(world, 'slam', { id: L.id }), say(world, 'shielded', { id: L.id });
-    if (L.t <= 0) doing(L, 'go'), (L.cd = 0.2), (L.fresh = 1), (L.tear = U.tear.first);
+    if (t >= d && L.at_ === 2) (L.at_ = 3), (L.tore = tearAt(world, V, h.x[i], h.z[i])), say(world, 'slam', { id: L.id }), say(world, 'shielded', { id: L.id });
+    if (L.t <= 0) doing(L, 'go'), (L.cd = 0.2), (L.tear = L.tore ? U.tear.first : U.tear.none);
     return;
   }
   if (L.do !== 'leap' && L.do !== 'charge') h.y[i] = Math.max(0, Math.min(2, groundUnder(h.x[i], h.z[i], 0.8, 0.2)));
@@ -84,6 +86,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     (world.gates[WALK_GATES[n]] = 0), say(world, 'smash', { n: SMASHED + n, id: L.id });
   });
   L.tear = (L.tear ?? U.tear.first) - dt;
+  if (!['wind', 'charge', 'leap'].includes(L.do)) L.sure = 0;
   if (L.do === 'dying') { if (L.t <= 0) L.gone = 1; return; }
   if (L.do === 'stun') { if (L.t <= 0) getup(world, L); return; }
   if (L.do === 'getup') {
@@ -151,12 +154,12 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   L.cd -= dt;
   const off = face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], U.turn, dt);
   if (q.d > 4.5) (h.x[i] = Math.max(IN[0], Math.min(IN[1], h.x[i] + fwd()[0] * U.walk * dt))), (h.z[i] = Math.max(Z(IN[3] - 3), Math.min(Z(IN[2]), h.z[i] + fwd()[1] * U.walk * dt)));
-  if (L.cd > 0 || off > 0.6) return;
+  if ((L.cd > 0 || off > 0.6) && !(L.tear <= 0 && nearestOrb(V, h.x[i], h.z[i]))) return;
   // (there's a bubble left: he'll have that open. Straight through it, or if there's something solid in the way, down on top of it)
   const orb = L.tear <= 0 ? nearestOrb(V, h.x[i], h.z[i]) : null;
   L.orb = null;
   if (orb) {
-    (L.tear = U.tear.again), (L.queue = 0), say(world, 'marked', { id: orb.id, t: U.tear.wind });
+    (L.tear = U.tear.again), (L.queue = 0), (L.sure = 1), say(world, 'marked', { id: orb.id, t: U.tear.wind });
     const [x, z] = [orb.at[0], orb.at[2]];
     const far = Math.hypot(x - h.x[i], z - h.z[i]);
     if (far > 3 && clearLine(h.x[i], 1.9, h.z[i], x, 1.9, z)) return (L.orb = orb), (L.last = 'wind'), doing(L, 'wind', U.tear.wind), say(world, 'warn', { id: L.id, w: 'wind', t: U.tear.wind, lock: U.charge.lock, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) });
@@ -169,8 +172,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   if (q.d < U.sweep.near - 0.8) add('sweep', 4), add('raise', 3);
   else if (q.d < U.slam.near) add('raise', 3), add('wind', 2), add('rend', 1);
   else add('wind', 3), add('rend', 2), s > 0 && q.d > U.leap.from && add('leap', 3);
-  const what = L.fresh ? 'wind' : pick[Math.floor(world.rand() * pick.length)] ?? 'raise';
-  L.fresh = 0;
+  const what = pick[Math.floor(world.rand() * pick.length)] ?? 'raise';
   (L.last = what), (L.queue = !L.queue && s === 2 && world.rand() < 0.55 ? 1 : 0);
   const say_ = (w, long, more) => { doing(L, w, long * quick), say(world, 'warn', { id: L.id, w, t: r2(long * quick), x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]), ...more }); };
   if (what === 'wind') say_('wind', U.charge.wind, { lock: U.charge.lock });
@@ -225,6 +227,8 @@ function charge(world, V, L, i, dt, s, hit, all) {
   });
   eachBox(at[0] - 0.5, at[1] - 0.5, at[0] + 0.5, at[1] + 0.5, (b) => (!b.people && b.max.y > 1.6 && b.min.y < 1 && b.kind !== 'deckstep' && !WALK_GATES.includes(b.gate) && !COLUMN_GATES.includes(b.gate) ? ((into = 'jam'), true) : false));
   if (at[1] < Z(TIERS[0][3] - 0.4) || (at[1] < Z(TIERS[0][3] - 4.4) && FLIGHTS.some(([a, b, n]) => !n && at[0] > a - 0.6 && at[0] < b + 0.6))) into = 'jam';
+  // (something in the way of what he's after: over the top of it, then)
+  if (into === 'jam' && L.sure && L.orb) return (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [L.orb.at[0], L.orb.at[2]]), (L.orb = null), doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   if (into === 'jam') return (L.jammed = 1), say(world, 'jam', { id: L.id }), broken(world, V, L, U.jammed);
   if (x < IN[0] || x > IN[1] || z > Z(IN[2])) return doing(L, 'after', 0.8);
   (h.x[i] = x), (h.z[i] = z);

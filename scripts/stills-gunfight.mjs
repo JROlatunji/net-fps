@@ -12,6 +12,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const go = (leg, clock, more = '') => `V.act = 'in'; V.hit = true; w.tick(1); w.clear(); Object.assign(V, { leg: '${leg}', started: false, legT: 0, queue: [], clock: ${clock} }); ${more}`;
 // Each: [where you're stood, what you're looking at, what's done to the game first, s to let it run]
 const PLACES = {
+  chapel6: [[-28.6, 0, -186.4], [-19, 1.4, -199], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05, 1.6],
+  kitchen6: [[12.8, 0, -184], [24, 1.4, -192.5], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05, 1.6],
+  lands: [[-14, 0, -199], [-20.4, 2.6, -205], go('bottom', 300, 'V.spent = 54.9; V.legT = 54.9; w.tick(4.45);'), 0.02],
   // (the bigger level, and then four fifths of it: Dec 30)
   far: [[8.6, 0, -188], [21, 2.5, -192], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   farB: [[-9, 0, -191], [-21, 2.5, -199.6], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
