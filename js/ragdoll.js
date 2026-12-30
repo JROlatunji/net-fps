@@ -120,9 +120,12 @@ export class Brawl {
       }
       for (let k=0;k<3;k++) {
         const {j,torque}=this.motors[3*i+k];
-        j.setMaxMotorTorque(this.down ? 0 : torque);
-        const max=i<2 ? 3.2 : 2.4;
-        j.setMotorSpeed(clamp(6.4*(goals[k]-j.getJointAngle()),-max,max));
+        // A toe-down extension drives this knee harder. There is no check
+        // for the other pilot, ground contact or a particular arena.
+        const extend=i>=2 && k===1 && y>0 && z<0;
+        j.setMaxMotorTorque(this.down ? 0 : extend ? 8500 : torque);
+        const max=i<2 ? 3.2 : extend ? 8 : 2.4;
+        j.setMotorSpeed(clamp((extend?16:6.4)*(goals[k]-j.getJointAngle()),-max,max));
       }
     }
   }
