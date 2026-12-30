@@ -44,7 +44,7 @@ try {
     const c=new WebSocket(url.replace('http','ws')+'/limbs',{origin:url});
     extras.push(c);
     await once(c,'open');
-    c.send(JSON.stringify({join:'tddup-limbs-v2-'+code}));
+    c.send(JSON.stringify({join:'tddup-limbs-v3-'+code}));
     const [msg]=await once(c,'message');
     assert.ok(JSON.parse(msg).joined);
     const [snapshot]=await once(c,'message');
@@ -85,6 +85,25 @@ try {
   await host.keyboard.up('w');
   await drag('touchEnd');
   await host.waitForFunction(()=>testGame.fight.sim.motors[7].j.getJointAngle() > -0.55);
+  // Four simultaneous controllers. Curl the sword arm and lift the shield
+  // arm while their partners thrust at opposite pitch angles.
+  const sendGear=held=>extras.slice(2).forEach((c,k)=>{
+    c.send(JSON.stringify({n:0,data:{from:claims[k+4],keys:held ? [8,10,2,9][k] : 0}}));
+  });
+  const keepAlive=setInterval(()=>sendGear(true),100);
+  try {
+    await host.waitForFunction(()=>{
+      const {motors,grips}=testGame.fight.sim;
+      const angle=n=>motors[n].j.getJointAngle();
+      return angle(1)>.8 && angle(3)>.5 && angle(12)>.2 && angle(13)<-1.1 &&
+        grips.every(j=>j.getJointTranslation()>1);
+    });
+  } finally {
+    clearInterval(keepAlive);
+    sendGear(false);
+  }
+  await host.waitForFunction(()=>testGame.fight.sim.grips.every(j=>Math.abs(j.getJointTranslation())<.1));
+  console.log('Both arms, sword and shield received separate inputs and released');
   extras[0].close();
   await host.waitForFunction(()=>testGame.fight.room.members.size===6);
   await host.keyboard.press('Escape');

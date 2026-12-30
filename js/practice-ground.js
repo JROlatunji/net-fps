@@ -18,7 +18,7 @@ export function practiceGround(scene) {
   geometry.computeVertexNormals();
   // Analytic grid and lane paint follow the hills without floating above
   // them. Cool shadows and distance fog separate each ridge from the next.
-  const shade=Array.from({length:13},()=>new THREE.Vector4());
+  const shade=Array.from({length:17},()=>new THREE.Vector4());
   const track=new THREE.ShaderMaterial({
     uniforms:{shade:{value:shade}},
     vertexShader:`
@@ -30,7 +30,7 @@ export function practiceGround(scene) {
       }`,
     fragmentShader:`
       varying vec3 p,n;
-      uniform vec4 shade[13];
+      uniform vec4 shade[17];
       float line(float d,float w) {
         float aa=max(fwidth(d),.001);
         return 1.-smoothstep(w-aa*.5,w+aa*.5,abs(d));
@@ -55,7 +55,7 @@ export function practiceGround(scene) {
         c=mix(c,vec3(.16,.35,.52),ring);
         float shadow=0.;
         if (side<11.) {
-          for(int i=0;i<13;i++) {
+          for(int i=0;i<17;i++) {
             vec4 s=shade[i];
             float d=length(s.xy-p.xz)/s.z;
             shadow=max(shadow,s.w*(1.-smoothstep(.45,1.,d)));
@@ -107,6 +107,16 @@ export function practiceGround(scene) {
     for(const u of rig.units.slice(1)){
       const {x,y,z}=u.travel.position;
       project(u.body,x,y,z,1.43);
+      if (u.tool) {
+        const tip=(u.blade ?? u.face).localToWorld(new THREE.Vector3(0,u.blade ? 3 : 0,0));
+        project(u.body-1,tip.x,tip.y,tip.z,u.blade ? 1 : 2.3);
+      }
+      if (u.forearm) {
+        const elbow=u.forearm.getWorldPosition(new THREE.Vector3());
+        const hand=u.hand.getWorldPosition(new THREE.Vector3());
+        project(u.body+1,elbow.x,elbow.y,elbow.z,1.43);
+        project(u.body+2,hand.x,hand.y,hand.z,1.2);
+      }
       if (u.end) {
         const tip=u.end.localToWorld(new THREE.Vector3(0,-.91,u.arm ? 0 : .46));
         project(u.body+1,tip.x,tip.y,tip.z,u.arm ? 1.2 : 2.05);

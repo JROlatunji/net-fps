@@ -46,7 +46,28 @@ export class Arena {
       travel.position.set(x+(bx-x)*Math.sin(turn)-depth*Math.cos(turn),by,depth*Math.sin(turn));
       frame.visible=grow>0;
       frame.scale.set(Math.max(.001,grow),Math.max(.001,grow*(.49+.51*extend)),Math.max(.001,grow));
-      rider.position.copy(seat.position).multiply(frame.scale);
+      if (u.tool) {
+        // Socket angles are solved in the side plane. Present the blade
+        // broadside and cant the shield so the team can see its pitch.
+        const sword=u.tool==='sword';
+        if (sword) {
+          const start=1.03*fade(t,2.5,4.5);
+          travel.position.z+=.52*dock*(title ? 1 : 1-turn/halfTurn);
+          travel.rotation.set(0,travel.rotation.y*(1-dock),
+            mix(start,angle-halfTurn,title ? 0 : turn/halfTurn),'YXZ');
+          u.blade.scale.y=Math.max(.002,fade(t,2.52,3.87));
+          seat.rotation.z=-travel.rotation.z;
+        } else {
+          u.face.rotation.y=-.92*turn/halfTurn;
+        }
+        u.fins.forEach((fin,i)=>{
+          const folded=1-fade(t,2.17+i*.16,3.28+i*.16);
+          if (sword) fin.rotation.z=(i?1:-1)*1.38*folded;
+          else fin.rotation.y=(i?1:-1)*1.54*folded;
+        });
+        rider.position.copy(travel.worldToLocal(seat.getWorldPosition(point)));
+        rider.rotation.set(0,u.face.rotation.y,seat.rotation.z,'YXZ');
+      } else rider.position.copy(seat.position).multiply(frame.scale);
       u.plates.forEach((p,i)=>{
         const open=1-fade(t,2.72+i*.16,3.42+i*.16);
         p.rotation.z=(i?1:-1)*1.64*open;
@@ -57,13 +78,18 @@ export class Arena {
         p.position.x=(i?1:-1)*gap*.97;
         p.rotation.y=(i?1:-1)*gap*1.28;
       });
-      u.axle.scale.x=.12+.88*fade(t,3.12,3.66);
+      if (u.axle) u.axle.scale.x=.12+.88*fade(t,3.12,3.66);
+      if (u.forearm) {
+        u.forearm.rotation.x=angle-parts[body+1][2]-1.45*(1-extend);
+        u.forearm.scale.setScalar(Math.max(.001,fade(t,2.35,3.41)));
+        u.hand.rotation.x=parts[body+1][2]-parts[body+2][2];
+      }
       if (u.end) {
         u.end.rotation.x=angle-parts[body+1][2]-1.48*(1-extend);
         u.end.scale.setScalar(Math.max(.001,fade(t,2.45,3.45)));
       }
       if (dock<1) {
-        const sx=side*(mine ? 13 : u.end ? 4 : 1.4);
+        const sx=side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
         const sy=ground(sx)+1.95+.13*Math.sin(4*t)+2.82*fade(t,.52,2.94);
         seat.getWorldPosition(point);
         goal.set(sx,sy,mine ? 5 : -3);
@@ -97,17 +123,20 @@ export class Arena {
     const aim=fade(t,3.48,5.52);
     const sign=-Math.sign(focus.depth);
     focus.seat.getWorldPosition(target);
-    target.y-=mix(.72,focus.end ? 1.11 : focus.body<7 ? .85 : 0,grow);
+    const sword=focus.tool==='sword';
+    const offset=focus.forearm ? 2.36 : focus.end ? 1.11 : focus.tool ? .2 : 0;
+    target.y-=mix(.72,sword ? -.89 : offset,grow);
+    if (sword) target.x-=.6*aim;
     const centre=ground(x)+6.49;
     target.lerp(goal.set(x+(title ? 0 : 2.9*turn),centre,0),pull);
     const swivel=sign*(.28-.97*fade(t,.05,3.34)+.8*aim);
     const yaw=mix(swivel,title ? .12 : .04+.395*turn,pull);
     const pitch=mix(.04+.14*grow,.12+.10*turn,pull);
-    const fit=focus.end ? 8.85 : focus.body<7 ? 7.6 : 5.9;
+    const fit=sword ? 15.7 : focus.forearm ? 13.1 : focus.tool ? 9.65 : focus.end ? 8.85 : 5.9;
     const close=mix(3.86,fit,grow)+1.26*aim;
     const wide=title ? 29 : 27.4+2.75*turn;
-    const width=mix(2.9,focus.end ? 5.8 : 5.4,grow);
-    const dist=Math.max(mix(close,wide,pull),mix(width,16,pull)/(.68*camera.aspect));
+    const width=mix(2.9,sword ? 7.9 : 6.3,grow);
+    const dist=Math.max(mix(close,wide,pull),mix(width,19,pull)/(.68*camera.aspect));
     camera.position.setFromSphericalCoords(dist,halfTurn-pitch,yaw).add(target);
     camera.lookAt(target);
     this.shadows(this.show.rig,fade(t,1.6,3.2));

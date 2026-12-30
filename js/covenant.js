@@ -177,7 +177,8 @@ export function covenant(crew, lambert, split = false) {
 
   for (const arm of [true,false]) for (const s of sides) {
     const u = unit((s < 0 ? 'Right ' : 'Left ') + (arm ? 'gauntlet' : 'boot'), 0, -0.83, 1.04);
-    const [shade, paint, bright, foil, beam] = u.colors;
+    const [shade, paint, bright, foil, beam] = split && arm ?
+      ARMS[gunOf(crew[chains[u.n-1][0]].char)-1].colours : u.colors;
     u.side = s;
     u.arm = arm;
     u.hinge = group(u.frame, 0, arm ? -2.04 : -2.43);
@@ -223,8 +224,80 @@ export function covenant(crew, lambert, split = false) {
     });
   }
 
-  // Each powered suit becomes one actual rigid segment. The core is an
-  // empty chassis and the lower pieces have their origin at the hinge.
+  // The pilot in each tool rides its guard. Each shaft continues back
+  // through the fist so it stays in the hand at full extension.
+  function equip(u,sword) {
+    u.tool=sword ? 'sword' : 'shield';
+    u.name=u.travel.name=sword ? 'Sword' : 'Shield';
+    u.body=sword ? 14 : 16;
+    u.guards=[];
+    u.plates=[];
+    const [shade,paint,bright,foil,beam]=u.colors;
+    const face=u.face=group(u.frame);
+    face.add(u.seat);
+    u.seat.position.set(0,sword ? 1.32 : .22,sword ? .49 : .53);
+    if (sword) {
+      build(face,b=>{
+        b.hull(ink,[-2.24,.2,.2],[-2.04,.26,.25],[1.36,.26,.25]);
+        b.hull(brass,[-2.53,.11,.11],[-2.24,.38,.38,0,0,gold],[-1.94,.26,.26]);
+        for(let i=0;i<10;i++){
+          const y=-1.8+i*.29;
+          b.hull(steel,[y,.27,.26],[y+.09,.27,.26,0,0,foil]);
+        }
+        b.hull(shade,[.76,.43,.37],[1.06,.83,.49,0,0,gold],[1.71,.76,.48,0,0,paint],[2,.49,.31,0,0,foil]);
+      });
+      // A bevelled silver blade, a luminous fuller and a split crown.
+      u.blade=group(face,0,1.72,0);
+      build(u.blade,b=>{
+        for(const d of sides){
+          for(const z of [-1,1]){
+            const steelSide=d===z ? 0x799cd3 : 0xd8edff;
+            const a=[0,0,.22*z], c=[0,4.27,.19*z], tip=[0,5.48,0];
+            const l=[d*.48,0,0], m=[d*.66,.72,0], r=[d*.41,4.38,0];
+            b.tri(a,l,m,steelSide);
+            b.tri(a,m,c,steelSide);
+            b.tri(m,r,c,steelSide);
+            b.tri(c,r,tip,pearl);
+          }
+          b.plate(gold,brass,.16,.09,[[.04,.12],[.54,.26],[.41,1.26],[.11,.67]],d);
+        }
+        b.plate(ink,steel,.21,.05,[[0,.44],[.19,.85],[.095,3.95],[0,4.79],[-.095,3.95],[-.19,.85]]);
+      });
+      build(u.blade,b=>b.plate(ice,0x26c7ed,.268,.018,[[0,.71],[.1,.95],[0,4.31],[-.1,.95]]),true);
+      u.fins=sides.map(d=>{
+        const fin=group(face,d*.42,1.26,0);
+        build(fin,b=>{
+          b.plate(gold,brass,-.28,.61,[[0,-.36],[1.06,-.23],[1.64,.62],[.64,.23],[0,.4]],d);
+          b.plate(paint,shade,.34,.1,[[.07,-.18],[.93,-.09],[1.29,.34],[.38,.03]],d);
+          b.plate(beam,foil,.44,.04,[[.46,-.09],[.98,.05],[.79,-.1]],d);
+        });
+        return fin;
+      });
+    } else {
+      const shaft=group(u.frame);
+      shaft.rotation.x=Math.PI/2;
+      build(shaft,b=>b.hull(steel,[-1.84,.21,.21],[1.18,.24,.24],[1.44,.61,.61,0,0,brass]));
+      face.position.z=1.47;
+      // A folding kite shield with a raised rim and a central spine.
+      build(face,b=>{
+        b.hull(ink,[-2.59,.04,.06],[-1,.65,.32,0,0,brass],[1.71,.63,.32,0,0,shade],[2.46,.05,.09,0,0,gold]);
+        b.plate(foil,gold,.32,.14,[[0,-2.54],[.42,-.98],[0,2.36],[-.42,-.98]]);
+        b.plate(beam,bright,.46,.05,[[0,-1.87],[.14,-1.19],[0,-.82],[-.14,-1.19]]);
+      });
+      u.fins=sides.map(d=>{
+        const fin=group(face,d*.06,0,0);
+        build(fin,b=>{
+          b.plate(gold,brass,-.29,.52,[[0,-2.53],[1.65,-1.06],[2.12,1.46],[0,2.43]],d);
+          b.plate(paint,shade,.23,.12,[[.12,-2.08],[1.45,-.92],[1.89,1.32],[.12,2.09]],d);
+          b.plate(bright,foil,.35,.07,[[.14,1.04],[1.75,1.26],[1.43,.54],[.15,-.22]],d);
+          b.plate(shade,ink,.35,.1,[[.24,-1.64],[1.21,-.77],[1.51,.18],[.25,-.52]],d);
+          b.plate(beam,foil,.45,.02,[[.49,-1.12],[1.2,-.48],[1.06,-.46],[.49,-.88]],d);
+        });
+        return fin;
+      });
+    }
+  }
+
   if (split) {
     const limbs = units.slice(1);
     for (const [i,lower] of limbs.entries()) {
@@ -232,10 +305,22 @@ export function covenant(crew, lambert, split = false) {
       const upper = unit(arm ? 'Shoulder' : 'Thigh',arm ? side*0.4 : 0,arm ? 0.22 : -1.19,arm ? 1.61 : 0.98,chains[i][0]);
       upper.frame.add(lower.upper);
       port(upper,arm ? 1.02 : 0.83);
-      lower.hinge.position.setScalar(0);
+      upper.body=1+3*i;
+      upper.depth=lower.depth=-side*(arm ? 3.02 : 1.07);
+      if (arm) {
+        // The shoulder pilot brings both arm segments and the hand.
+        upper.forearm=lower.hinge;
+        upper.frame.add(upper.forearm);
+        upper.hand=lower.end;
+        delete lower.end;
+        equip(lower,i===0);
+      } else {
+        lower.hinge.position.setScalar(0);
+        lower.body=upper.body+1;
+      }
       // Two hinged cheeks close over each pilot. The telescoping rail and
       // pin at the far end remain visible when the joint starts turning.
-      for (const u of [upper,lower]) {
+      for (const u of arm ? [upper] : [upper,lower]) {
         const [shade,paint,bright,foil,beam]=u.colors;
         const width=u===lower ? 0.99 : 0.74;
         const length=u===lower ? 2.68 : arm ? 2.04 : 2.43;
@@ -266,9 +351,6 @@ export function covenant(crew, lambert, split = false) {
           u.axle.add(pin);
         }
       }
-      lower.body = 2+3*i;
-      upper.body = 1+3*i;
-      upper.depth = lower.depth = -side*(arm ? 3.02 : 1.07);
     }
     return { root, units, mask, eyes, combs, jewel, rings };
   }

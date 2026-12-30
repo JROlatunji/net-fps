@@ -1,7 +1,7 @@
 import { Brawl, STEP } from './ragdoll.js';
 import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
-import { helpers, movement, order, seats } from './limbs.js';
+import { helpers, movement, order, seats, soloSeat } from './limbs.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
 
 const $=id=>document.getElementById(id);
@@ -82,6 +82,11 @@ export function playFight(view) {
   }
   function begin(skip=false) {
     clear();
+    const seat=soloSeat(params.get('seat'));
+    if (!room.code && seat>=0) {
+      room.mine=seat;
+      room.occupied=1<<seat;
+    }
     sim=new Brawl();
     phase=skip?'fight':'link';
     link=skip?LINK:0;
@@ -89,7 +94,11 @@ export function playFight(view) {
   }
   action('solo').onclick=()=>begin();
   action('play').onclick=()=>begin();
-  action('quit').onclick=()=>location.replace(location.pathname+(params.has('lan')?'?lan':''));
+  action('quit').onclick=()=>{
+    params.delete('practice');
+    params.delete('fight');
+    location.replace(location.pathname+(params.size?'?'+params:''));
+  };
   async function connect(join,observer=false) {
     if (connecting) return;
     connecting=true;

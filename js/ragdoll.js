@@ -1,6 +1,6 @@
 // Metres, seconds and radians in the vertical plane of the practice arena.
 // Only the host runs Box2D. Positive angles swing a hanging segment forward.
-import { World, Vec2, Box, Circle, Chain, RevoluteJoint } from 'planck';
+import { World, Vec2, Box, Circle, Chain, RevoluteJoint, PrismaticJoint } from 'planck';
 import { axis, chains } from './limbs.js';
 
 import { ground, LIMIT, profile } from './hills.js';
@@ -23,6 +23,7 @@ export class Brawl {
     for (const body of this.parts ?? []) this.world.destroyBody(body);
     this.parts=[];
     this.motors=[];
+    this.grips=[];
     // A body's origin is its upper socket, not its centre of mass.
     const part=(name,at,w,h,cx,cy,density,friction=0.48) => {
       const b=this.world.createDynamicBody({position:at,angularDamping:0.7,linearDamping:0.12,userData:name});
@@ -51,6 +52,23 @@ export class Brawl {
       hinge(upper,lower,arm?-0.06:-1.91,arm?2.19:0.04,arm?920:3400);
       hinge(lower,end,-0.85,0.85,arm?400:2150);
     }
+    // A pivot in the palm and a sliding shaft give each equipment pilot
+    // two independent movements. Both transmit ground reactions to the arm.
+    for (let i=0;i<2;i++) {
+      const hand=this.parts[3+i*3];
+      const pivot=hand.getWorldPoint(Vec2(0,-.67));
+      const socket=part('grip',pivot,1.5,.32,0,0,.42);
+      hinge(hand,socket,-1.55,1.65,480);
+      const gear=i===0 ? part('sword',pivot,5.88,.58,4.27,0,.105) :
+        part('shield',pivot,.85,4.85,1.47,0,.16);
+      if (i===0) gear.createFixture(Box(.35,1.25,Vec2(1.32,0),0),
+        {density:.12,friction:.5,filterGroupIndex:-1});
+      const slide=this.world.createJoint(new PrismaticJoint({
+        enableLimit:true, lowerTranslation:-.42, upperTranslation:1.48,
+        enableMotor:true, maxMotorForce:590,
+      },socket,gear,pivot,Vec2(1,0)));
+      this.grips.push(slide);
+    }
   }
 
   drive(inputs) {
@@ -61,10 +79,24 @@ export class Brawl {
     if (!this.down) trunk.applyTorque(clamp(-7600*a-2100*trunk.getAngularVelocity(),-3800,3800),true);
     for (let i=0;i<4;i++) {
       const [upper,lower]=chains[i];
-      const x=axis(inputs[upper]), y=axis(inputs[lower]), z=axis(inputs[lower],2);
+      const x=axis(inputs[upper]);
+      const y=i<2 ? axis(inputs[upper],2) : axis(inputs[lower]);
+      const z=axis(inputs[lower],2);
       const goals=i<2 ?
-        [-0.12+(x<0?0.77:1.89)*x,0.32+(y<0?0.32:1.73)*y,0.8*z] :
+        [-.12+1.08*x,(i===0 ? .32 : .92)+(y<0 ? .65 : 1.01)*y,-.13*y] :
         [0.12+0.71*x,-0.23+(y<0?1.14:0.23)*y,0.11+0.69*z];
+      if (i<2) {
+        goals[1]=clamp(goals[1],0,2.06);
+        const {j,torque}=this.motors[12+i];
+        const pitch=axis(inputs[lower]);
+        const angle=i===0 ? -.48+1.02*pitch : -.78+.66*pitch;
+        j.setMaxMotorTorque(this.down ? 0 : torque);
+        j.setMotorSpeed(clamp(12*(angle-j.getJointAngle()),-7,7));
+        const slide=this.grips[i];
+        slide.setMaxMotorForce(this.down ? 0 : 590);
+        const reach=z>0 ? 1.45 : z<0 ? -.4 : 0;
+        slide.setMotorSpeed(clamp(13*(reach-slide.getJointTranslation()),-6,6));
+      }
       for (let k=0;k<3;k++) {
         const {j,torque}=this.motors[3*i+k];
         j.setMaxMotorTorque(this.down ? 0 : torque);

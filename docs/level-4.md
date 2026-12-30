@@ -2,7 +2,7 @@
 
 ## The Covenant · eight-player walking practice
 
-Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a nine-second close-up of their own powered suit folding into a limb. The camera follows the pilot to their joint, holds on the lock, then pulls out to reveal the whole team. The TV camera follows the Groom into the right shoulder.
+Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a nine-second close-up of their own powered suit folding into a limb, sword or shield. The camera follows the pilot to their station, holds on the lock, then pulls out to reveal the whole team. The TV camera follows the Groom into the right shoulder.
 
 The white practice arena has a flat starting circle, rolling hills in both directions and markers ten metres apart. The counter tracks signed displacement from the start. There are no enemies, damage or time limits.
 
@@ -10,18 +10,24 @@ The white practice arena has a flat starting circle, rolling hills in both direc
 
 Run `npm ci` and `npm run brawl` on one computer. On a trusted local network, open the address printed by the server on each device. The root redirects to `/combine.html?lan`. Use **Host a game** for a playing host or **Host as observer (TV)** for a shared screen with eight separate controllers. Join using the four letters on the host screen, then the host presses **Play**. Keep the host tab visible. On a static build, `combine.html` without `?lan` uses PeerJS and the game's relay configuration.
 
-Players get the next vacant seat in join order. The highlighted portrait shows your joint. Vacant seats have dim portraits and basic helpers. In Solo you have the right hip. All eight human seats stay under their owners' control even when they let go. Disconnecting frees the seat.
+Players get the next vacant seat in join order. The highlighted portrait shows your role. Vacant seats have dim portraits and basic helpers. Solo defaults to the right hip. All eight human seats stay under their owners' control even when they let go. Disconnecting frees the seat.
 
-| Order | Joint | Up / down | Left / right |
+| Order | Role | Up / down | Left / right |
 | --- | --- | --- | --- |
 | 1 and 3 | Right and left hips | Swing thigh forward / back | — |
 | 2 and 4 | Right and left knees | Bend / straighten | Tilt foot |
-| 5 and 7 | Right and left shoulders | Swing arm forward / back | — |
-| 6 and 8 | Right and left elbows | Curl / extend | Tilt hand |
+| 5 | Right arm | Swing shoulder forward / back | Extend / curl elbow |
+| 6 | Sword | Raise / lower blade | Draw back / thrust |
+| 7 | Left arm | Swing shoulder forward / back | Extend / curl elbow |
+| 8 | Shield | Tip up / down | Pull in / push out |
+
+Each arm pilot moves the whole arm and hand. The partner in the sword guard or shield controls the angle and reach relative to that hand. The weight of each piece and its contact with the ground feed back through the arm. Try lifting the sword arm while your partner lowers the blade for a level thrust.
+
+To try a role on your own, open `/combine.html?lan&seat=sword` and choose **Solo**. Replace `sword` with `shield`, `right-arm` or `left-arm` to switch roles. The legs wait for a leg pilot, so you can practise the arm movements standing still. Multiplayer uses join order regardless of the link.
 
 Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. In Solo, try a four-count rhythm on the right hip. Push forward for one beat, release for one beat, then pull back for two beats. Aim for about three beats per second. The helpers start when you move a leg. A fall cuts joint power for about two seconds before the machine stands up on the slope.
 
-The host runs the 13 rigid bodies and 12 hinges at 90 Hz in the vertical plane. The torso gets limited balancing torque. Traction and collisions move the machine. The ground mesh and contact surface share the same height samples in `js/hills.js`. Open `combine.html?practice` to go straight to solo walking for testing.
+The host runs the 17 rigid bodies, 14 hinges and two sliding joints at 90 Hz in the vertical plane. The torso gets limited balancing torque. Traction and collisions move the machine. The ground mesh and contact surface share the same height samples in `js/hills.js`. Open `combine.html?practice` to go straight to solo walking for testing.
 
 After building, run `node scripts/test-ragdoll.mjs` for physics and `node scripts/test-brawl-room.mjs` for the eight-seat LAN room, including keyboard and touch. Browser tests use Playwright and accept `CHROMIUM` for a local executable.
 

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary'};
-const valid=id=>typeof id==='string' && /^tddup-limbs-v2-[A-Z]{4}$/.test(id);
+const valid=id=>typeof id==='string' && /^tddup-limbs-v3-[A-Z]{4}$/.test(id);
 export function partyServer() {
   const http=createServer((req,res)=>{
     let path;
