@@ -19,7 +19,8 @@ export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
   vurst: 55, futlong: 125, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
-  first: 2.2, // s till anybody moves
+  wave: 5, // s till they start coming in from further off (stillAt)
+  first: 4.5, // s till anybody moves
   chaps: [0, 1, 2, 2, 2, 3, 3, 4, 4], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
@@ -169,9 +170,12 @@ function hill(world, V, dt, { many, up }) {
 // What some of the Kneelers are after, once it's in: the plug (it was the Franks: his, no Franks). horde.js asks, by way of sim.js
 export const plugged = (world, V) => (V?.leg === 'hill' && V.act === 'fight' ? { x: PLUG.x, y: PLUG.y, z: PLUG.z + 0.7, id: 'cart', hurt: () => { (V.undo = (V.undo ?? 0) + T.hill.tug), (V.tugged = 0.7), say(world, 'tug', {}); return true; } } : null);
 // Who's not moving: everybody, for the first couple of seconds; and whoever's in a bubble, till one of you is
-export const stillAt = (V) => (x, z) => {
+// (at the start they come a few at a time: the nearest first, and the rest as it gets round to them. Or as you get near them)
+const START = { reach: 14.5, by: 1.1, near: 8 };
+export const stillAt = (V, up = []) => (x, z) => {
   if (V.act !== 'fight') return false;
   if (V.leg === 'bottom' && V.legT < T.first) return 'still';
+  if (V.leg === 'bottom' && Math.hypot(x - FRONT[0], z - FRONT[1]) > START.reach + START.by * Math.max(0, V.legT - T.wave) && !up.some((p) => Math.hypot(p.m.x - x, p.m.z - z) < START.near)) return 'still';
   for (const f of V.orbs ?? []) if (f.dome > 0 && !f.awake && Math.hypot(x - f.at[0], z - f.at[2]) < f.R + 0.2) return 'still';
   return false;
 };
