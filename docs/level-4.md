@@ -12,6 +12,14 @@ The last level of the whole game (his, Dec 29). **There's no level yet: only the
 - **Yog-Sausoth's the long one from the end of level 3, not one that stands up like a person** (“less Eldritch”, Dec 29: he saw both and likes this one much better). Whatever makes it easier to fight, it stays that strange. (The other: `git show 15e321d:js/colossus.js`.)
 - **No faces floating about in space by themselves** (“illogical”): when you combine, each head comes in on the limb it's part of.
 
+## What he's said since (Dec 30: newer than the above where they differ)
+
+- Yog-Sausoth blows you off course, you crash-land by the wedding in Eastbourne, Wellington, New Zealand, and it goes for the city. **So the fight's on the ground now, not on the way down.**
+- **A physics ragdoll fight, with each of you a part of the giant, and hard to walk without working together.** Different people have the leg above the knee and below it, and the same for the arms and hands.
+- **The cake's its heart.**
+
+Three looks for it, out of the game's own models (Claude's, NOT approved; `scripts/concept/level-4/`, nothing in the game uses them): `docs/images/level-4/`. A, Royal Regalia; B, Party Pieces; C, the Pile-On.
+
 ## What there is (how it looks is Claude's, NOT approved)
 
 | | |
