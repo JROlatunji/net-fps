@@ -233,6 +233,39 @@ export function covenant(crew, lambert, split = false) {
       upper.frame.add(lower.upper);
       port(upper,arm ? 1.02 : 0.83);
       lower.hinge.position.setScalar(0);
+      // Two hinged cheeks close over each pilot. The telescoping rail and
+      // pin at the far end remain visible when the joint starts turning.
+      for (const u of [upper,lower]) {
+        const [shade,paint,bright,foil,beam]=u.colors;
+        const width=u===lower ? 0.99 : 0.74;
+        const length=u===lower ? 2.68 : arm ? 2.04 : 2.43;
+        u.plates=sides.map(d=>{
+          const flap=group(u.frame,d*width,-0.37,width*0.54);
+          build(flap,b=>{
+            b.plate(paint,foil,0,0.22,[[-0.2,0.26],[0.32,0.48],[0.32,-0.84],[0,-1.45],[-0.16,-0.69]],d);
+            b.plate(bright,shade,0.22,0.06,[[-0.12,0.09],[0.25,0.28],[0.25,-0.29],[0,-0.5]],d);
+            b.plate(beam,ink,0.22,0.04,[[0,-0.69],[0.23,-0.49],[0.19,-0.71],[0,-0.88]],d);
+          });
+          return flap;
+        });
+        // The two halves of the gorget slide in over the folded suit.
+        const h=u===upper && !arm ? .77 : 1.06;
+        u.guards=sides.map(d=>{
+          const jaw=group(u.seat,0,-.41,.52);
+          build(jaw,b=>{
+            b.plate(paint,shade,0,.18,[[0,-.12],[.61,.08],[.54,-h*.54],[0,-h]],d);
+            b.plate(foil,ink,.18,.07,[[0,-.12],[.61,.08],[.53,-.15],[0,-.32]],d);
+            b.plate(beam,bright,.19,.055,[[0,-.41],[.28,-.32],[0,-h*.82]],d);
+          });
+          return jaw;
+        });
+        u.axle=group(u.frame,0,-length,0);
+        for (const [r,len,mat] of [[0.54,width*2.3,ink],[0.41,width*2.4,foil],[0.29,width*2.45,steel],[0.14,width*2.48,beam]]) {
+          const pin=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),lambert({color:mat,flatShading:true}));
+          pin.rotation.z=Math.PI/2;
+          u.axle.add(pin);
+        }
+      }
       lower.body = 2+3*i;
       upper.body = 1+3*i;
       upper.depth = lower.depth = -side*(arm ? 3.02 : 1.07);

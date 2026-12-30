@@ -13,8 +13,7 @@ export function playFight(view) {
   document.body.append(panel);
   // The only actions here are already in the Level 1 menus and pause screen.
   panel.innerHTML=`
-    <header><div class="fighter">The Covenant<meter id="life" max="100"></meter></div>
-      <div id="room"></div><div class="fighter">Yog-Sausoth<meter id="enemy" max="100"></meter></div></header>
+    <header><div>The Covenant</div><div id="room"></div><div id="distance"></div></header>
     <div id="result"></div>
     <footer>
       <div id="menu">
@@ -39,7 +38,9 @@ export function playFight(view) {
   const pads=[];
   const keys=new Set();
   const room=new Room();
-  let sim=new Brawl(), phase='title', link=LINK, end=0, acc=0, last=0, sent=0, remote=null;
+  let sim=new Brawl(), phase='title', link=LINK, acc=0, last=0, sent=0, remote=null;
+  let beat=0, idle=0;
+  const legSeats=order.slice(0,4);
   let lastUI='', previousMask=-1, connecting=false, guestPause=false;
   const stick=Object.assign(Object.create(TouchControls.prototype),{
     el:$('touch'), base:panel.querySelector('.stick-base'), knob:panel.querySelector('.stick-knob'),
@@ -84,10 +85,10 @@ export function playFight(view) {
     sim=new Brawl();
     phase=skip?'fight':'link';
     link=skip?LINK:0;
-    end=acc=0;
+    beat=idle=acc=0;
   }
   action('solo').onclick=()=>begin();
-  action('play').onclick=()=>begin(phase==='over');
+  action('play').onclick=()=>begin();
   action('quit').onclick=()=>location.replace(location.pathname+(params.has('lan')?'?lan':''));
   async function connect(join,observer=false) {
     if (connecting) return;
@@ -105,7 +106,6 @@ export function playFight(view) {
     try {
       await room.open(join,s=>{
         if (s.phase!==phase) clear();
-        if (s.phase==='over') guestPause=false;
         remote=s;
         phase=s.phase;
       },failed,observer);
@@ -120,17 +120,18 @@ export function playFight(view) {
     const id=[phase,room.occupied,room.mine,connecting,room.code,guestPause].join('/');
     if (id!==lastUI) {
       lastUI=id;
-      const title=phase==='title', lobby=phase==='lobby', over=phase==='over';
+      const title=phase==='title', lobby=phase==='lobby';
       $('menu').hidden=!title || connecting;
-      $('roster').hidden=title;
+      $('roster').hidden=title || phase==='link';
+      panel.querySelector('header').hidden=phase==='link';
       $('touch').hidden=!IS_TOUCH || phase!=='fight' || guestPause;
-      action('quit').hidden=!(lobby || over || guestPause || phase==='paused');
-      action('play').hidden=!(lobby || over) || room.guest;
+      action('quit').hidden=!(lobby || guestPause || phase==='paused');
+      action('play').hidden=!lobby || room.guest;
       action('resume').hidden=!guestPause && (room.guest || phase!=='paused');
-      $('room').textContent=room.code || 'VS';
-      $('result').textContent=over ? (s.enemy ? 'Knocked out' : 'Victory') : phase==='paused' || guestPause ? 'Paused' : '';
+      $('room').textContent=room.code;
+      $('result').textContent=phase==='paused' || guestPause ? 'Paused' : '';
       const count=order.filter(i=>room.occupied & (1<<i)).length;
-      if (!title) $('status').textContent=(seats[room.mine] ?? 'TV')+' · '+count+' / 8';
+      if (!title) $('status').textContent=phase==='link' ? '' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
       for (const n of order) {
         pads[n].classList.toggle('mine',n===room.mine);
         pads[n].classList.toggle('bot',!(room.occupied & 1<<n));
@@ -138,8 +139,7 @@ export function playFight(view) {
       panel.classList.toggle('guest',room.guest);
       panel.dataset.phase=phase;
     }
-    $('life').value=s.hp;
-    $('enemy').value=s.enemy;
+    $('distance').textContent=phase==='title' || phase==='lobby' ? 'Practice' : Math.round(s.parts[0][0])+' m';
     for (const n of order) pads[n].classList.toggle('on',!!s.inputs[n]);
   }
   let lastDraw;
@@ -164,25 +164,28 @@ export function playFight(view) {
         acc+=dt;
         while (acc>=STEP-1e-9) {
           if (room.occupied!==255) {
-            const bots=helpers(sim.t,sim.boss.getPosition().x-sim.torso.getPosition().x);
+            // Helpers wait for a person to move a leg. Give the team time
+            // to pass through neutral between forward and back.
+            if (legSeats.some(n=>(room.occupied & 1<<n) && (inputs[n]&3))) idle=0;
+            else if (++idle>=42) beat=0;
+            const bots=beat || !idle ? helpers(beat++) : Array(8).fill(0);
             for (const n of order) if (!(room.occupied & 1<<n)) inputs[n]=bots[n];
           }
           sim.step(inputs);
           acc-=STEP;
         }
-        if (!sim.hp || !sim.enemy) phase='over';
-      } else if (phase==='over') end=Math.min(end+dt,6);
-      state={...sim.snapshot(),phase,inputs,link,end};
+      }
+      state={...sim.snapshot(),phase,inputs,link};
       if (now-sent>33 && room.members.size) {room.publish(state);sent=now;}
     }
     ui(state);
     const title=phase==='title'||phase==='lobby';
     const canvas=view.renderer.domElement;
-    const draw=[title,state.link,state.t,state.end,canvas.width,canvas.height,view.facing.uniforms.earthMap.value.version];
-    if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title);
+    const draw=[title,state.link,state.t,room.mine,canvas.width,canvas.height];
+    if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
     lastDraw=draw;
   }
-  if (params.has('fight')) begin(true);
+  if (params.has('practice') || params.has('fight')) begin(true);
   view.renderer.setAnimationLoop(frame);
   return {room,get sim(){return sim;},get phase(){return phase;}};
 }

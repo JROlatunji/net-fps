@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ground } from '../js/hills.js';
 import { Brawl } from '../js/ragdoll.js';
 import { chains, helpers, movement, order } from '../js/limbs.js';
 
@@ -25,46 +26,50 @@ for (const [i,pair] of chains.entries()) {
     check(pair[1],0,sign,i*3+2,sign);
   }
 }
+// Build a complete alternating step with Level 1 controls only. Compare
+// distance travelled if one or both pairs miss their cue.
 function walk(players) {
   const sim=new Brawl();
-  for (let i=0;i<200;i++) {
-    const n=Math.floor(i/20)%4;
-    const hip=[1,0,-1,0], knee=[1,0,-1,-1];
+  let crest=false;
+  for (let i=0;i<1080;i++) {
+    const n=Math.floor(i/31)%4;
+    const hip=[1,0,-1,-1], knee=[1,0,-1,-1], foot=[1,0,0,1];
     const other=(n+2)%4;
-    const moves=[hip[n],knee[n],hip[other],knee[other]];
-    const inputs=[];
-    for (let k=0;k<players;k++) inputs[order[k]]=movement(order[k],moves[k],0);
+    const inputs=Array(8).fill(0);
+    inputs[6]=movement(6,hip[n],0);
+    inputs[3]=movement(3,knee[n],foot[n]);
+    inputs[7]=movement(7,hip[other],0);
+    inputs[4]=movement(4,knee[other],foot[other]);
+    assert.deepEqual(inputs,helpers(i));
+    for (const seat of order.slice(players)) inputs[seat]=0;
     sim.step(inputs);
+    const {x,y}=sim.torso.getPosition();
+    if (ground(x)>3.3 && y>11) crest=true;
+    assert.equal(sim.down,0);
   }
-  return sim.torso.getPosition().x+4;
+  if (players===4) assert.ok(crest);
+  return sim.torso.getPosition().x;
 }
-assert.ok(Math.abs(walk(0))<0.2);
-assert.ok(Math.abs(walk(1))<1);
-assert.ok(Math.abs(walk(2))<1);
-assert.ok(walk(4)>7);
+assert.ok(Math.abs(walk(0))<.3);
+assert.ok(Math.abs(walk(1))<3);
+assert.ok(walk(2)<12);
+assert.ok(walk(4)>38);
 
-// The same arena can be lost by standing still or won by timed swings.
-const idle=new Brawl();
-for (let i=0;i<4500 && idle.hp;i++) idle.step();
-assert.equal(idle.hp,0);
-assert.equal(idle.enemy,100);
-for (const solo of [false,true]) {
-  const sim=new Brawl();
-  let knockedDown=false;
-  for (let i=0;i<1800 && sim.enemy && sim.hp;i++) {
-    const n=Math.floor(i/32)%4;
-    const swing=n%2 ? 2 : 1;
-    const inputs=solo ? helpers(sim.t,sim.boss.getPosition().x-sim.torso.getPosition().x) :
-      [swing,3-swing,3-swing,n===0?1:2,n===2?1:2,swing,0,n>=2?2:1];
-    inputs[6]=movement(6,n<2?1:-1,0);
-    sim.step(inputs);
-    if (sim.down) {
-      knockedDown=true;
-      assert.ok(sim.motors.every(({j})=>!j.getMaxMotorTorque()));
-    }
-  }
-  assert.ok(knockedDown && !sim.down);
-  assert.ok(sim.hp>0 && sim.hp<100);
-  assert.equal(sim.enemy,0);
+// A tumble on the far ridge releases the motors, then the team stands
+// up on that ridge. Practice has no HP, enemy, time limit or victory state.
+const sim=new Brawl();
+sim.spawn(63);
+sim.torso.setAngle(1.55);
+sim.step();
+assert.ok(sim.down);
+assert.ok(sim.motors.every(({j})=>!j.getMaxMotorTorque()));
+let fallenAt;
+for (let i=0;i<210 && sim.down;i++) {
+  fallenAt=sim.torso.getPosition().x;
+  sim.step();
 }
-console.log('Eight owners, independent joints, coordinated steps, knockdown, recovery, victory and defeat OK');
+assert.equal(sim.down,0);
+const {x,y}=sim.torso.getPosition();
+assert.ok(Math.abs(x-fallenAt)<.1 && ground(x)>4 && y>ground(x)+7);
+assert.deepEqual(Object.keys(sim.snapshot()),['t','down','parts']);
+console.log('Eight pilots, independent joints, coordinated hill crossing and hillside recovery OK');

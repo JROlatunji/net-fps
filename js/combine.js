@@ -31,6 +31,11 @@ export class Combine {
         pilot.kit?.bare();
         u.rider = group(travel);
         u.rider.add(pilot.f.root);
+        if (split) {
+          u.collar=new THREE.Mesh(new THREE.CylinderGeometry(.091,.16,.22,8),game.lambert({color:u.colors[0]}));
+          u.collar.position.set(0,-.086,-.028);
+          u.rider.add(u.collar);
+        }
         const flame = new THREE.MeshBasicMaterial({ color:u.colors[4], transparent:true, depthWrite:false, blending:THREE.AdditiveBlending });
         const nozzle = new THREE.ConeGeometry(0.13,1,5).rotateX(Math.PI).translate(0,-0.5,0);
         u.jets = ['FootR','FootL'].map(name => {
@@ -76,7 +81,8 @@ export class Combine {
       spin('Thigh'+a, mix(-0.38+s*0.24*lean,-1.42,tuck),0,s*0.17);
       spin('Shin'+a, 0.55+1.56*tuck);
     }
-    const close = step(k,0.28,0.68);
+    const close = u.guards ? step(k,0.32,0.60) : step(k,0.28,0.68);
+    if (u.collar) u.collar.visible=close<.8;
     o.kit?.show(close < 1);
     o.kit?.move(t,1-close);
     const f = o.f.root;
@@ -86,7 +92,7 @@ export class Combine {
     f.position.set(0,0,0);
     f.position.copy(rider.worldToLocal(o.bones.Head.b.getWorldPosition(head))).negate();
     f.position.y -= close*0.23;
-    f.position.z += close*0.21;
+    f.position.z += close*0.21 + (u.guards ? 0.08*Math.sin(close*Math.PI) : 0);
     for (const {m,bone} of u.jets) {
       m.visible = Boolean(bone) && k<0.38;
       if (!m.visible) continue;

@@ -1,164 +1,118 @@
-// A section of the wreck falls with the party. The fight is confined to its
-// long axis, so the hips and knees can be read from the same camera.
-import * as THREE from 'three';
+// All players see the same machine. During assembly each camera follows
+// its own pilot's head bone all the way to the socket on that machine.
 import { V, mix, soft, clamp } from './doomkit.js';
-import { Leviathan } from './leviathan.js';
-import { hotdogMark } from './hotdogmark.js';
-import { BALL_RADIUS, BOSS_RADIUS } from './ragdoll.js';
+import { ground } from './hills.js';
+import { practiceGround } from './practice-ground.js';
 
-export const LINK = 6;
-const seatAt = V(), from = V();
-const halfTurn = Math.PI/2;
-const fade = (t,a,b) => soft((t-a)/(b-a));
+export const LINK=9;
+const fade=(t,a,b)=>soft((t-a)/(b-a));
+const point=V(), target=V(), goal=V();
+const halfTurn=Math.PI/2;
 
 export class Arena {
-  constructor({game,show,scene,time,camera,ps1,renderer,earth,stars,facing}) {
-    Object.assign(this,{show,scene,time,camera,ps1,renderer,earth,stars,facing});
-    const set = {
-      game, keep:o=>o, mark:hotdogMark(1,128).map,
-      shade:o=>new THREE.ShaderMaterial({...o, uniforms:{T:time,...o.uniforms}}),
-      put:(g,m,parent,order)=>{
-        const mesh=new THREE.Mesh(g,m);
-        mesh.frustumCulled=false;
-        mesh.renderOrder=order;
-        parent.add(mesh);
-        return mesh;
-      },
-    };
-    this.foe=new Leviathan(set);
-    earth.position.y=-349;
-    this.foe.root.rotation.y=0.46;
-    scene.add(this.foe.root);
-    const add=(geo,mat,x,y,z)=>{
-      const m=new THREE.Mesh(geo,mat);
-      m.position.set(x,y,z);
-      scene.add(m);
-      return m;
-    };
-    const gold=new THREE.MeshBasicMaterial({color:0xffc852});
-    const light=new THREE.MeshBasicMaterial({color:0x72faff});
-    const metal=game.lambert({color:0x414365});
-    const dark=game.lambert({color:0x171727});
-    const box=(material,w,h,d,...at)=>add(new THREE.BoxGeometry(w,h,d),material,...at);
-    box(dark,40,1.4,10,0,-0.84,0);
-    for (let i=-5;i<5;i++) {
-      const x=i*4+2;
-      box(metal,3.91,0.34,10,x,-0.17,0);
-      box(metal,3.76,0.76,0.26,x,-0.81,4.96);
-      box(light,2.68,0.11,0.12,x,-0.64,5.1);
-      for (const z of [-4.3,4.3]) box(gold,3.93,0.06,0.15,x,0,z);
-      for (let j=0;j<4;j++) box(dark,0.42,0.07,0.65,x-1.5+j,0,3.75).rotation.y=0.4;
-    }
-    for (const x of [-20,20]) {
-      box(metal,0.98,2.8,10,x,0,0);
-      for (const z of [-4.5,4.5]) box(gold,0.3,3.2,0.31,x,0,z);
-    }
-    this.projectile=add(new THREE.IcosahedronGeometry(BALL_RADIUS,1),gold,0,0,0);
-    this.blast=add(new THREE.RingGeometry(0.81,1,18),
-      new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),0,0,4);
-    this.shadows=[0,9,12].map(index=> {
-      const m=add(new THREE.CircleGeometry(1,12),new THREE.MeshBasicMaterial({
-        color:0x070718,transparent:true,opacity:0.53,depthWrite:false}),0,0.04,0);
-      m.rotation.x=-halfTurn;
-      m.userData.body=index;
-      return m;
-    });
+  constructor({show,scene,camera,ps1,renderer}) {
+    Object.assign(this,{show,scene,camera,ps1,renderer});
+    ps1.dither=false;
+    this.shadows=practiceGround(scene);
+    this.pilots=show.rig.units.slice(1);
+    this.core=show.rig.units[0];
+    this.core.burst.visible=false;
   }
 
-  pose({parts,link},title) {
-    const {show}=this;
-    const core=show.rig.units[0];
-    // The empty chassis deploys between two ranks of powered guests.
-    const turn=fade(link,4.68,LINK);
-    const base=parts[0];
-    core.travel.position.set(base[0],base[1],0);
-    core.travel.rotation.set(-base[2],title ? 0.75 : turn*halfTurn,0,'YXZ');
-    core.frame.scale.setScalar(Math.max(0.001,fade(link,0.92,2.21)));
-    core.burst.visible=false;
-    for (const u of show.rig.units.slice(1)) {
+  pose({parts,link},title,focus) {
+    const turn=title ? .35 : fade(link,7.65,LINK)*halfTurn;
+    const [x,y,a]=parts[0];
+    const core=this.core;
+    core.travel.position.set(x,y,0);
+    core.travel.rotation.set(-a,turn,0,'YXZ');
+    core.frame.scale.setScalar(Math.max(.001,fade(link,1.9,3.6)));
+    for (const u of this.pilots) {
       const {travel,frame,body,seat,rider,depth}=u;
-      const [x,y,a]=parts[body];
-      const k=clamp((link-u.start)/(u.lock-u.start));
-      const dock=fade(k,0.43,1);
-      const grow=fade(k,0.18,0.72);
-      const side=Math.sign(depth);
-      const chain=Math.floor((body-1)/3);
-      const arm=chain<2;
-      const lower=!!u.end;
-      const opening=title ? 0.75 : turn*halfTurn;
-      const spread=title ? 0.8 : Math.cos(opening);
-      // During play these are the actual solved positions, including hinge
-      // error under load. Depth separates the two sides of the same plane.
-      travel.position.set(x-depth*spread,y,depth*Math.sin(opening));
-      travel.rotation.set(-a*dock,opening*dock-0.24*side*(1-dock),side*0.51*Math.sin(k*Math.PI),'YXZ');
+      const [bx,by,angle]=parts[body];
+      const side=-Math.sign(depth);
+      const mine=u===focus;
+      // The supporting cast locks first, leaving one open socket in view.
+      const t=mine ? link : link*1.57-.19*(u.station%4);
+      const fold=clamp((t-.85)/3.12);
+      const dock=fade(t,3.52,5.9);
+      const flight=Math.sin(Math.PI*dock);
+      const grow=fade(t,1.38,2.91);
+      const extend=fade(t,2.15,3.62);
+      travel.rotation.set(-angle*dock+.16*flight,
+        turn*dock+side*(.35-.57*fade(t,.12,2.8))*(1-dock),
+        side*.32*flight,'YXZ');
+      // At full extension the upper and lower sockets coincide with the
+      // two simulated bodies. Spread the pairs in depth as the rig turns.
+      travel.position.set(x+(bx-x)*Math.sin(turn)-depth*Math.cos(turn),by,depth*Math.sin(turn));
       frame.visible=grow>0;
-      frame.scale.setScalar(Math.max(grow,0.001));
-      if (lower) u.end.rotation.x=a-parts[body+1][2];
-      rider.position.copy(seat.position).multiplyScalar(frame.scale.x);
-      const h=arm ? 11.6 : 6.94;
-      from.set(base[0]-side*(lower ? 6.22 : 2.28),h+0.26*Math.sin(3*link+u.station),lower?1:2);
-      seat.getWorldPosition(seatAt);
-      travel.position.addScaledVector(from.sub(seatAt),1-dock);
-      if (k<1 || !u.locked) show.fold(u,link,k);
-      u.locked=k===1;
-      const age=link-u.lock;
-      u.burst.visible=age>=0 && age<0.49;
+      frame.scale.set(Math.max(.001,grow),Math.max(.001,grow*(.49+.51*extend)),Math.max(.001,grow));
+      rider.position.copy(seat.position).multiply(frame.scale);
+      u.plates.forEach((p,i)=>{
+        const open=1-fade(t,2.72+i*.16,3.42+i*.16);
+        p.rotation.z=(i?1:-1)*1.64*open;
+        p.rotation.y=(i?1:-1)*.7*open;
+      });
+      u.guards.forEach((p,i)=>{
+        const gap=1-fade(t,1.94,2.57);
+        p.position.x=(i?1:-1)*gap*.97;
+        p.rotation.y=(i?1:-1)*gap*1.28;
+      });
+      u.axle.scale.x=.12+.88*fade(t,3.12,3.66);
+      if (u.end) {
+        u.end.rotation.x=angle-parts[body+1][2]-1.48*(1-extend);
+        u.end.scale.setScalar(Math.max(.001,fade(t,2.45,3.45)));
+      }
+      if (dock<1) {
+        const sx=side*(mine ? 13 : u.end ? 4 : 1.4);
+        const sy=ground(sx)+1.95+.13*Math.sin(4*t)+2.82*fade(t,.52,2.94);
+        seat.getWorldPosition(point);
+        goal.set(sx,sy,mine ? 5 : -3);
+        travel.position.addScaledVector(goal.sub(point),1-dock);
+        travel.position.y+=1.46*flight;
+      }
+      if (!u.locked || fold<1) this.show.fold(u,t,fold);
+      u.locked=fold===1 && dock===1;
+      const age=t-5.9;
+      u.burst.visible=age>=0 && age<.48;
       if (u.burst.visible) {
-        u.burst.position.copy(travel.position);
-        u.burst.position.z+=1.55;
-        u.burst.scale.setScalar(0.25+5*age);
-        u.burst.children[0].material.opacity=1-2*age;
+        seat.getWorldPosition(u.burst.position);
+        u.burst.position.z+=.7;
+        u.burst.scale.setScalar(.36+5*age);
+        u.burst.children[0].material.opacity=1-age/.48;
       }
     }
   }
 
-  draw(s,title=false) {
-    const {time,foe,camera,ps1,renderer,scene,earth,stars,facing}=this;
-    const [x,y]=s.parts[0];
-    const [bx,by]=s.boss;
-    const link=s.link;
-    const t=s.t+link+s.end;
-    time.value=t;
-    this.pose(s,title);
-    const age=s.hit ? s.t+s.end-s.hit[0] : 10;
-    const hit=Math.exp(-8*age);
-    foe.root.visible=link>5;
-    foe.act(t,s.enemy ? 'idle' : 'die',s.enemy ? 0 : s.end);
-    // The jaw and eyes extend well beyond the radius of its neck.
-    const scale=0.67*BOSS_RADIUS/foe.u.headR.value;
-    foe.root.scale.setScalar(scale);
-    foe.root.position.copy(foe.u.headAt.value).applyQuaternion(foe.root.quaternion)
-      .multiplyScalar(-scale).add(V(bx,by,0));
-    foe.u.open.value=0.11+0.04*Math.sin(t*2)+0.68*s.wind+(s.lunge?0.6:0);
-    foe.u.glow.value=1+2.8*s.wind;
-    foe.u.hurt.value=s.hit?.[3]==='strike' ? hit : 0;
-    if (!s.enemy) foe.root.position.y-=s.end*s.end*3;
-    this.projectile.visible=!!s.balls.length;
-    if (s.balls.length) this.projectile.position.set(...s.balls[0]);
-    this.blast.visible=age<0.4;
-    if (this.blast.visible) {
-      this.blast.position.set(s.hit[1],s.hit[2],3.6);
-      this.blast.material.color.set(s.hit[3]==='hurt'?0xff5334:0x9dffff);
-      this.blast.material.opacity=1-age/0.4;
-      this.blast.scale.setScalar(0.5+age*8);
-    }
-    this.shadows.forEach((m,i)=>{
-      const p=s.parts[m.userData.body];
-      m.position.x=p[0];
-      m.position.z=[0,1.07,-1.07][i];
-      m.scale.set(i?1.68:3.4,i?1.42:2,1);
-      m.material.opacity=i ? clamp(0.7-p[1]*0.15) : 0.24;
-    });
-    const pull=fade(link,4.8,6);
-    const centre=mix(x,(x+bx)/2,pull);
-    const wide=mix(19,Math.max(22,bx-x+17),pull);
-    const dist=Math.max(title?32:mix(23,29,fade(link,0.6,3)),wide/(0.66*camera.aspect));
-    camera.position.setFromSphericalCoords(dist,1.38,title ? 0.18 : 0.41*pull);
-    camera.position.add(V(centre,7+hit*0.27*Math.sin(t*96),0));
-    camera.lookAt(centre,7,0);
-    stars.rotation.y=t*0.016;
-    facing.update(camera,earth.position,340,0,{hold:true});
-    ps1.setFlash(0.26*hit,0.15*hit,0.09*hit);
+  draw(s,title=false,mine=-1) {
+    const {camera,ps1,renderer,scene}=this;
+    const t=s.link;
+    const [x]=s.parts[0];
+    // On TV, feature the Groom's shoulder. Every controller gets its own
+    // take, timed to arrive at the same shared pose before input starts.
+    const focus=this.pilots.find(u=>u.station===(mine<0 ? 0 : mine));
+    this.pose(s,title,focus);
+    const pull=fade(t,6.26,7.98);
+    const turn=fade(t,7.65,LINK);
+    const grow=fade(t,1.4,3.45);
+    const aim=fade(t,3.48,5.52);
+    const sign=-Math.sign(focus.depth);
+    focus.seat.getWorldPosition(target);
+    target.y-=mix(.72,focus.end ? 1.11 : focus.body<7 ? .85 : 0,grow);
+    const centre=ground(x)+6.49;
+    target.lerp(goal.set(x+(title ? 0 : 2.9*turn),centre,0),pull);
+    const swivel=sign*(.28-.97*fade(t,.05,3.34)+.8*aim);
+    const yaw=mix(swivel,title ? .12 : .04+.395*turn,pull);
+    const pitch=mix(.04+.14*grow,.12+.10*turn,pull);
+    const fit=focus.end ? 8.85 : focus.body<7 ? 7.6 : 5.9;
+    const close=mix(3.86,fit,grow)+1.26*aim;
+    const wide=title ? 29 : 27.4+2.75*turn;
+    const width=mix(2.9,focus.end ? 5.8 : 5.4,grow);
+    const dist=Math.max(mix(close,wide,pull),mix(width,16,pull)/(.68*camera.aspect));
+    camera.position.setFromSphericalCoords(dist,halfTurn-pitch,yaw).add(target);
+    camera.lookAt(target);
+    this.shadows(this.show.rig,fade(t,1.6,3.2));
+    const hit=Math.exp(-11*Math.abs(t-5.91));
+    ps1.setFlash(hit*.1,hit*.09,hit*.04);
     ps1.begin();
     renderer.render(scene,camera);
     ps1.end();

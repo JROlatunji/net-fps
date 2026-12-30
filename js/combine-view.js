@@ -1,4 +1,4 @@
-// Eight-player fight, or the standalone animation viewer with ?film or ?t=seconds.
+// Eight-player walking practice, or the standalone animation viewer with ?film or ?t=seconds.
 import * as THREE from 'three';
 import { CastFigure, loadCast, PLAYER_IDS } from './cast.js';
 import { Combine } from './combine.js';
@@ -10,7 +10,7 @@ const params = new URLSearchParams(location.search);
 const chosen = params.get('crew')?.split(',').filter(id => PLAYER_IDS.includes(id));
 const cast = chosen?.length ? chosen : ['groom','bestman','dj','ex','manager','maid','flower','ring'];
 const roster = cast.slice(0,16).map(char => ({char}));
-const fightMode=roster.length===8 && !params.has("film") && !params.has("t");
+const practice=roster.length===8 && !params.has("film") && !params.has("t");
 const canvas = document.querySelector('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas });
 const ps1 = new Ps1(renderer);
@@ -21,52 +21,55 @@ function resize() {
   renderer.setSize(w,h,false);
   camera.aspect = w/h;
   camera.updateProjectionMatrix();
-  ps1.resize(w,h,Math.min(fightMode ? 320 : 540,w,h));
+  ps1.resize(w,h,Math.min(practice ? 432 : 540,w,h));
 }
 addEventListener('resize',resize);
 resize();
 
-const facing = new Facing();
-const earth = new THREE.Mesh(new THREE.SphereGeometry(340,96,64),earthMaterial(facing));
-earth.material.uniforms.light.value.setRGB(0.38,0.53,0.92);
-earth.position.set(0,-365,0);
-const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(348,96,64),new THREE.ShaderMaterial({
-  side: THREE.BackSide, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-  vertexShader: 'varying vec3 n,v; void main(){vec4 p=modelViewMatrix*vec4(position,1.); v=p.xyz; n=normalMatrix*normal; gl_Position=projectionMatrix*p;}',
-  fragmentShader: 'varying vec3 n,v; void main(){float a=abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(.15,.48,1.,smoothstep(0.,.21,a));}'
-}));
-earth.add(atmosphere);
-scene.background = new THREE.Color(0x080723);
-const sky = new THREE.BufferGeometry().setFromPoints(Array.from({length:6500}, (_,i) =>
-  V().setFromSphericalCoords(740,Math.acos(2*some(i)-1),some(i,5)*6.283)));
-const stars = new THREE.Points(sky,new THREE.PointsMaterial({color:0xb3bdff,size:1.4,sizeAttenuation:false}));
-// Fast, near flecks of debris against the slow star field.
-const dust = new THREE.BufferGeometry();
-dust.setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:260},(_,i) =>
-  [(some(i,3)-0.5)*36,some(i,4)*30,-3-some(i,5)*17]).flat(),3));
+let facing, earth, stars;
 const time = { value:0 };
-const flecks = new THREE.Points(dust,new THREE.ShaderMaterial({
-  uniforms:{time}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-  vertexShader: `uniform float time; varying float k;
-    void main(){
-      vec3 p=position;
-      k=-p.z/20.;
-      p.y=mod(p.y+time*(6.+10.*k),30.)-15.;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      gl_PointSize=1.+3.*k;
-    }`,
-  fragmentShader: `varying float k; void main(){
-    float l=1.-length((gl_PointCoord-0.5)*vec2(5.,2.));
-    gl_FragColor=vec4(1.,.54,.19,max(l,0.)*k);
-  }`
-}));
-flecks.frustumCulled=false;
-scene.add(flecks);
+if (!practice) {
+  facing = new Facing();
+  earth = new THREE.Mesh(new THREE.SphereGeometry(340,96,64),earthMaterial(facing));
+  earth.material.uniforms.light.value.setRGB(0.38,0.53,0.92);
+  earth.position.set(0,-365,0);
+  const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(348,96,64),new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader: 'varying vec3 n,v; void main(){vec4 p=modelViewMatrix*vec4(position,1.); v=p.xyz; n=normalMatrix*normal; gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'varying vec3 n,v; void main(){float a=abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(.15,.48,1.,smoothstep(0.,.21,a));}'
+  }));
+  earth.add(atmosphere);
+  scene.background = new THREE.Color(0x080723);
+  const sky = new THREE.BufferGeometry().setFromPoints(Array.from({length:6500}, (_,i) =>
+    V().setFromSphericalCoords(740,Math.acos(2*some(i)-1),some(i,5)*6.283)));
+  stars = new THREE.Points(sky,new THREE.PointsMaterial({color:0xb3bdff,size:1.4,sizeAttenuation:false}));
+  // Fast, near flecks of debris against the slow star field.
+  const dust = new THREE.BufferGeometry();
+  dust.setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:260},(_,i) =>
+    [(some(i,3)-0.5)*36,some(i,4)*30,-3-some(i,5)*17]).flat(),3));
+  const flecks = new THREE.Points(dust,new THREE.ShaderMaterial({
+    uniforms:{time}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader: `uniform float time; varying float k;
+      void main(){
+        vec3 p=position;
+        k=-p.z/20.;
+        p.y=mod(p.y+time*(6.+10.*k),30.)-15.;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        gl_PointSize=1.+3.*k;
+      }`,
+    fragmentShader: `varying float k; void main(){
+      float l=1.-length((gl_PointCoord-0.5)*vec2(5.,2.));
+      gl_FragColor=vec4(1.,.54,.19,max(l,0.)*k);
+    }`
+  }));
+  flecks.frustumCulled=false;
+  scene.add(flecks,earth,stars);
+}
 const key = new THREE.DirectionalLight(0xffecd3,2.45);
 key.position.set(-4,6,6);
 const rim = new THREE.DirectionalLight(0x97beff,3.2);
 rim.position.set(4,3,-5);
-scene.add(earth,stars,key,rim,new THREE.HemisphereLight(0xd7e5ff,0xb9a7f8,1.38));
+scene.add(key,rim,new THREE.HemisphereLight(0xd7e5ff,0xb9a7f8,1.38));
 
 await loadCast();
 const game = {
@@ -74,7 +77,7 @@ const game = {
   crewFigure: model => new CastFigure(model, game.lambert),
   net: { roster: () => roster },
 };
-export const show = new Combine(game,fightMode);
+export const show = new Combine(game,practice);
 scene.add(show.root);
 const pulse = (t,beat) => t<beat ? 0 : Math.exp(-10*(t-beat));
 let yaw = 0, tilt = 0;
@@ -166,10 +169,10 @@ function toggle() {
   last = undefined;
 }
 export let fight;
-if (fightMode) {
+if (practice) {
   const {playFight}=await import('./brawl-play.js');
-  fight=playFight({game,show,scene,time,camera,ps1,renderer,earth,stars,facing});
-  canvas.setAttribute('aria-label','The Covenant versus Yog-Sausoth');
+  fight=playFight({game,show,scene,camera,ps1,renderer});
+  canvas.setAttribute('aria-label','The Covenant walking practice');
   document.querySelector('#load').remove();
 } else {
 let down;

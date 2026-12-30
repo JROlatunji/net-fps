@@ -44,7 +44,7 @@ try {
     const c=new WebSocket(url.replace('http','ws')+'/limbs',{origin:url});
     extras.push(c);
     await once(c,'open');
-    c.send(JSON.stringify({join:'tddup-limbs-v1-'+code}));
+    c.send(JSON.stringify({join:'tddup-limbs-v2-'+code}));
     const [msg]=await once(c,'message');
     assert.ok(JSON.parse(msg).joined);
     const [snapshot]=await once(c,'message');
@@ -54,6 +54,15 @@ try {
   console.log('Eight distinct seats',claims);
   await host.click('[data-action=play]');
   await host.waitForSelector('[data-phase="link"]');
+  // Only this controller’s pilot should still be in flight when the
+  // supporting cast has docked. Both cameras reveal the same rig at 9s.
+  for (const [page,seat] of [[host,6],[guest,3]]) {
+    await page.waitForFunction(n=>{
+      const units=testGame.show.rig.units.filter(u=>u.pilot);
+      return units.every(u=>u.locked===(u.station!==n));
+    },seat,{timeout:60000});
+    assert.equal(await page.locator('header:visible,footer:visible').count(),0);
+  }
   await guest.waitForSelector('[data-phase="fight"]',{timeout:90000});
   assert.equal(await guest.locator('button:visible').count(),1);
   assert.equal(await host.locator('button:visible').count(),0);
