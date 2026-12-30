@@ -38,13 +38,17 @@ export function outOfReach() {
     round(b, b.y1, 4);
     for (const p of S.splice(n)) if (from(S, p, false)) R.push(p);
   }
+  // (and blown off by a blast: that throws you a good deal further than you'd jump)
+  const B = [];
+  for (const o of J.BLAST) for (const x of [o.x0, o.x1]) for (const z of [o.z0, o.z1]) for (let t = 0; t < 3.5; t += 0.06) B.push([x + o.n[0] * 24 * t, o.y + 4 * t - (J.P.g / 2) * t * t, z + o.n[1] * 24 * t, 2 + 2.5 * t]);
+  const blown = (x, y, z) => B.some(([a, b, c, r]) => Math.abs(y - b) < TALL + ROOM + 2.5 && Math.hypot(x - a, z - c) < ROOM + r);
   const seen = new Map();
   // low: how far under p the bottom of it is
   const safe = (x, y, z, low = 1) => {
     const k = `${Math.round(x)},${Math.round(y)},${Math.round(z)},${low}`;
     if (seen.has(k)) return seen.get(k);
     const p = [x, y - low - TALL - ROOM, z];
-    const ok = !from(S, p, false) && !from(R, p, true);
+    const ok = !from(S, p, false) && !from(R, p, true) && !blown(x, y - low, z);
     seen.set(k, ok);
     return ok;
   };
