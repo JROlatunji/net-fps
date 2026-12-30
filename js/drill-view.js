@@ -1,3 +1,4 @@
+import {bossCamera} from './yog-view.js';
 import {limbMarkers} from './limb-markers.js';
 import * as T from 'three';
 import {Arena,LINK} from './brawl-view.js';
@@ -11,7 +12,7 @@ const ramp=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
 export function playDrill(view,interactive=false){
   const {camera,scene,ps1,renderer}=view;
   const arena=new Arena({...view,clearSky:interactive});
-  const practice=interactive ? freePractice() : null;
+  const practice=interactive ? freePractice(view.boss) : null;
   const bots=practice?.sim ?? new Drill();
   const bar=(x,y,z,w,h,d,color)=>{
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
@@ -19,8 +20,8 @@ export function playDrill(view,interactive=false){
     m.position.set(x,y,z);
     return m;
   };
-  bar(35,1.32,0,1.24,2.64,10,0x344765);
-  bar(35,2.63,0,1.27,.34,10.04,0xff861e);
+  if(!view.boss)bar(35,1.32,0,1.24,2.64,10,0x344765);
+  if(!view.boss)bar(35,2.63,0,1.27,.34,10.04,0xff861e);
   const shield=arena.pilots.find(u=>u.tool==='shield');
   const sword=arena.pilots.find(u=>u.tool==='sword');
   const base=ground(52);
@@ -78,6 +79,7 @@ export function playDrill(view,interactive=false){
     camera.position.sub(aim).multiplyScalar(Math.max(1,(practice ? .83 : 1.6)/camera.aspect)).add(aim);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
+    if(view.boss)bossCamera(camera,x);
     if(interactive)markers(bots.inputs,practice.mine);
     for(const [i,hit] of state.strikes.entries())
       if(hit && hit.t>previous)arena.sound.step(hit.power,i);

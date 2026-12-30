@@ -9,10 +9,11 @@ export const STEP = 1/90;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 export class Brawl {
-  constructor() {
+  constructor(flat=false) {
+    this.floorHeight=flat ? ()=>0 : ground;
     const world = this.world = new World(Vec2(0,-10));
     const floor=world.createBody();
-    floor.createFixture(Chain(profile.map((y,i)=>Vec2(i-LIMIT,y)).reverse()),{friction:1.45});
+    floor.createFixture(Chain(profile.map((y,i)=>Vec2(i-LIMIT,flat?0:y)).reverse()),{friction:1.45});
     for (const x of [-LIMIT-1,LIMIT+1]) floor.createFixture(Box(1,25,Vec2(x,20),0));
     this.t=0;
     this.down=0;
@@ -51,7 +52,7 @@ export class Brawl {
       },a,b,b.getPosition()));
       this.motors.push({j,torque});
     };
-    const y=ground(x)+standingHeight;
+    const y=this.floorHeight(x)+standingHeight;
     const torso=this.torso=part('body',Vec2(x,y),2.65,5.2,0,0.23,1.65);
     torso.createFixture(Circle(Vec2(0,3.25),1.08),{density:0.85,filterGroupIndex:-1});
     for (let i=0;i<4;i++) {
@@ -136,7 +137,7 @@ export class Brawl {
     if (this.down) {
       this.down=Math.max(0,this.down-STEP);
       if (!this.down) this.spawn(clamp(p.x,-LIMIT+4,LIMIT-4));
-    } else if (Math.abs(this.torso.getAngle())>1.39 || p.y-ground(p.x)<2.95) {
+    } else if (Math.abs(this.torso.getAngle())>1.39 || p.y-this.floorHeight(p.x)<2.95) {
       this.down=2.1;
     }
     this.drive(inputs);

@@ -1,3 +1,4 @@
+import {YogFight} from './yog-fight.js';
 import {Sentinels} from './sentinels.js';
 import {limbMarkers} from './limb-markers.js';
 import { DefaultLoadingManager } from 'three';
@@ -50,7 +51,7 @@ export function playFight(view) {
   const pads=[];
   const keys=new Set();
   const room=new Room();
-  let sim=new Brawl(), phase='title', link=LINK, acc=0, last=0, sent=0, remote=null;
+  let sim=new Brawl(view.boss), phase='title', link=LINK, acc=0, last=0, sent=0, remote=null;
   let beat=0, idle=0;
   let preferred=soloSeat(params.get('seat') ?? offline);
   const legSeats=order.slice(0,4);
@@ -122,13 +123,13 @@ export function playFight(view) {
   function input() {
     if (guestPause || phase!=='fight' || room.mine<0) return 0;
     const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
-    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'));
+    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'),false,view.boss);
   }
   function begin(skip=false) {
     clear();
     if (!room.code && preferred>=0) takeSeat(preferred);
-    sim=new Brawl();
-    sim.enemy=new Sentinels();
+    sim=new Brawl(view.boss);
+    sim.enemy=view.boss?new YogFight():new Sentinels();
     sim.enemy.update(sim);
     phase=skip?'fight':'link';
     link=skip?LINK:0;
@@ -140,7 +141,7 @@ export function playFight(view) {
     if (offline) {
       clear();
       phase='title';
-      sim=new Brawl();
+      sim=new Brawl(view.boss);
       link=LINK;
       return;
     }

@@ -1,4 +1,4 @@
-// node scripts/build-practice.mjs [jump|shield|right-arm|...] [destination.html]
+// node scripts/build-practice.mjs [boss|jump|shield|right-arm|...] [destination.html]
 // Embed just the eight pilots and their textures for offline file:// play.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -7,7 +7,7 @@ import { CAST_FILES } from '../js/cast.js';
 import { soloSeat, seats } from '../js/limbs.js';
 
 const seat=process.argv[2] ?? 'shield';
-if (seat!=='jump' && soloSeat(seat)<0) throw Error('Choose a role from '+seats.join(', '));
+if (seat!=='boss' && seat!=='jump' && soloSeat(seat)<0) throw Error('Choose a role from '+seats.join(', '));
 const dest=process.argv[3] ?? 'practice-'+seat+'.html';
 const assets={};
 assets['audio/fanfare.mp3']='data:audio/mpeg;base64,'+readFileSync('audio/fanfare.mp3').toString('base64');
@@ -29,7 +29,7 @@ const bundle=await build({
 const packed=gzipSync(bundle.outputFiles[0].contents,{level:9}).toString('base64');
 const css=readFileSync('css/brawl.css','utf8');
 const html=readFileSync('combine.html','utf8')
-  .replace('<html lang="en">',seat==='jump'?'<html lang="en" data-jump>':'<html lang="en" data-solo="'+seat+'">')
+  .replace('<html lang="en">',seat==='boss'?'<html lang="en" data-boss>':seat==='jump'?'<html lang="en" data-jump>':'<html lang="en" data-solo="'+seat+'">')
   .replace('<link rel="stylesheet" href="css/brawl.css">',()=>'<style>'+css+'</style>')
   .replace('<script type="module" src="js/combine-view.js"></script>',()=>`<script type="module">
   try {

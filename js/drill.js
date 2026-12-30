@@ -8,9 +8,11 @@ function inContact(body){
 }
 
 export class Drill extends Brawl {
-  constructor(){
-    super();
+  constructor(boss=false){
+    super(boss);
+    this.boss=boss;
     this.launch=Infinity;
+    if(boss)return;
     this.world.createBody({position:Vec2(35,1.4),userData:'hurdle'}).createFixture(Box(.62,1.4));
     this.world.createBody({position:Vec2(52,6),userData:'post'}).createFixture(Box(.22,5),{isSensor:true});
     this.world.on('begin-contact',contact=>{
@@ -43,7 +45,7 @@ export class Drill extends Brawl {
   }
   freeStep(input,mine=4){
     const x=this.torso.getPosition().x;
-    if(x>=25 && x<36)this.paired=true;
+    if(!this.boss && x>=25 && x<36)this.paired=true;
     if(x<22 || x>38)this.paired=false;
     const inputs=Array(8).fill(0);
     inputs[mine]=input;

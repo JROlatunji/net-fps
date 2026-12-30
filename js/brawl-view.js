@@ -1,3 +1,4 @@
+import {bossCamera,bossView} from './yog-view.js';
 import {sentinelView} from './sentinel-view.js';
 // All players see the same machine. During assembly each camera follows
 // its own pilot's head bone all the way to the socket on that machine.
@@ -15,15 +16,15 @@ const point=V(), target=V(), goal=V();
 const halfTurn=Math.PI/2;
 
 export class Arena {
-  constructor({show,scene,camera,ps1,renderer,clearSky=false}) {
+  constructor({show,scene,camera,ps1,renderer,clearSky=false,boss=false}) {
     Object.assign(this,{show,scene,camera,ps1,renderer});
     ps1.dither=false;
     this.hills=new Group();
     scene.add(this.hills);
-    this.shadows=practiceGround(this.hills,clearSky);
+    this.shadows=practiceGround(this.hills,clearSky||boss,boss);
     this.crown=ascension(scene);
     this.sound=footfalls();
-    this.enemy=sentinelView(scene,this.sound);
+    this.enemy=boss?bossView(scene,this.sound):sentinelView(scene,this.sound);
     this.lastLink=0;
     this.lastStrike=[-1,-1];
     this.track=0;
@@ -231,6 +232,7 @@ export class Arena {
     camera.position.y-=.17*kick;
     target.y+=.14*kick;
     camera.lookAt(target);
+    if(s.enemy?.boss)bossCamera(camera,x);
     this.lights(t);
     this.crown(t,camera,target,dist,focus,this.pilots);
     this.shadows(this.show.rig,fade(t,1.6,3.2),s);

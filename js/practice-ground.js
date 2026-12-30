@@ -4,7 +4,8 @@ import { LIMIT, ground } from './hills.js';
 
 // Continuous white training surface. The lane is flat across its width,
 // so both feet land on the exact profile simulated by the host.
-export function practiceGround(scene,clearSky=false) {
+export function practiceGround(scene,clearSky=false,flat=false) {
+  const surface=flat?()=>0:ground;
   // The sky stays at infinity through the low tracking shot.
   const sky=new THREE.Mesh(new THREE.SphereGeometry(720,32,20),new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,
@@ -49,7 +50,7 @@ export function practiceGround(scene,clearSky=false) {
     const bank=THREE.MathUtils.smoothstep(Math.abs(z),9,38);
     const ridge=6+3*Math.sin(x*0.16+z*0.08)+4*Math.cos(x*0.085-z*0.12);
     // Keep a clear camera track in front of the lane on the steep hills.
-    p.setY(i,z>9 ? ground(x)*(1-THREE.MathUtils.smoothstep(z,9,21)) : ground(x)+bank*ridge);
+    p.setY(i,z>9 ? surface(x)*(1-THREE.MathUtils.smoothstep(z,9,21)) : surface(x)+bank*ridge);
   }
   geometry.computeVertexNormals();
   // Analytic grid and lane paint follow the hills without floating above
@@ -113,7 +114,7 @@ export function practiceGround(scene,clearSky=false) {
   const cube=new THREE.BoxGeometry();
   function bar(mat,x,y,z,w,h,d) {
     const m=new THREE.Mesh(cube,mat);
-    m.position.set(x,ground(x)+y,z);
+    m.position.set(x,surface(x)+y,z);
     m.scale.set(w,h,d);
     scene.add(m);
     return m;
@@ -165,7 +166,7 @@ export function practiceGround(scene,clearSky=false) {
         const x=hit.x+radius*dx;
         const lift=chip ? age*((3+v*5)*amp-9*age) : k*(.5+v)*amp;
         if (chip && lift<0) { m.visible=false; continue; }
-        m.position.set(x,ground(x)+lift,z+radius*dz);
+        m.position.set(x,surface(x)+lift,z+radius*dz);
         const size=amp*(chip ? .045+.097*v : (.59+v*1.05)*(.55+k));
         m.scale.set(1.6*size,size,size);
         m.rotation.x=age*(chip ? 12 : 1)+v;
@@ -178,7 +179,7 @@ export function practiceGround(scene,clearSky=false) {
   return (rig,opacity,{strikes,t})=>{
     clouds.forEach((update,i)=>update(strikes?.[i],t));
     const project=(i,x,y,z,r)=>{
-      const h=Math.max(0,y-ground(x));
+      const h=Math.max(0,y-surface(x));
       shade[i].set(x+h*.31,z-h*.39,r+.14*h,opacity*(.34+.39*Math.exp(-h)));
     };
     const origin=rig.units[0].travel.position;

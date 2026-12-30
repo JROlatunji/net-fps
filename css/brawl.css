@@ -105,3 +105,16 @@
   .free-play .crew-panel div {height:2.7em}
   .free-play .crew-mode {top:calc(2.5% + 16.7em)}
 }
+
+.yog-status {position:absolute;top:2%;left:50%;transform:translateX(-50%);pointer-events:none;
+  background:#110f26f5;color:#fff6df;text-align:center;padding:.6em 1.25em;border-radius:.65em;
+  font:650 clamp(11px,1.7vmin,16px)/1.4 system-ui,sans-serif;min-width:15em;letter-spacing:.025em}
+.yog-status strong {text-transform:uppercase;letter-spacing:.14em}
+.yog-status div {display:flex;gap:4px;margin:.4em 0}
+.yog-status i {flex:1;background:#df3a60;height:.48em;transform:skew(-18deg)}
+.yog-status .current {background:#ffb748}
+.yog-status .out {background:#3a354b}
+.yog-status small {display:block;color:#87e8da;text-transform:uppercase}
+.boss-game .crew-mode {display:none}
+@media(max-width:550px) and (orientation:portrait) {.yog-status{top:24%;font-size:10px}}
+@media(max-height:450px) {.yog-status{top:1%;font-size:9px;padding:.35em .7em}}

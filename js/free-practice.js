@@ -1,3 +1,4 @@
+import {YogFight} from './yog-fight.js';
 import {Sentinels} from './sentinels.js';
 import {Drill} from './drill.js';
 import {STEP} from './ragdoll.js';
@@ -5,9 +6,9 @@ import {crewDisplay} from './crew-display.js';
 import {pilotMovement,seats,soloSeat} from './limbs.js';
 import {TouchControls} from './touch.js';
 
-export function freePractice(){
+export function freePractice(boss=false){
   const preferred=soloSeat(new URLSearchParams(location.search).get('seat'));
-  let mine=preferred<0?4:preferred;
+  let mine=preferred<0?(boss?2:4):preferred;
   const hud=document.createElement('main');
   hud.id='brawl';
   hud.className='free-play';
@@ -23,8 +24,8 @@ export function freePractice(){
   addEventListener('keydown',e=>{if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{keys.clear();stick.release();});
-  const sim=new Drill();
-  sim.enemy=new Sentinels();
+  const sim=new Drill(boss);
+  sim.enemy=boss?new YogFight():new Sentinels();
   sim.enemy.update(sim);
   const display=crewDisplay(hud);
   function select(seat){
@@ -51,7 +52,7 @@ export function freePractice(){
     acc+=Math.min(.15,(now-(last??now))/1000);
     last=now;
     const input=pilotMovement(mine,stick.move.y+axis('W','Up')-axis('S','Down'),
-      stick.move.x+axis('D','Right')-axis('A','Left'),sim.paired);
+      stick.move.x+axis('D','Right')-axis('A','Left'),sim.paired,boss);
     while(acc>=STEP){
       sim.freeStep(input,mine);
       acc-=STEP;

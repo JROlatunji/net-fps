@@ -169,12 +169,14 @@ function toggle() {
   last = undefined;
 }
 export let fight;
-const tryJump=params.has('jump') || document.documentElement.hasAttribute('data-jump');
+const boss=params.has('boss') || document.documentElement.hasAttribute('data-boss');
+if(boss)document.body.classList.add('boss-game');
+const tryJump=(boss && !params.has('lan')) || params.has('jump') || document.documentElement.hasAttribute('data-jump');
 if (practice && (params.has('drill') || tryJump)) {
   const {playDrill}=await import('./drill-view.js');
   canvas.setAttribute('aria-label',tryJump?'Free practice':'Eight-bot practice drill');
   document.querySelector('#load').remove();
-  playDrill({game,show,scene,camera,ps1,renderer},tryJump);
+  playDrill({game,show,scene,camera,ps1,renderer,boss},tryJump);
 } else if (practice && params.has('dinos')) {
   const {playFilm}=await import('./dino-film.js');
   canvas.setAttribute('aria-label','The Covenant dinosaur tank transformation');
@@ -182,7 +184,7 @@ if (practice && (params.has('drill') || tryJump)) {
   playFilm({game,show,scene,camera,ps1,renderer});
 } else if (practice) {
   const {playFight}=await import('./brawl-play.js');
-  fight=playFight({game,show,scene,camera,ps1,renderer});
+  fight=playFight({game,show,scene,camera,ps1,renderer,boss});
   canvas.setAttribute('aria-label','The Covenant walking practice');
   document.querySelector('#load').remove();
 } else {
