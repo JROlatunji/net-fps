@@ -1,17 +1,22 @@
 // Who's stood where in level 3's last fight (the Groom, Dec 29: “All the enemies for tier 1 spawns right at the beginning. Some attack immediately, others walk slowly towards the center where the group is, while other groups of
-// enemies hide inside these shields”; and the same on tier 2, and again behind you once the magnet's in). His map of it: “Five Minutes to Cake battle plan”. How many there are is cakebalance.js; gunfight.js says when. No three.js.
+// enemies hide inside these shields”; and the same on tier 2, and again behind you once the magnet's in). His maps of it: “Five Minutes to Cake battle plan”, and then “Bigger level plan”. How many there are is cakebalance.js; gunfight.js says when. No three.js.
 // No Franks (his), and no Gluttons in a bubble: “that's unfair”. Where each bubble goes, and who's in the mix, is Claude's: the map's.
 import { CANDLE, GLUTTON, KNEELER, PALLBEARER, USHER, WISHER, spawnHotdog } from './horde.js';
 import { groundUnder, solidAt } from './geo.js';
 import { FRONT } from './ambush.js';
-import { ISLES, TIERS, Z } from './tiers.js';
+import { HIGH, ISLES, LOW, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z } from './tiers.js';
 import { add, doing, dropDome, say } from './foes.js';
 
-export const R = 5; // m, a bubble
-// Lettered as on the map: [x, z in from the way in]. (C's 3 m further back than it was there: you come to at 9)
-export const SPOT = { A: [-15, 17.3], B: [18.5, 17], C: [0, 15.6], D: [-22.5, 6.3], E: [22.4, 5.9], F: [-15.4, 31], G: [-4.6, 34], H: [6.1, 31.4], I: [16.4, 36.4] };
-const PICK = [['', 'C', 'AB', 'ABC', 'ABDE', 'ABCDE'], ['', 'G', 'FI', 'FHI', 'FGHI']]; // so many bubbles: which
-export const FULL = 22; // how many go in one before there's another
+export const R = 10; // m, a bubble: twice as big across as they were (his, Dec 29), so there's a bit of the chapel, or of the kitchen, inside it
+// Lettered as on the map: [x, z in from the way in, and how big]. One near and one far, on each tier, and smaller on the second, so there's room round them (the Groom, Dec 30)
+export const SPOT = { A: [-27, 22.8, R], B: [27, 12.6, R], C: [-18.5, 43.5, 7], D: [21, 50, 7] };
+// The two sides of the bottom tier aren't the same fight (his, too): the chapel's close up, and full of Kneelers; the catering's a long way to see, and full of whoever shoots. How much of each kind's on its own side
+const SIDE = { kneeler: [-1, 0.8], usher: [1, 0.8] };
+// Where there's a roof to shoot from: the porch, the stacks, and the walkways; and the top table
+export const PERCHES = [
+  [ROOFS[1], WALKS[4], ROOFS[1], ROOFS[0], ROOFS[1], WALKS[5], WALKS[1]].map(([a, b, c, d]) => [a, b, c, d, HIGH]),
+  [[...TABLE, 2 + LOW]],
+];
 export const MIX = [
   { kneeler: 0.45, usher: 0.31, wisher: 0.09, pall: 0.1, glutton: 0.05 },
   { kneeler: 0.24, usher: 0.33, wisher: 0.13, pall: 0.12, candle: 0.1, glutton: 0.08 },
@@ -20,11 +25,11 @@ export const MIX = [
 const KIND = { usher: USHER, wisher: WISHER, pall: PALLBEARER, candle: CANDLE, glutton: GLUTTON };
 export const HOLD = 5; // s before any of the ones who shoot does (“at least a few seconds of reprieve for players before flak starts flying”)
 
-export function keysFor(n, hid) {
-  const k = hid ? Math.max(1, Math.ceil(hid / FULL)) : 0;
-  if (n < 2) return [...PICK[n][Math.min(PICK[n].length - 1, k)]];
-  const up = Math.min(4, Math.ceil(k / 2));
-  return [...PICK[1][up], ...PICK[0][Math.min(5, k - up)]];
+// Two to a tier, so there's room in the middle; one, on your own. Behind you, at the end: the nearest two, and all four for four of you and up
+export function keysFor(n, hid, many = 4) {
+  if (!hid) return [];
+  if (many < 2) return [n ? 'D' : 'A'];
+  return n === 0 ? ['A', 'B'] : n === 1 || many < 4 ? ['C', 'D'] : ['C', 'D', 'A', 'B'];
 }
 // So many of each, that add up
 export function sorts(n, many) {
@@ -39,9 +44,9 @@ export function sorts(n, many) {
 export function muster(world, V, n, [open, hid], many, there = false) {
   const rand = world.rand;
   const h = world.horde;
-  const orbs = keysFor(n, hid).map((key) => {
-    const [x, z] = SPOT[key];
-    const f = dropDome(world, V, [x, z > 24 ? 2 : 0, Z(z)], R, 1.7);
+  const orbs = keysFor(n, hid, many).map((key) => {
+    const [x, z, r] = SPOT[key];
+    const f = dropDome(world, V, [x, z > TIERS[1][2] ? 2 : 0, Z(z)], r, 1.7);
     if (f) f.key = key, there && (doing(f, 'go'), (f.dome = 1));
     return f;
   }).filter(Boolean);
@@ -49,10 +54,17 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const list = Object.entries(sorts(n, open + hid)).flatMap(([k, c]) => Array(c).fill(k));
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   list.sort((a, b) => (b === 'glutton') - (a === 'glutton')); // (them first: so they're all out in the open)
+  // (who's in which bubble: Kneelers in the chapel's, as many as go, and whoever shoots in the other)
+  if (n === 0 && orbs.length > 1) {
+    const lean = (q) => (SIDE[q]?.[0] ?? 0) + (rand() - 0.5) * 1.6;
+    const all = list.slice(open).map((q) => [q, lean(q)]).sort((a, b) => a[1] - b[1]).map(([q]) => q);
+    const half = Math.ceil(all.length / 2);
+    all.forEach((q, k) => (list[open + (k < half ? k * 2 : (k - half) * 2 + 1)] = q));
+  }
   const used = [];
   // somewhere to stand: on the deck, with nobody and nothing in the way. from: gives [x, z] to try
   const find = (from, y, may = () => true) => {
-    let apart = 1.75;
+    let apart = 2.2;
     let at = null;
     for (let k = 0; k < 260; k++) {
       at = from();
@@ -73,29 +85,35 @@ export function muster(world, V, n, [open, hid], many, there = false) {
     if (!f) return;
     f.cd = HOLD + 3 * rand();
     if (!there) doing(f, 'out', 0.9);
-    if (!more.hid && !more.isle) f.stroll = 1;
+    if (!more.hid && !more.isle && !more.perch) f.stroll = 1;
   };
   const [x0, x1] = [TIERS[Math.min(n, 1)][0] + 1.4, TIERS[Math.min(n, 1)][1] - 1.4];
   const y = n ? 2 : 0;
-  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > R + 0.9) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
+  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > f.R + 0.9) && !(Math.abs(x) < 3.3 && z > TUNNEL.down - 0.6 && z < TUNNEL.up + 0.8) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
   const band = (a, b, wide = 1) => () => [(x0 + (x1 - x0) * rand()) * wide, a + (b - a) * rand()];
-  let out = 0;
+  let out = 0, up = 0;
   list.forEach((what, k) => {
     if (k >= open) {
       // in one of them: round its heart, not on it
-      const f = orbs[k % orbs.length];
-      const [x, z] = find(() => { const [a, r] = [rand() * 6.283, 1.7 + Math.sqrt(rand()) * 2.4]; return [f.at[0] + Math.sin(a) * r, -182 - f.at[2] + Math.cos(a) * r]; }, f.at[1]);
+      const f = orbs[(k - open) % orbs.length];
+      const [x, z] = find(() => { const [a, r] = [rand() * 6.283, 2.4 + Math.sqrt(rand()) * (f.R - 3.6)]; return [f.at[0] + Math.sin(a) * r, -182 - f.at[2] + Math.cos(a) * r]; }, f.at[1]);
       return put(what, x, f.at[1], z, { hid: f.id });
     }
-    // (out on what's floating off the sides: “reasons to use the sides”, his)
+    // (out on what's floating off the sides: “reasons to use the sides”, his. And up on whatever's got a top to it)
     if (what === 'usher' && n < 2 && out < Math.min(8, Math.floor(many * 0.9) + 1)) {
       const i = n * 2 + (out % 2);
       const s = ISLES[i].spots[(out++ >> 1) % 4];
       return put(what, s[0], s[1], -182 - s[2], { isle: i + 1, yaw: ISLES[i].yaw });
     }
+    if (what === 'usher' && n < 2 && up < many + 1) {
+      const [a, b, c, d, y] = PERCHES[n][up++ % PERCHES[n].length];
+      const at = [a + 0.8 + (b - a - 1.6) * rand(), y, Z(c + 0.8 + (d - c - 1.6) * rand())];
+      return put(what, at[0], y, -182 - at[2], { perch: at });
+    }
     const near = what === 'kneeler';
-    const at = n === 0 ? (near ? band(9, 18, 0.85) : band(12, 22.6)) : n === 1 ? (near ? band(26, 36) : band(31, 42.6)) : near ? band(33, 42.6) : band(25.5, 42.6);
-    const [x, z] = find(at, y, clear);
+    const at = n === 0 ? (near ? band(12, 25, 0.8) : band(15, 32.5)) : n === 1 ? (near ? band(37, 50) : band(43, 60.5)) : near ? band(48, 60.5) : band(36, 60.5);
+    const side = n === 0 && SIDE[what] && rand() < SIDE[what][1] ? SIDE[what][0] : 0;
+    const [x, z] = find(side ? () => { const p = at(); return [side * (8 + (Math.abs(p[0]) / x1) * (x1 - 8)), p[1]]; } : at, y, clear);
     put(what, x, y, z);
   });
   if (!there) say(world, 'muster', { n });

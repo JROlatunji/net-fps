@@ -11,7 +11,7 @@ import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
 
 const PARTS = ['bottom', 'vurst', 'middle', 'futlong', 'hill'];
 const BOSSES = ['vurst', 'futlong', 'ghrill'];
-const LAST = [30, 25, 35]; // s each of them ought to be there, once he's in
+const LAST = (n) => (n > 1 ? [30, 25, 35] : [16, 22, 20]); // s each of them ought to be there, once he's in (not so long, on your own)
 const WHERE = [0.12, 0.13, 0.25, 0.15, 0.35]; // and where it ought to go wrong, when it does: late, more than early
 
 if (!isMainThread) {
@@ -86,7 +86,7 @@ if (!isMainThread) {
         const by = Math.max(-0.5, Math.min(0.4, (s.win - 0.5) * 0.9)) * step;
         const off = [s.where[0] + s.where[1] - WHERE[0] - WHERE[1], s.where[2] + s.where[3] - WHERE[2] - WHERE[3], s.where[4] - WHERE[4]].map((q) => 0.35 * step * q * (1 - s.win));
         S.foes = S.foes.map((p, i) => p.map((q) => Math.max(1, q * Math.exp(by - off[i]))));
-        S.boss = S.boss.map((q, i) => { const b = s.boss[i]; if (b.met < 6) return q; const long = i === 2 && b.killed < b.met * 0.4 ? LAST[2] * 1.4 : b.long; return Math.max(0.05, q * Math.exp(step * Math.max(-0.5, Math.min(0.5, 0.8 * Math.log(LAST[i] / Math.max(4, long)))))); });
+        S.boss = S.boss.map((q, i) => { const b = s.boss[i]; if (b.met < 6) return q; const long = i === 2 && b.killed < b.met * 0.4 ? LAST(S.n)[2] * 1.4 : b.long; return Math.max(0.05, q * Math.exp(step * Math.max(-0.5, Math.min(0.5, 0.8 * Math.log(LAST(S.n)[i] / Math.max(4, long)))))); });
         // (the last three goes at it, taken together)
         const some = [...S.past.slice(-2), S];
         found[S.n] = { foes: S.foes.map((p, i) => p.map((_, j) => Math.round(mean(some.map((o) => o.foes[i][j])) / at))), boss: S.boss.map((_, i) => +(mean(some.map((o) => o.boss[i])) / at).toFixed(3)), rounds: round + 1, win: S.past.slice(-3).map((o) => o.win) };

@@ -4,12 +4,13 @@
 //   He's got the veil's own light round him, and he's tied to it. Nothing gets through that: but it breaks, if you shoot it enough, or at once if he runs into something solid. Then he's on his knees, with his light out, till he
 //   gets up and it's back. Three times. Each time a third of the veil goes with it; and when he goes, so does the rest.
 import { balanceFor } from './cakebalance.js';
-import { COVER_GATES, CRATES, FLIGHTS, SMASHED, TIERS, Z } from './tiers.js';
+import { COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, SMASHED, TIERS, WALKS, WALK_GATES, Z } from './tiers.js';
 import { SPACER } from './horde.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { burst, doing, face, nearestOrb, ouch, say, slot, wrap } from './foes.js';
 
 export const U = {
+  at: 7, // m across: where he comes through (the tunnel's up the middle). He comes down in the aisle, and straight up it at you (the Groom, Dec 30)
   third: 235, shield: 210, // for each of you (to the 0.9)
   come: [0.9, 2.5, 3.5, 4.2, 5.6], // s in: up out of the deck, behind the veil; at it, with his hands in it; through it; down; and on you
   walk: 3.4, turn: 2.7, rest: [1.15, 0.85, 0.55], quick: [1, 0.88, 0.76], // (each third: how long he waits, and how long he takes over it)
@@ -23,7 +24,7 @@ export const U = {
   stun: 4, jammed: 4.8, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
-const IN = [-26.2, 26.2, 1.8, 22.2]; // where he can go: [x0, x1, z0, z1]
+const IN = [-38, 38, 1.8, 32.2]; // where he can go: [x0, x1, z0, z1]
 export const BUSY = ['emerge', 'stun', 'getup', 'dying'];
 
 export function wakeVurst(world, V, L, many) {
@@ -67,16 +68,21 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const t = U.come[4] - L.t;
     const [a, b, c, d] = U.come;
     const k = (x, y) => Math.max(0, Math.min(1, (t - x) / (y - x)));
-    h.x[i] = 0, (h.yaw[i] = Math.PI);
-    if (t < c) (h.z[i] = Z(37 - 12.4 * k(a * 0.7, b))), (h.y[i] = 2);
-    else { const u = k(c, d); (h.z[i] = Z(24.6 - 9.6 * u)), (h.y[i] = 2 * (1 - u) + 4 * 2.2 * u * (1 - u)); }
+    h.x[i] = U.at * (1 - k(c, d)), (h.yaw[i] = Math.PI);
+    if (t < c) (h.z[i] = Z(47 - 12.4 * k(a * 0.7, b))), (h.y[i] = 2);
+    else { const u = k(c, d); (h.z[i] = Z(34.6 - 9.6 * u)), (h.y[i] = 2 * (1 - u) + 4 * 2.2 * u * (1 - u)); }
     if (t >= b && !L.at_) (L.at_ = 1), say(world, 'grip', { id: L.id });
     if (t >= c - 0.25 && L.at_ === 1) (L.at_ = 2), say(world, 'rip', { id: L.id });
     if (t >= d && L.at_ === 2) (L.at_ = 3), say(world, 'slam', { id: L.id }), say(world, 'shielded', { id: L.id });
-    if (L.t <= 0) doing(L, 'go'), (L.cd = 0.5), (L.tear = U.tear.first);
+    if (L.t <= 0) doing(L, 'go'), (L.cd = 0.2), (L.fresh = 1), (L.tear = U.tear.first);
     return;
   }
   if (L.do !== 'leap' && L.do !== 'charge') h.y[i] = Math.max(0, Math.min(2, groundUnder(h.x[i], h.z[i], 0.8, 0.2)));
+  // (he's taller than the walkways are: whatever length of one he walks into, it's down)
+  if (L.do !== 'emerge' && h.y[i] < HIGH) WALKS.forEach(([x0, x1, z0, z1], n) => {
+    if (!world.gates[WALK_GATES[n]] || h.x[i] < x0 - 0.9 || h.x[i] > x1 + 0.9 || h.z[i] > Z(z0) + 0.9 || h.z[i] < Z(z1) - 0.9) return;
+    (world.gates[WALK_GATES[n]] = 0), say(world, 'smash', { n: SMASHED + n, id: L.id });
+  });
   L.tear = (L.tear ?? U.tear.first) - dt;
   if (L.do === 'dying') { if (L.t <= 0) L.gone = 1; return; }
   if (L.do === 'stun') { if (L.t <= 0) getup(world, L); return; }
@@ -154,7 +160,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const [x, z] = [orb.at[0], orb.at[2]];
     const far = Math.hypot(x - h.x[i], z - h.z[i]);
     if (far > 3 && clearLine(h.x[i], 1.9, h.z[i], x, 1.9, z)) return (L.orb = orb), (L.last = 'wind'), doing(L, 'wind', U.tear.wind), say(world, 'warn', { id: L.id, w: 'wind', t: U.tear.wind, lock: U.charge.lock, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) });
-    (L.last = 'leap'), (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [Math.max(IN[0], Math.min(IN[1], x)), Math.max(Z(17.6), Math.min(Z(IN[2]), z))]), (h.yaw[i] = Math.atan2(-(x - h.x[i]), -(z - h.z[i])));
+    (L.last = 'leap'), (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [Math.max(IN[0], Math.min(IN[1], x)), Math.max(Z(28), Math.min(Z(IN[2]), z))]), (h.yaw[i] = Math.atan2(-(x - h.x[i]), -(z - h.z[i])));
     return doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
   // (anybody he can see: not always the same one)
@@ -163,7 +169,8 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   if (q.d < U.sweep.near - 0.8) add('sweep', 4), add('raise', 3);
   else if (q.d < U.slam.near) add('raise', 3), add('wind', 2), add('rend', 1);
   else add('wind', 3), add('rend', 2), s > 0 && q.d > U.leap.from && add('leap', 3);
-  const what = pick[Math.floor(world.rand() * pick.length)] ?? 'raise';
+  const what = L.fresh ? 'wind' : pick[Math.floor(world.rand() * pick.length)] ?? 'raise';
+  L.fresh = 0;
   (L.last = what), (L.queue = !L.queue && s === 2 && world.rand() < 0.55 ? 1 : 0);
   const say_ = (w, long, more) => { doing(L, w, long * quick), say(world, 'warn', { id: L.id, w, t: r2(long * quick), x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]), ...more }); };
   if (what === 'wind') say_('wind', U.charge.wind, { lock: U.charge.lock });
@@ -179,7 +186,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   }
   if (what === 'leap') {
     const p = up[Math.floor(world.rand() * up.length)];
-    L.from_ = [h.x[i], h.z[i]], (L.to_ = [Math.max(IN[0], Math.min(IN[1], p.m.x + (p.m.vx ?? 0) * 0.4)), Math.max(Z(17.5), Math.min(Z(IN[2]), p.m.z + (p.m.vz ?? 0) * 0.4))]);
+    L.from_ = [h.x[i], h.z[i]], (L.to_ = [Math.max(IN[0], Math.min(IN[1], p.m.x + (p.m.vx ?? 0) * 0.4)), Math.max(Z(28), Math.min(Z(IN[2]), p.m.z + (p.m.vz ?? 0) * 0.4))]);
     h.yaw[i] = Math.atan2(-(L.to_[0] - h.x[i]), -(L.to_[1] - h.z[i]));
     doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
@@ -211,7 +218,12 @@ function charge(world, V, L, i, dt, s, hit, all) {
     if (!world.gates[COVER_GATES[n]] || at[0] < a - 0.7 || at[0] > b + 0.7 || at[1] < Z(d) - 0.7 || at[1] > Z(c) + 0.7) return;
     (world.gates[COVER_GATES[n]] = 0), say(world, 'smash', { n, id: L.id });
   });
-  eachBox(at[0] - 0.5, at[1] - 0.5, at[0] + 0.5, at[1] + 0.5, (b) => (!b.people && b.max.y > 1.6 && b.min.y < 1 && b.kind !== 'deckstep' ? ((into = 'jam'), true) : false));
+  // (and the columns: down they come)
+  COLUMNS.forEach(([a, b, c, d], n) => {
+    if (!world.gates[COLUMN_GATES[n]] || at[0] < a - 1.2 || at[0] > b + 1.2 || at[1] < Z(d) - 1.2 || at[1] > Z(c) + 1.2) return;
+    (world.gates[COLUMN_GATES[n]] = 0), say(world, 'smash', { n: SMASHED + WALKS.length + n, id: L.id });
+  });
+  eachBox(at[0] - 0.5, at[1] - 0.5, at[0] + 0.5, at[1] + 0.5, (b) => (!b.people && b.max.y > 1.6 && b.min.y < 1 && b.kind !== 'deckstep' && !WALK_GATES.includes(b.gate) && !COLUMN_GATES.includes(b.gate) ? ((into = 'jam'), true) : false));
   if (at[1] < Z(TIERS[0][3] - 0.4) || (at[1] < Z(TIERS[0][3] - 4.4) && FLIGHTS.some(([a, b, n]) => !n && at[0] > a - 0.6 && at[0] < b + 0.6))) into = 'jam';
   if (into === 'jam') return (L.jammed = 1), say(world, 'jam', { id: L.id }), broken(world, V, L, U.jammed);
   if (x < IN[0] || x > IN[1] || z > Z(IN[2])) return doing(L, 'after', 0.8);

@@ -117,7 +117,8 @@ export class DecksView {
       const way = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize());
       const at = p.clone().lerp(q, 0.5).toArray();
       L.round(new THREE.CylinderGeometry(r, r, long, 18).applyQuaternion(way).translate(...at), tone(k), [r * 6.4, long]);
-      for (let i = 0; i <= Math.round(long / 7); i++) L.round(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.5, 18).translate(0, -long / 2 + (i * long) / Math.round(long / 7), 0).applyQuaternion(way).translate(...at), tone(0.45 * k), [r * 6.4, 0.5]);
+      const joins = Math.max(1, Math.round(long / 7));
+      for (let i = 0; i <= joins; i++) L.round(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.5, 18).translate(0, -long / 2 + (i * long) / joins, 0).applyQuaternion(way).translate(...at), tone(0.45 * k), [r * 6.4, 0.5]);
     };
     if (FIVE) tiersLook(this, { box, beam, can, tone, list });
     else DECKS.forEach(({ x0, x1, z0, z1 }, n) => {
