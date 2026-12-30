@@ -24,7 +24,7 @@ export const U = {
   stun: 4, jammed: 4.8, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
-const IN = [-38, 38, 1.8, 32.2]; // where he can go: [x0, x1, z0, z1]
+const IN = [-29, 29, 1.8, 25.4]; // where he can go: [x0, x1, z0, z1]
 export const BUSY = ['emerge', 'stun', 'getup', 'dying'];
 
 export function wakeVurst(world, V, L, many) {
@@ -69,8 +69,8 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const [a, b, c, d] = U.come;
     const k = (x, y) => Math.max(0, Math.min(1, (t - x) / (y - x)));
     h.x[i] = U.at * (1 - k(c, d)), (h.yaw[i] = Math.PI);
-    if (t < c) (h.z[i] = Z(47 - 12.4 * k(a * 0.7, b))), (h.y[i] = 2);
-    else { const u = k(c, d); (h.z[i] = Z(34.6 - 9.6 * u)), (h.y[i] = 2 * (1 - u) + 4 * 2.2 * u * (1 - u)); }
+    if (t < c) (h.z[i] = Z(40 - 12.4 * k(a * 0.7, b))), (h.y[i] = 2);
+    else { const u = k(c, d); (h.z[i] = Z(27.6 - 9.6 * u)), (h.y[i] = 2 * (1 - u) + 4 * 2.2 * u * (1 - u)); }
     if (t >= b && !L.at_) (L.at_ = 1), say(world, 'grip', { id: L.id });
     if (t >= c - 0.25 && L.at_ === 1) (L.at_ = 2), say(world, 'rip', { id: L.id });
     if (t >= d && L.at_ === 2) (L.at_ = 3), say(world, 'slam', { id: L.id }), say(world, 'shielded', { id: L.id });
@@ -160,7 +160,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const [x, z] = [orb.at[0], orb.at[2]];
     const far = Math.hypot(x - h.x[i], z - h.z[i]);
     if (far > 3 && clearLine(h.x[i], 1.9, h.z[i], x, 1.9, z)) return (L.orb = orb), (L.last = 'wind'), doing(L, 'wind', U.tear.wind), say(world, 'warn', { id: L.id, w: 'wind', t: U.tear.wind, lock: U.charge.lock, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) });
-    (L.last = 'leap'), (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [Math.max(IN[0], Math.min(IN[1], x)), Math.max(Z(28), Math.min(Z(IN[2]), z))]), (h.yaw[i] = Math.atan2(-(x - h.x[i]), -(z - h.z[i])));
+    (L.last = 'leap'), (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [Math.max(IN[0], Math.min(IN[1], x)), Math.max(Z(21.5), Math.min(Z(IN[2]), z))]), (h.yaw[i] = Math.atan2(-(x - h.x[i]), -(z - h.z[i])));
     return doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
   // (anybody he can see: not always the same one)
@@ -186,7 +186,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   }
   if (what === 'leap') {
     const p = up[Math.floor(world.rand() * up.length)];
-    L.from_ = [h.x[i], h.z[i]], (L.to_ = [Math.max(IN[0], Math.min(IN[1], p.m.x + (p.m.vx ?? 0) * 0.4)), Math.max(Z(28), Math.min(Z(IN[2]), p.m.z + (p.m.vz ?? 0) * 0.4))]);
+    L.from_ = [h.x[i], h.z[i]], (L.to_ = [Math.max(IN[0], Math.min(IN[1], p.m.x + (p.m.vx ?? 0) * 0.4)), Math.max(Z(21.5), Math.min(Z(IN[2]), p.m.z + (p.m.vz ?? 0) * 0.4))]);
     h.yaw[i] = Math.atan2(-(L.to_[0] - h.x[i]), -(L.to_[1] - h.z[i]));
     doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }

@@ -97,8 +97,8 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const alive = [...world.players.values()].filter((o) => !o.c.down);
     const n = alive.indexOf(p);
     const in_ = how !== 'smart' || n < (alive.length > 3 ? 2 : 1);
-    if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.8 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
-    return { job: 'guard', at: [[-7.2, 7.2, -12, 12][mine % 4] + sway, 4, Z([68, 68, 72.4, 72.4][mine % 4])], exact: true };
+    if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.2 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
+    return { job: 'guard', at: [[-6, 6, -10, 10][mine % 4] + sway, 4, Z([54.4, 54.4, 57.6, 57.6][mine % 4])], exact: true };
   }
   // (stood in it: out of it)
   if (how === 'smart' && inFire(V, m.x, m.y, m.z, 0.4)) for (let k = 0; k < 7; k++) { const a = mine * 2.4 + k * 0.9; const at = [m.x + Math.sin(a) * 5.5, m.y, m.z + Math.cos(a) * 5.5]; if (!edge(...at) && !inFire(V, ...at, 0.4)) return { job: 'dodge', at, exact: true, run: true }; }
@@ -119,7 +119,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
       const d = Math.hypot(x, z) || 1;
       const [fx, fz] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
       const off = x * fz - z * fx > 0 ? 1 : -1;
-      const inside = (at) => [Math.max(-37, Math.min(37, at[0])), 0, Math.max(Z(31), Math.min(Z(2), at[2]))];
+      const inside = (at) => [Math.max(-28.5, Math.min(28.5, at[0])), 0, Math.max(Z(24.5), Math.min(Z(2), at[2]))];
       const side = (by) => ({ job: 'dodge', at: inside([m.x + fz * by * off, 0, m.z - fx * by * off]), exact: true, run: true });
       if ((L.do === 'wind' && L.t < 0.5) || (L.do === 'charge' && x * fx + z * fz > 0)) return side(6);
       if (L.do === 'sweep' && d < 9) return { job: 'dodge', at: inside([m.x + (x / d) * 7, 0, m.z + (z / d) * 7]), exact: true, run: true };
@@ -134,18 +134,18 @@ export function place(world, V, p, mine, of, how = 'smart') {
   if (L?.what === 'futlong' && how === 'smart' && ['stare', 'wind'].includes(L.do)) {
     const i = slot(h, L.id);
     const off = i < 0 ? 9 : Math.abs(Math.atan2(Math.sin(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0)), Math.cos(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0))));
-    if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -8.6 : 8.6, 4, Z(63.7)], exact: true, run: true };
+    if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -7.2 : 7.2, 4, Z(50.4)], exact: true, run: true };
   }
   // (nothing gets to him while there's a Chaperone up: round to where you can see the nearest of them)
   if (L?.what === 'futlong' && how === 'smart') {
     const up = [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && f.ward === L.id).map((f) => slot(h, f.id)).filter((i) => i >= 0).sort((a, b) => flat(p, h.x[a], h.z[a]) - flat(p, h.x[b], h.z[b]));
-    if (up.length) { const i = up[mine % up.length]; return { job: 'boss', at: [h.x[i] * 1.1 + sway, 2, Z(56)] }; }
+    if (up.length) { const i = up[mine % up.length]; return { job: 'boss', at: [h.x[i] * 1.1 + sway, 2, Z(44)] }; }
   }
-  if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 2, Z(56)] };
+  if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 2, Z(44)] };
   if (how === 'smart') {
     // (a Chaperone that's out in the open: near enough to shoot it)
     const c1 = [...V.f.all.values()].find((f) => f.kind === CHAPERONE && f.front);
-    if (c1 && mine % 2 === 0 && c.hp > c.maxHp * 0.4) { const o = ISLES[c1.isle - 1]; return { job: 'round', at: [o.e * 24, o.tier * 2, Z(Math.min(10.5, o.box[2] + 5 + (mine >> 1) * 1.5))], exact: true, run: true }; }
+    if (c1 && mine % 2 === 0 && c.hp > c.maxHp * 0.4) { const o = ISLES[c1.isle - 1]; return { job: 'round', at: [o.e * 20, o.tier * 2, Z(Math.min(10.5, o.box[2] + 5 + (mine >> 1) * 1.5))], exact: true, run: true }; }
     // (round the side of a wall of lids, half of them each way. On your own, whichever's nearer)
     const w = V.walls?.[0];
     if (w && Math.abs(w.y - m.y) < 1.5 && (mine % 2 || of < 3)) {
@@ -158,7 +158,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const { orb, go: now } = plan(world, V);
     const mineIn = domeOver(V, m.x, m.y + 0.6, m.z);
     const to = mineIn ?? (now && c.hp > c.maxHp * 0.7 ? orb : null);
-    if (to && (mineIn ? c.hp > c.maxHp * 0.3 : true)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 3.4 * Math.sin(a), to.at[1], to.at[2] + 3.4 * Math.cos(a)], exact: true, run: true }; }
+    if (to && (mineIn ? c.hp > c.maxHp * 0.3 : true)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 2.8 * Math.sin(a), to.at[1], to.at[2] + 2.8 * Math.cos(a)], exact: true, run: true }; }
   }
   return near(world, V, p, mine, how);
 }
@@ -171,7 +171,7 @@ function near(world, V, p, mine, how) {
     const d = flat(p, h.x[i], h.z[i]) + Math.abs(h.y[i] - p.m.y) * 2;
     if (!best || d < best.d) best = { d, i };
   }
-  const front = { bottom: 9, vurst: 18, middle: 44, futlong: 56 }[V.leg] ?? 70;
+  const front = { bottom: 9, vurst: 15, middle: 34, futlong: 44 }[V.leg] ?? 56;
   if (!best) return { job: 'on', at: [((mine % 4) - 1.5) * 3, 0, Z(front)] };
   const { i } = best;
   const a = Math.atan2(p.m.x - h.x[i], p.m.z - h.z[i]);
@@ -179,10 +179,10 @@ function near(world, V, p, mine, how) {
   const lid = how === 'smart' && h.kind[i] === PALLBEARER;
   const turn = lid ? (mine % 2 ? 1 : -1) * 0.9 : 0.35 * Math.sin(world.time * 0.8 + mine * 1.7);
   const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
-  const at = [Math.max(-38, Math.min(38, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(80), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
+  const at = [Math.max(-29.5, Math.min(29.5, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(64), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
   // (it's up there, and you can't be: as near as you'll get)
   const shut = sealed(V);
-  if (shut >= 0 && Z(shut ? 67.6 : 32.6) > at[2]) return { job: 'fight', at: [Math.max(-17, Math.min(17, at[0])), shut * 4, Z(shut ? 64 : 27)] };
+  if (shut >= 0 && Z(shut ? 54 : 25.6) > at[2]) return { job: 'fight', at: [Math.max(-14, Math.min(14, at[0])), shut * 4, Z(shut ? 50.6 : 19)] };
   // (nothing there to stand on: go to it, then)
   return { job: 'fight', at: edge(...at) ? [h.x[i], h.y[i], h.z[i]] : at };
 }
@@ -194,7 +194,7 @@ export function flight(p, [n, way]) {
   const go = (at) => { const l = Math.hypot(at[0] - m.x, at[2] - m.z) || 1; return [(at[0] - m.x) / l, (at[2] - m.z) / l]; };
   const side = o.e * (way === 'out' ? 1 : -1);
   // (the edge you've got to be going over when you jump)
-  const lip = way === 'out' ? { 0: [-39.4, 39.4], 1: [-30.4, 30.4], 2: [-18.4, 18.4] }[o.tier][o.e < 0 ? 0 : 1] : o.over[0] + side * 0.4;
+  const lip = way === 'out' ? { 0: [-30.4, 30.4], 1: [-23.4, 23.4], 2: [-15.4, 15.4] }[o.tier][o.e < 0 ? 0 : 1] : o.over[0] + side * 0.4;
   if (m.g) {
     const late = Math.abs(m.z - from[2]) < 1.3 && (m.x - from[0]) * side > -1.2;
     if (!late) return { dir: null, at: from };

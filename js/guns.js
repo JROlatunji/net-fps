@@ -5,7 +5,7 @@
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { flying } from './feral.js';
 import { rayWall } from './geo.js';
-import { ELEMENT, element, footOf, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, where their light is, and what three of the guns do)
+import { ELEMENT, element, footOf, lidded, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, where their light is, and what three of the guns do)
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
 export const ARMING = 6; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
@@ -153,11 +153,13 @@ function strike(world, p, input) {
     if (rayWall(...o, ...v.map((q) => q / l), l) < l - 0.3) continue;
     const lid = V && shield(V, h, o, v.map((q) => q / l), l);
     if (lid?.what === 'dome') continue;
-    near.push([far, i, at]);
+    near.push([far, i, at, V && (lid?.what === 'lid' || lidded(V, h, i, m.x, m.z))]);
   }
   const to = [];
-  for (const [, i, at] of near.sort((a, b) => a[0] - b[0]).slice(0, M.most[c.co])) {
+  for (const [, i, at, lid] of near.sort((a, b) => a[0] - b[0]).slice(0, M.most[c.co])) {
     const id = h.id[i];
+    // (it's got a lid in front of it: that's all you've hit)
+    if (lid) { to.push([r2((at[0] + m.x) / 2), r2(at[1]), r2((at[2] + m.z) / 2), 3, id, 0]); continue; }
     const dmg = KINDS[h.kind[i]].hp > 500 ? M.boss[c.co] : M.dmg[c.co];
     const dead = damageHotdog(h, i, dmg, m.x, m.z, M.stagger, M.knock, world.events, p.id, 'cast', world.time);
     if (dead) c.kills++, world.kills++;
