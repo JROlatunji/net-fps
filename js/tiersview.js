@@ -8,7 +8,7 @@ import { W } from './homeward.js';
 import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
-import { BLOCKS, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_GATES, WRECKS, Z } from './tiers.js';
+import { BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
 import { T as RULES } from './gunfight.js';
 
@@ -90,18 +90,15 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     const [x0, x1, z0, z1] = c;
     const y = floorOf(z0);
     // (the chapel's wall, with its windows out; the aisle's columns; and stacks of whatever came with the catering)
-    if (i === 0) { for (let z = z0; z < z1 - 0.1; z += 2.8) box(x0, x1, y, y + TALL + 1.8 * some(z, 3), Z(Math.min(z1, z + 0.9)), Z(z), tone(0.7)), box(x0, x1, y, y + TALL * 0.42, Z(Math.min(z1, z + 2.8)), Z(z + 0.9), tone(0.55)), box(x0 - 0.05, x1 + 0.05, y + TALL * 0.42, y + TALL * 0.42 + 0.1, Z(Math.min(z1, z + 2.8)), Z(z + 0.9), tone(1.4)); box(x0, x1, y + TALL - 0.16, y + TALL, Z(z1), Z(z0), tone(1.3)); return; }
-    if (i < 3) { can([(x0 + x1) / 2, y, Z((z0 + z1) / 2)], [(x0 + x1) / 2, y + 5.4, Z((z0 + z1) / 2)], 0.62, 1.1), box(x0, x1, y, y + 0.5, Z(z1), Z(z0), tone(1.2)), box(x0, x1, y + 5.2, y + 5.7, Z(z1), Z(z0), tone(1.4)); return; }
+    if (i === 0) { for (let z = z0; z < z1 - 0.1; z += 3) box(x0, x1, y, y + TALL + 1.8 * some(z, 3), Z(Math.min(z1, z + 0.9)), Z(z), tone(0.7)), box(x0, x1, y, y + TALL * 0.42, Z(Math.min(z1, z + 3)), Z(z + 0.9), tone(0.55)), box(x0 - 0.05, x1 + 0.05, y + TALL * 0.42, y + TALL * 0.42 + 0.1, Z(Math.min(z1, z + 3)), Z(z + 0.9), tone(1.4)); box(x0, x1, y + TALL - 0.16, y + TALL, Z(z1), Z(z0), tone(1.3)); return; }
     crate(c, TALL);
   });
-  // over the aisle, from one column to the other: an arch, what there is left of it
-  for (let k = 0; k < 9; k++) { const at = (u) => [-5.8 * Math.cos(Math.PI * u), 5.6 + 2.6 * Math.sin(Math.PI * u), Z(9.8)]; if (k === 5) continue; beam(at(k / 9), at((k + 1) / 9), 0.42, tone(1.3)); }
-  // the porch, and the catering stacks: solid, with a top to get up on, and steps up the outside end
+  // the porch, and the catering stacks: solid, with a top to get up on, and steps up one end
   ROOFS.forEach(([x0, x1, z0, z1], n) => {
     if (n) for (let x = x0; x < x1 - 0.1; x += 3.2) for (const [y0, y1] of [[0, 1.48], [1.52, HIGH]]) { const id = x * 5 + y0; box(x + 0.05, x + 3.15, y0, y1, Z(z1), Z(z0), tone(0.45 + 0.4 * some(id, 1))); for (const z of [z0 - 0.02, z1 + 0.02]) for (let q = x + 0.4; q < x + 3; q += 0.42) box(q, q + 0.12, y0 + 0.12, y1 - 0.12, Z(z) - 0.03, Z(z) + 0.03, tone(0.32)); }
     else { box(x0, x1, 0, HIGH - 0.2, Z(z1) + 0.2, Z(z0) - 0.2, tone(0.42)); for (let x = x0 + 0.4; x < x1; x += 2.6) for (const z of [z0 + 0.1, z1 - 0.1]) can([x, 0, Z(z)], [x, HIGH - 0.2, Z(z)], 0.22, 1.1); for (let x = x0 + 1.7; x < x1 - 1; x += 2.6) box(x - 0.45, x + 0.45, 0.5, 2.3, Z(z0) - 0.02, Z(z0) + 0.05, tone(1, 1)); }
     box(x0 - 0.1, x1 + 0.1, HIGH - 0.2, HIGH, Z(z1) - 0.1, Z(z0) + 0.1, tone(1, 4)), box(x0 - 0.12, x1 + 0.12, HIGH - 0.1, HIGH + 0.015, Z(z0) - 0.04, Z(z0) + 0.14, tone(1.7)), box(x0 - 0.12, x1 + 0.12, HIGH - 0.1, HIGH + 0.015, Z(z1) - 0.14, Z(z1) + 0.04, tone(1.7));
-    for (let k = 0; k < STEPS; k++) { const a = n ? x1 + 4.4 - 0.44 * (k + 1) : x0 - 4.4 + 0.44 * k; const y = (HIGH * (k + 1)) / STEPS; box(a, a + 0.44, 0, y - 0.05, Z(z1) + 0.05, Z(z0) - 0.05, tone(0.5)), box(a, a + 0.44, y - 0.06, y, Z(z1), Z(z0), tone(k % 2 ? 1 : 1.3, 4)); }
+    for (let k = 0; k < STEPS; k++) { const a = x0 - 4.4 + 0.44 * k; const y = (HIGH * (k + 1)) / STEPS; box(a, a + 0.44, 0, y - 0.05, Z(z1) + 0.05, Z(z0) - 0.05, tone(0.5)), box(a, a + 0.44, y - 0.06, y, Z(z1), Z(z0), tone(k % 2 ? 1 : 1.3, 4)); }
     view.lamp(V((x0 + x1) / 2, HIGH + 1, Z((z0 + z1) / 2)), n ? 0xffc070 : L.look.neon, 11, 1.7);
   });
   // the top table: long enough for everybody who isn't coming
@@ -136,6 +133,14 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
       for (let z = z0; z < z1 - 0.1; z += 1.5) box(x0, x1, HIGH - 0.35, HIGH - 0.01 * Math.floor(3 * some(z + x0)), Z(Math.min(z1, z + 1.46)), Z(z), tone(0.9 + 0.4 * some(z * 3 + x0, 2), 4));
       for (const x of [x0, x1 - 0.4]) box(x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 3.2), Z(z0 + 2.8), tone(0.8)), beam([x + 0.2, 1.2, Z(z0 + 3)], [x + 0.2, HIGH - 0.3, Z(z0 + 1.2)], 0.14, tone(0.7)), beam([x + 0.2, 1.2, Z(z0 + 3)], [x + 0.2, HIGH - 0.3, Z(z0 + 4.8)], 0.14, tone(0.7));
       for (const x of [x0, x1]) box(x - 0.07, x + 0.07, HIGH - 0.14, HIGH + 0.02, Z(z1), Z(z0), tone(1.7));
+    })),
+    // the columns: and the first two have half of an arch each, what there is left of it
+    ...COLUMNS.map(([x0, x1, z0, z1], i) => alone(() => {
+      const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      for (let y = 0.5; y < 5.1; y += 1.55) { const w = 0.56 + 0.05 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.12, x + w - 0.12, y, y + 1.52, Z(z) - w - 0.07, Z(z) + w + 0.07, tone(1.15)); }
+      box(x0, x1, 0, 0.5, Z(z1), Z(z0), tone(1.2)), box(x0, x1, 5.15, 5.65, Z(z1), Z(z0), tone(1.4));
+      const at = (u) => [-5.8 * Math.cos(Math.PI * u), 5.6 + 2.6 * Math.sin(Math.PI * u), Z(z)];
+      if (i < 2) for (let k = i ? 6 : 0; k < (i ? 9 : 5); k++) beam(at(k / 9), at((k + 1) / 9), 0.42, tone(1.3));
     })),
   ];
   // What's floating off either side: whole pieces of the station, torn off. Lit along the edges, so you can see where you're coming down; and a strip of light on the near one, on the way
@@ -186,11 +191,11 @@ export function tiersCandles() {
     if (some(id, 9) < 0.18 || (z > 43.6 && z < 51)) continue;
     at.push([e * (3.6 + 0.35 * some(id, 21)), floorOf(z), Z(z + 0.6 * some(id, 22)), 0.15 + 0.42 * some(id, 24)]);
   }
-  return at.filter(([x, , z]) => ![...CRATES, ...BLOCKS, TABLE].some(([a, b, c, d]) => x > a - 0.2 && x < b + 0.2 && z < Z(c) + 0.2 && z > Z(d) - 0.2));
+  return at.filter(([x, , z]) => ![...CRATES, ...BLOCKS, ...COLUMNS, TABLE].some(([a, b, c, d]) => x > a - 0.2 && x < b + 0.2 && z < Z(c) + 0.2 && z > Z(d) - 0.2));
 }
 
-const FALLS = [...COVER_GATES, ...WALK_GATES]; // (what Vurst can have down, in the order `smash` says them)
-const DOWN = [...CRATES.slice(0, SMASHED), ...WALKS];
+const FALLS = [...COVER_GATES, ...WALK_GATES, ...COLUMN_GATES]; // (what Vurst can have down, in the order `smash` says them)
+const DOWN = [...CRATES.slice(0, SMASHED), ...WALKS, ...COLUMNS];
 const view_ = (t, id) => t.view.foes?.all.get(id);
 export class TiersView {
   // mesh: decksview.js still()'s: a list of blocks, as one thing
@@ -442,7 +447,7 @@ export class TiersView {
   }
   react(e) {
     const { view, game } = this;
-    if (e.what === 'smash') { const [x0, x1, z0, z1] = DOWN[e.n]; for (let i = 0; i < 5; i++) view.foes?.crumble(V(mix(x0, x1, i / 4), 0.8, Z((z0 + z1) / 2)), [0x8fa3b5, 0x4e5d6c, 0xdfeaf2, 0x2c3640], 9, 7, 0.34); }
+    if (e.what === 'smash') { const [x0, x1, z0, z1] = DOWN[e.n]; for (let i = 0; i < 5; i++) view.foes?.crumble(V(mix(x0, x1, i / 4), e.n < SMASHED + WALKS.length ? 0.8 : 0.6 + 1.2 * i, Z((z0 + z1) / 2)), [0x8fa3b5, 0x4e5d6c, 0xdfeaf2, 0x2c3640], 9, 7, 0.34); }
     if (e.what === 'unseal') {
       const y = 2 * e.n;
       const z = Z(e.n ? 69 : 33.8);

@@ -23,15 +23,20 @@ export const HIGH = 3; // what's got a top you can get up on to, with your jets
 // To hide behind: low (you can see, shoot and jump over it) and tall. The first few go when Vurst goes through them: each has a gate of its own
 export const CRATES = [
   [-6, -2.5, 16, 17.2], [2.5, 6, 16, 17.2], [-6, -2.5, 27, 28.2], [2.5, 6, 27, 28.2], [-9, -5.5, 4.6, 5.8], [5.5, 9, 4.6, 5.8],
-  [-34, -28, 14.5, 15.5], [-26, -20, 14.5, 15.5], [-34, -28, 24.5, 25.5], [-26, -20, 24.5, 25.5], [-31, -24, 28, 29],
-  [22, 27, 26, 27.2], [20, 24, 13, 14.2], [30, 34, 14, 15.2],
-  [-23, -18, 42.5, 43.7], [-21, -16, 52.5, 53.7], [-28, -25, 48, 49.4], [12, 22, 42, 43.1], [13, 23, 51.5, 52.6], [-6, -3, 53, 54.2], [3, 6, 53, 54.2],
+  // (the chapel: rows of pews, close together, and an aisle up the middle of them. The catering: hardly anything, and you can see from one end to the other)
+  [-34, -28.6, 11.6, 12.6], [-25.4, -20, 11.6, 12.6], [-34, -28.6, 15, 16], [-25.4, -20, 15, 16], [-34, -28.6, 18.4, 19.4], [-25.4, -20, 18.4, 19.4], [-34, -28.6, 26, 27], [-25.4, -20, 26, 27], [-31.5, -28.6, 29.2, 30.2], [-25.4, -20, 29.2, 30.2],
+  [20, 24, 16.4, 17.6], [30, 34, 8.4, 9.6], [35, 38, 21.5, 22.7],
+  [-23.5, -20, 46.6, 47.6], [-21, -16, 52.5, 53.7], [-28, -25, 48, 49.4], [13, 22, 40.6, 41.7], [22, 25.5, 53.2, 54.3], [-6, -3, 53, 54.2], [3, 6, 53, 54.2],
   [-13.5, -10, 68, 69.4], [10, 13.5, 68, 69.4], [-5.6, -2.6, 70.4, 71.6], [2.6, 5.6, 70.4, 71.6],
 ];
 export const SMASHED = 6; // how many of those can be gone through
-export const BLOCKS = [[-39.6, -38.6, 11, 25], [-6.6, -5, 9, 10.6], [5, 6.6, 9, 10.6], [30.5, 33.5, 22, 25], [21, 24, 18.6, 21.4], [-10.4, -8, 56, 58.4], [-28.5, -26, 39, 41.5], [26, 29, 55.4, 58.4], [-9.6, -7.6, 64.6, 66.8], [7.6, 9.6, 64.6, 66.8]];
-// With a top to it, to shoot from: [x0, x1, z0, z1]. The chapel's porch and the catering stacks, with steps up the outside end of them; the top table, that you only have to jump on to; and the organ, either side of the hill
-export const ROOFS = [[-35, -19, 5, 8.6], [19, 35, 5, 8.6]];
+// (the wall; the chapel's confessionals; the catering; and then what's further up)
+export const BLOCKS = [[-39.6, -38.6, 13, 25], [-19, -17, 15.5, 18.5], [-19, -17, 26, 29], [-37, -35.4, 20, 23], [16.6, 18.2, 4.4, 7.6], [32.4, 34.2, 14.2, 15.6], [-10.4, -8, 56, 58.4], [-28.5, -26, 39, 41.5], [26, 29, 55.4, 58.4], [-9.6, -7.6, 64.6, 66.8], [7.6, 9.6, 64.6, 66.8]];
+// Down either side of the aisle, two and two, with an arch over the first of them: tall, and Vurst goes through them (Claude's, that the Groom asked for: “send Vurst up the aisle”)
+export const COLUMNS = [9, 13, 21].flatMap((z) => [[-6.6, -5, z, z + 1.5], [5, 6.6, z, z + 1.5]]);
+export const COLUMN_GATES = COLUMNS.map((_, i) => 'column' + i);
+// With a top to it, to shoot from: [x0, x1, z0, z1]. The chapel's porch and the catering stacks, with steps up one end of them; the top table, that you only have to jump on to; and the organ, either side of the hill
+export const ROOFS = [[-35, -19, 5, 8.6], [20.5, 32.5, 25.4, 29]]; // (the stacks are at the far end, looking down the length of the catering)
 export const TABLE = [-5.4, 5.4, 45, 49.6];
 export const ORGANS = [[-18.4, -15.6, 73.5, 80], [15.6, 18.4, 73.5, 80]];
 // The walkways: you can get about underneath them, and there are steps up the far end. In three lengths each, and a length comes down if Vurst walks into it (he's taller than they are)
@@ -62,7 +67,7 @@ export const isleAt = (x, y, z) => ISLES.findIndex((o) => x > o.box[0] - 0.4 && 
 export const FIVE_BOUNDS = [-80, 80, Z(92), -70];
 export const FIVE_NAV = { minX: -42, maxX: 42, minZ: Z(85), maxZ: -150 };
 // Spots with something to hide behind, on each tier, for whoever wants one: a bit off each side of everything there
-export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
+export const SPOTS = [...CRATES, ...BLOCKS, ...COLUMNS].flatMap(([x0, x1, z0, z1]) => {
   const y = TIERS.findLast((t) => z0 >= t[2])[4];
   const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
   return [[x, y, Z(z1 + 0.9)], [x, y, Z(z0 - 0.9)], [x0 - 0.9, y, Z(z)], [x1 + 0.9, y, Z(z)]];
@@ -93,11 +98,12 @@ export function layTiers({ box }) {
   const on = (z) => TIERS.findLast((t) => z >= t[2])[4];
   CRATES.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, on(z0), on(z0) + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : {}));
   for (const [x0, x1, z0, z1] of BLOCKS) box('deckwall', x0, x1, on(z0), on(z0) + TALL, Z(z1), Z(z0));
+  COLUMNS.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, 0, 5.4, Z(z1), Z(z0), { gate: COLUMN_GATES[i] }));
   // what's got a top to it
   for (const [x0, x1, z0, z1] of [...ROOFS, ...ORGANS]) box('deckwall', x0, x1, on(z0), on(z0) + HIGH, Z(z1), Z(z0));
   box('deckwall', TABLE[0], TABLE[1], 2, 2 + LOW, Z(TABLE[3]), Z(TABLE[2]));
-  // (up the outside end of the porch, and of the stacks)
-  for (const [x0, x1, z0, z1] of ROOFS) for (let k = 0; k < STEPS; k++) { const [a, b] = x0 < 0 ? [x0 - 4.4 + 0.44 * k, x0 - 4.4 + 0.44 * (k + 1)] : [x1 + 4.4 - 0.44 * (k + 1), x1 + 4.4 - 0.44 * k]; box('deckstep', a, b, 0, (HIGH * (k + 1)) / STEPS, Z(z1), Z(z0)); }
+  // (up the end of the porch, and of the stacks)
+  for (const [x0, x1, z0, z1] of ROOFS) for (let k = 0; k < STEPS; k++) { const [a, b] = [x0 - 4.4 + 0.44 * k, x0 - 4.4 + 0.44 * (k + 1)]; box('deckstep', a, b, 0, (HIGH * (k + 1)) / STEPS, Z(z1), Z(z0)); }
   // the walkways, on legs; and the steps up the far end of them
   WALKS.forEach(([x0, x1, z0, z1], i) => {
     const more = { gate: WALK_GATES[i] };

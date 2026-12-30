@@ -16,7 +16,7 @@ import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
 import { clearLine, groundUnder, rayWall, solidAt } from '../js/geo.js';
-import { CRATES, HILL, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
+import { COLUMN_GATES, CRATES, HILL, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
 import { R, SPOT, keysFor, muster, sorts } from '../js/ranks.js';
 import { U } from '../js/vurst.js';
 import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
@@ -292,6 +292,24 @@ const TESTS = {
     g.at(0, 20, 0, 3), g.run(3), assert.ok(there() >= hid - 1, 'and they stop in there'), assert.equal(o.awake, false);
     o.due = 0.2, g.run(0.6), assert.equal(g.what('glass').length, 1), g.run(6), assert.ok(there() < hid / 2, 'out they come');
   },
+  // the two sides of the bottom aren't the same fight; the bubbles are one near and one far, and smaller further up; and Vurst comes down the aisle, and brings it with him (the Groom, Dec 30)
+  sides() {
+    const g = game(['groom', 'maid', 'bestman', 'caterer'].slice(0, 4), null);
+    g.quiet();
+    const [a, b] = muster(g.w, g.V, 0, [40, 40], 4);
+    assert.ok(Math.abs(a.at[2] - b.at[2]) > 6), assert.equal(a.R, R);
+    const n = { kneeler: [0, 0], usher: [0, 0] };
+    for (let i = 0; i < g.h.used; i++) { if (!g.h.on[i]) continue; const f = g.V.f.all.get(g.h.id[i]); const k = g.h.kind[i] === KNEELER ? 'kneeler' : f?.kind === USHER && !f.isle ? 'usher' : null; if (k) n[k][g.h.x[i] < 0 ? 0 : 1]++; }
+    assert.ok(n.kneeler[0] > n.kneeler[1] * 1.8 && n.usher[1] > n.usher[0] * 1.8, JSON.stringify(n));
+    const m = muster(g.w, g.V, 1, [20, 20], 4); assert.ok(m.every((f) => f.R === 7) && Math.abs(m[0].at[2] - m[1].at[2]) > 6);
+    const v = game(['groom'], 'vurst');
+    v.P(0).c.invincible = true, v.at(0, 5.8, 0, 3), v.quiet(), v.V.boss || wakeBoss(v.w, v.V, 'vurst', 1);
+    const L = v.V.boss;
+    for (let k = 0; k < 60 && !['wind', 'charge'].includes(L.do); k++) v.at(0, 5.8, 0, 3), v.run(0.15);
+    assert.equal(L.do, 'wind', 'and the first thing he does is that'), near(v.h.x[slot(v.h, L.id)], 0, 0.6, 'in the aisle');
+    for (let k = 0; k < 20; k++) v.at(0, 5.8, 0, 3), v.run(0.15);
+    assert.ok(COLUMN_GATES.some((q) => !v.w.gates[q]), 'and there goes a column');
+  },
   // the bosses come when they come, whatever's left; or a bit after there's nobody
   clockwork() {
     const g = game(['groom'], null);
@@ -336,7 +354,7 @@ const TESTS = {
     }
     const g = game(['groom'], 'futlong');
     g.P(0).c.invincible = true, g.at(0, -16, 2, 36);
-    const o = dropDome(g.w, g.V, [SPOT.D[0], 2, Z(SPOT.D[1])], R, 1.7); o.key = 'D'; g.put(USHER, SPOT.D[0], 2, SPOT.D[1] + 2.9, { hid: o.id });
+    const o = dropDome(g.w, g.V, [SPOT.D[0], 2, Z(SPOT.D[1])], SPOT.D[2], 1.7); o.key = 'D'; g.put(USHER, SPOT.D[0], 2, SPOT.D[1] + 2.9, { hid: o.id });
     g.V.started = false;
     let t = 1.25; g.run(t, 30);
     for (; t < 40 && o.dome; t += 0.25) g.at(0, -16, 2, 36), g.run(0.25, 30);
@@ -390,9 +408,9 @@ const TESTS = {
   // the Well-wisher: three of them, one after another, and they wander, and burst. And no Frank's got anything but his hands
   wishes() {
     const g = game(['groom'], 'bottom');
-    g.at(0, 0, 0, 6);
-    const f = g.put(WISHER, 0, 0, 20); f.cd = 0;
-    for (let t = 0; t < 4.5; t += 0.05) g.at(0, 0, 0, 6), g.run(0.05);
+    g.at(0, 9, 0, 6);
+    const f = g.put(WISHER, 9, 0, 20); f.cd = 0;
+    for (let t = 0; t < 4.5; t += 0.05) g.at(0, 9, 0, 6), g.run(0.05);
     const sent = g.what('bolt').filter((e) => e.n === 6);
     assert.equal(sent.length, 3), assert.equal(g.what('wishes').length, 1, 'and you can hear it coming'), assert.ok(g.P(0).c.hp < g.P(0).c.maxHp - 15, 'and you know about it');
     g.quiet(), (g.V.f.shots.length = 0), (g.seen.length = 0);

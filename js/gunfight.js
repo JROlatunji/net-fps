@@ -4,7 +4,7 @@
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
 import { KNEELER, WATCHER, damageHotdog, removeHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
-import { COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
+import { COLUMN_GATES, COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
@@ -34,7 +34,7 @@ export function layFive(world, V, d) {
   // (every go's easier than the last, down to a point: cakebalance.js)
   V.ease = easeOf(d.total);
   Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, started: false, rest: 0, charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
-  for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES]) world.gates[g] = 1;
+  for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES]) world.gates[g] = 1;
   world.horde.shut = (i, by) => shut(world, V, i, by); // (nothing gets in to a Kneeler, either: horde.js)
 }
 const some = (v) => Math.max(0, Math.round(v));

@@ -7,12 +7,14 @@ import { FRONT } from './ambush.js';
 import { HIGH, ISLES, LOW, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z } from './tiers.js';
 import { add, doing, dropDome, say } from './foes.js';
 
-export const R = 10; // m, a bubble: twice as big across as they were (his, Dec 29), so there's a bit of the chapel, or of the buffet, inside it
-// Lettered as on the map: [x, z in from the way in]
-export const SPOT = { A: [-27, 19.6], B: [27, 19.6], C: [-18, 47], D: [18, 47] };
+export const R = 10; // m, a bubble: twice as big across as they were (his, Dec 29), so there's a bit of the chapel, or of the kitchen, inside it
+// Lettered as on the map: [x, z in from the way in, and how big]. One near and one far, on each tier, and smaller on the second, so there's room round them (the Groom, Dec 30)
+export const SPOT = { A: [-27, 22.8, R], B: [27, 12.6, R], C: [-18.5, 43.5, 7], D: [21, 50, 7] };
+// The two sides of the bottom tier aren't the same fight (his, too): the chapel's close up, and full of Kneelers; the catering's a long way to see, and full of whoever shoots. How much of each kind's on its own side
+const SIDE = { kneeler: [-1, 0.8], usher: [1, 0.8] };
 // Where there's a roof to shoot from: the porch, the stacks, and the walkways; and the top table
 export const PERCHES = [
-  [...ROOFS.map(([a, b, c, d]) => [a, b, c, d, HIGH]), ...[WALKS[1], WALKS[4], WALKS[2], WALKS[5]].map(([a, b, c, d]) => [a, b, c, d, HIGH])],
+  [ROOFS[1], WALKS[4], ROOFS[1], ROOFS[0], ROOFS[1], WALKS[5], WALKS[1]].map(([a, b, c, d]) => [a, b, c, d, HIGH]),
   [[...TABLE, 2 + LOW]],
 ];
 export const MIX = [
@@ -43,8 +45,8 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const rand = world.rand;
   const h = world.horde;
   const orbs = keysFor(n, hid, many).map((key) => {
-    const [x, z] = SPOT[key];
-    const f = dropDome(world, V, [x, z > TIERS[1][2] ? 2 : 0, Z(z)], R, 1.7);
+    const [x, z, r] = SPOT[key];
+    const f = dropDome(world, V, [x, z > TIERS[1][2] ? 2 : 0, Z(z)], r, 1.7);
     if (f) f.key = key, there && (doing(f, 'go'), (f.dome = 1));
     return f;
   }).filter(Boolean);
@@ -52,6 +54,13 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const list = Object.entries(sorts(n, open + hid)).flatMap(([k, c]) => Array(c).fill(k));
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   list.sort((a, b) => (b === 'glutton') - (a === 'glutton')); // (them first: so they're all out in the open)
+  // (who's in which bubble: Kneelers in the chapel's, as many as go, and whoever shoots in the other)
+  if (n === 0 && orbs.length > 1) {
+    const lean = (q) => (SIDE[q]?.[0] ?? 0) + (rand() - 0.5) * 1.6;
+    const all = list.slice(open).map((q) => [q, lean(q)]).sort((a, b) => a[1] - b[1]).map(([q]) => q);
+    const half = Math.ceil(all.length / 2);
+    all.forEach((q, k) => (list[open + (k < half ? k * 2 : (k - half) * 2 + 1)] = q));
+  }
   const used = [];
   // somewhere to stand: on the deck, with nobody and nothing in the way. from: gives [x, z] to try
   const find = (from, y, may = () => true) => {
@@ -80,14 +89,14 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   };
   const [x0, x1] = [TIERS[Math.min(n, 1)][0] + 1.4, TIERS[Math.min(n, 1)][1] - 1.4];
   const y = n ? 2 : 0;
-  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > R + 0.9) && !(Math.abs(x) < 3.3 && z > TUNNEL.down - 0.6 && z < TUNNEL.up + 0.8) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
+  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > f.R + 0.9) && !(Math.abs(x) < 3.3 && z > TUNNEL.down - 0.6 && z < TUNNEL.up + 0.8) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
   const band = (a, b, wide = 1) => () => [(x0 + (x1 - x0) * rand()) * wide, a + (b - a) * rand()];
   let out = 0, up = 0;
   list.forEach((what, k) => {
     if (k >= open) {
       // in one of them: round its heart, not on it
-      const f = orbs[k % orbs.length];
-      const [x, z] = find(() => { const [a, r] = [rand() * 6.283, 2.4 + Math.sqrt(rand()) * 6.4]; return [f.at[0] + Math.sin(a) * r, -182 - f.at[2] + Math.cos(a) * r]; }, f.at[1]);
+      const f = orbs[(k - open) % orbs.length];
+      const [x, z] = find(() => { const [a, r] = [rand() * 6.283, 2.4 + Math.sqrt(rand()) * (f.R - 3.6)]; return [f.at[0] + Math.sin(a) * r, -182 - f.at[2] + Math.cos(a) * r]; }, f.at[1]);
       return put(what, x, f.at[1], z, { hid: f.id });
     }
     // (out on what's floating off the sides: “reasons to use the sides”, his. And up on whatever's got a top to it)
@@ -103,7 +112,8 @@ export function muster(world, V, n, [open, hid], many, there = false) {
     }
     const near = what === 'kneeler';
     const at = n === 0 ? (near ? band(12, 25, 0.8) : band(15, 32.5)) : n === 1 ? (near ? band(37, 50) : band(43, 60.5)) : near ? band(48, 60.5) : band(36, 60.5);
-    const [x, z] = find(at, y, clear);
+    const side = n === 0 && SIDE[what] && rand() < SIDE[what][1] ? SIDE[what][0] : 0;
+    const [x, z] = find(side ? () => { const p = at(); return [side * (8 + (Math.abs(p[0]) / x1) * (x1 - 8)), p[1]]; } : at, y, clear);
     put(what, x, y, z);
   });
   if (!there) say(world, 'muster', { n });

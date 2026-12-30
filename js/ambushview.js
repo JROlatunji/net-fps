@@ -15,7 +15,7 @@ import { Swarm } from './leapsswarm.js';
 import { HOME, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
 import { suitUp } from './spacesuit.js';
-import { BLOCKS, CRATES, FLIGHTS, ORGANS, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z, floorAt } from './tiers.js';
+import { BLOCKS, COLUMNS, CRATES, FLIGHTS, ORGANS, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z, floorAt } from './tiers.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -51,7 +51,7 @@ let nth = 0;
 for (const [x0, x1, z0, z1, y] of TIERS) for (let z = Math.max(12.4, z0 + 1); z < z1 - 1.2; z += 2.7) for (let x = x0 + 1.2; x < x1 - 1; x += 2.7) {
   const id = nth++;
   const [px, pz] = [x + 0.9 * (some(id, 3) - 0.5), z + 0.8 * (some(id, 4) - 0.5)];
-  if ([...CRATES, ...BLOCKS, ...ROOFS, ...ORGANS, TABLE, [TUNNEL.x0, TUNNEL.x1, TUNNEL.down, TUNNEL.up], ...WALKS].some(([a, b, c, d]) => px > a - 0.6 && px < b + 0.6 && pz > c - 0.6 && pz < d + 0.6)) continue;
+  if ([...CRATES, ...BLOCKS, ...COLUMNS, ...ROOFS, ...ORGANS, TABLE, [TUNNEL.x0, TUNNEL.x1, TUNNEL.down, TUNNEL.up], ...WALKS].some(([a, b, c, d]) => px > a - 0.6 && px < b + 0.6 && pz > c - 0.6 && pz < d + 0.6)) continue;
   if (FLIGHTS.some(([a, b, n]) => px > a - 0.4 && px < b + 0.4 && pz > TIERS[n][3] - 5.6 && pz < TIERS[n][3] + 0.6)) continue;
   if ((Math.abs(px) < 1.5 && pz < 62) || some(id, 5) < 0.12) continue;
   if (Math.hypot(px - ONE[0], Z(pz) - ONE[1]) < 2) continue;
