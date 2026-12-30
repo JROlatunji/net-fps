@@ -96,7 +96,7 @@ function procession(world, V, at, lids, ushers, posts, aisle = 0) {
   for (const p of posts) {
     const e = p === 'l' ? -1 : 1;
     const y = !aisle && Z(TIERS[1][2]) > at[2] ? 2 : 0;
-    const f = chaperone(world, V, [at[0] + e * 6.5, y, y ? at[2] - 2.5 : Z(28.6)], Math.PI, { wall: w.n });
+    const f = chaperone(world, V, [at[0] + e * 6.5, y, y ? at[2] - 2.5 : Z(21.6)], Math.PI, { wall: w.n });
     if (f) f.e = e;
   }
   return w;
@@ -125,7 +125,7 @@ function futlong(world, V, dt, { many, next }) {
   if (!V.started) {
     (V.started = true), wakeBoss(world, V, 'futlong', many);
     const n = T.chaps[Math.min(8, many)];
-    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 5.4 : 11.4) * (n === 1 ? 0.5 : 1), 4, Z(k > 1 ? 67.8 : 66)], Math.PI, { ward: V.boss?.id ?? 0 });
+    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 4.4 : 9.6) * (n === 1 ? 0.5 : 1), 4, Z(k > 1 ? 53.8 : 52.4)], Math.PI, { ward: V.boss?.id ?? 0 });
   }
   if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
   if (!V.boss?.dead) return;

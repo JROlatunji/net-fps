@@ -13,7 +13,7 @@ import { burst, doing, nearestOrb, ouch, domeOver, face, say, slot, wrap } from 
 export const B = {
   vurst: { third: U.third }, // (vurst.js has the rest)
   futlong: { come: [1.7, 2.35, 3.2, 4.5, 5.2] /* s: hung up there with his eye shut, and it opens; he's down; he's still; he's got up, all of him; and that's him in */, high: 15, dying: 3.6, third: 160, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 190, them: 210, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 50, 10] },
-  ghrill: { all: 1500, at: [0, 4.8, 60.8], come: 2.4, dying: 2.6 }, // (up over the edge of the tier, looking in at you. What she does is concert.js)
+  ghrill: { all: 1500, at: [0, 4.8, 47.8], come: 2.4, dying: 2.6 }, // (up over the edge of the tier, looking in at you. What she does is concert.js)
 };
 const KIND = { vurst: CARVER, futlong: STARER, ghrill: MASTER };
 export const BOSSES = ['vurst', 'futlong', 'ghrill'];
@@ -21,7 +21,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 
 export function wakeBoss(world, V, what, many) {
   const h = world.horde;
-  const at = { vurst: [U.at, 2, Z(47)], futlong: [0, 4, Z(66)], ghrill: [B.ghrill.at[0], B.ghrill.at[1], Z(B.ghrill.at[2])] }[what];
+  const at = { vurst: [U.at, 2, Z(40)], futlong: [0, 4, Z(52.4)], ghrill: [B.ghrill.at[0], B.ghrill.at[1], Z(B.ghrill.at[2])] }[what];
   const i = spawnHotdog(h, KIND[what], { kind: 'walk', x: at[0], y: at[1], z: at[2], yaw: Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   (h.y[i] = at[1]), (h.state[i] = CHASING);

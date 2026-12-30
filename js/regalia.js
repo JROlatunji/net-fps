@@ -34,7 +34,9 @@ const HANGS = { sash1: ['sash', [0, -0.24, 0]], sash2: ['sash1', [0, -0.22, 0]],
 const cut = new Map();
 // id: whose (guns.js ARMS, counted from 1)
 function sew(mesh, id) {
-  if (cut.has(id)) return cut.get(id);
+  // (cut to fit the body it's going on, which bone's which and all: somebody can be in one body and be somebody else already)
+  const body = id + ' ' + mesh.skeleton.bones.map((b) => b.name).join();
+  if (cut.has(body)) return cut.get(body);
   const jamal = id === 1;
   const names = mesh.skeleton.bones.map((b) => clean(b.name));
   const J = (n) => V().setFromMatrixPosition(mesh.skeleton.boneInverses[names.indexOf(n)].clone().invert());
@@ -161,8 +163,8 @@ function sew(mesh, id) {
     f.on(P('tails')).quad([0.012 * s, r - 0.18, z - 0.01], [0.165 * s, r - 0.18, z + 0.02], [0.15 * s, r, z + 0.03], [0, r, z], DEEP);
     f.on(P(n)).quad([0.04 * s, r - 0.62, z - 0.03], [0.14 * s, r - 0.5, z - 0.02], [0.165 * s, r - 0.18, z + 0.02], [0.012 * s, r - 0.18, z - 0.01], DEEP).tri([0.04 * s, r - 0.62, z - 0.03], [0.14 * s, r - 0.5, z - 0.02], [0.08 * s, r - 0.72, z - 0.035], [0, 0], [1, 0], [0.5, 1], GOLD);
   }
-  cut.set(id, { under: u.geometry(), over: f.geometry(), bones, slim: w });
-  return cut.get(id);
+  cut.set(body, { under: u.geometry(), over: f.geometry(), bones, slim: w });
+  return cut.get(body);
 }
 
 // (what they were holding, or wearing on their back: gone)

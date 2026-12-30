@@ -97,6 +97,11 @@ export const tallOf = (V, h, i) => (V.f?.all.get(h.id[i])?.do === 'duck' ? 1.25 
 export const footOf = (h, i) => (h.kind[i] === WATCHER ? -0.7 : 0);
 
 // --- What stops a shot before it gets there: a lid, or a dome. from [x, y, z] along d. Gives { t, id, what } ---
+// Is (x, z) in front of this one's lid? However close: a punch doesn't get past it either (the Groom, Dec 30: “The shielded enemies can be meleed from the front, defeating the purpose of their shield”)
+export function lidded(V, h, i, x, z) {
+  const f = V.f?.all.get(h.id[i]);
+  return Boolean(f && f.kind === PALLBEARER && f.lid && !(f.aside > 0) && !f.ally && (x - h.x[i]) * -Math.sin(h.yaw[i]) + (z - h.z[i]) * -Math.cos(h.yaw[i]) > 0);
+}
 export function shield(V, h, o, d, range) {
   let best = null;
   if (!V.f) return best;
@@ -318,11 +323,15 @@ export function walk(world, h, i, id, m, speed, dt, r = 0.35, brave = false) {
   const go = Math.min(d, speed * dt);
   const was = [h.x[i], h.z[i]];
   shift(h, i, (dx / d) * go, (dz / d) * go, r, brave, 1.35);
-  // (caught on the corner of something: along the side of it, one way and then the other, till it's round)
-  if (go > 0.001 && Math.hypot(h.x[i] - was[0], h.z[i] - was[1]) < go * 0.4) {
-    const e = (Math.floor(world.time / 1.4 + h.id[i] * 0.37) % 2 ? 1 : -1) * 1.1;
-    const [a, b] = shift(h, i, (-dz / d) * go * e, (dx / d) * go * e, r * 0.8, brave, 1.35);
-    if (!a && !b) shift(h, i, (-dx / d) * go, (-dz / d) * go, r * 0.8, brave, 1.35);
+  // (caught on something: along the side of it, and on round, the same way till it's clear; the other way, if that's no good either)
+  const slips = (world.slips ??= new Map());
+  const slip = slips.get(h.id[i]);
+  if (go > 0.001 && (Math.hypot(h.x[i] - was[0], h.z[i] - was[1]) < go * 0.4 || slip?.to > world.time)) {
+    const q = slip && world.time - slip.to < 2 ? slip : { e: h.id[i] % 2 ? 1 : -1, x: dx / d, z: dz / d, to: 0 };
+    if (!(slip?.to > world.time)) (q.to = world.time + 0.8 + Math.min(1.2, 1.4 / speed)), (q.x = dx / d), (q.z = dz / d), slips.set(h.id[i], q);
+    const at = [h.x[i], h.z[i]];
+    shift(h, i, -q.z * go * q.e, q.x * go * q.e, r * 0.8, brave, 1.35);
+    if (Math.hypot(h.x[i] - at[0], h.z[i] - at[1]) < go * 0.3) (q.e = -q.e), (q.to = world.time + 1.6), shift(h, i, -q.x * go, -q.z * go, r * 0.8, brave, 1.35);
   }
   return { dist, x: dx / d, z: dz / d };
 }
@@ -588,6 +597,17 @@ function usher(world, V, f, i, dt, q) {
   // (sat behind something for too long: it'll come over the top)
   if (q.p) { const still = f.camp && Math.hypot(q.m.x - f.camp[0], q.m.z - f.camp[1]) < 2.6; if (!still) f.camp = [q.m.x, q.m.z, 0]; else if ((f.camp[2] += dt) > C.camp && !see && q.d < 24 && f.cd <= 0) return (f.camp = null), doing(f, 'lob', 0.7), void say(world, 'lob', { id: f.id }); }
   if (f.cd <= 0 && see && q.d < 34 && (far < 1.2 || q.d < 9 || f.cd < -0.7) && ((V.f.aim.get('u' + q.id) ?? 0) < C.at + (f.camp?.[2] > C.still ? 2 : 0) || f.ally)) return V.f.aim.set('u' + q.id, (V.f.aim.get('u' + q.id) ?? 0) + 1), doing(f, 'aim', C.wind), void say(world, 'aim', { id: f.id });
+  // (it's all taller than they are: so out past the end of it, whichever end you can be seen from, and back when it's done)
+  if (f.cd > 0 || see || !s || f.perch || f.isle || !(f.spotN >= 0 && f.spotN < SPOTS.length)) f.peek = f.cd > 0 ? null : f.peek;
+  else if (far < 1.2 || f.peek) {
+    const n = f.spotN - (f.spotN % 4);
+    f.peek ??= [n + 2, n + 3].map((k) => SPOTS[k]).filter((p) => clearLine(p[0], p[1] + 1.9, p[2], q.m.x, q.m.y + 1.2, q.m.z)).sort((a, b) => Math.hypot(a[0] - h.x[i], a[2] - h.z[i]) - Math.hypot(b[0] - h.x[i], b[2] - h.z[i]))[0] ?? null;
+    if (f.peek) {
+      if (f.do === 'duck') doing(f, 'go');
+      const w = walk(world, h, i, 'peek' + f.id, { x: f.peek[0], y: f.peek[1], z: f.peek[2] }, C.run * 0.8, dt);
+      return void face(h, i, w.x, w.z, 7, dt);
+    }
+  }
   if (s && far > 0.5) {
     if (f.do === 'duck') doing(f, 'go');
     const w = walk(world, h, i, 'spot' + f.spotN, { x: s[0], y: s[1], z: s[2] }, (hurt ? C.push : C.run) * (f.led ? 1.05 : 1), dt);
