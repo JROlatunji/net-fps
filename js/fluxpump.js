@@ -80,8 +80,7 @@ export function smacked(w, c) {
   for (const g of c.guts) {
     const p = w.players.get(g.id);
     if (!p || p.c.down || g.t < GULP + 0.3) continue;
-    // (a bot has to get there, and have a look at him first)
-    if (p.bot ? nearPump(p.m, 2.1) && (g.by = (g.by ?? 0) + 1) > 15 : p.c.act && atPump(p.m)) return p;
+    if (p.c.act && atPump(p.m)) return p;
   }
   return null;
 }

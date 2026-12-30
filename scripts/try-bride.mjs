@@ -1,8 +1,8 @@
 // How would the bride go, with the rules changed? Played by scripts/partygoers.mjs. node scripts/try-bride.mjs [how many] [new | mixed | good] [games] [first seed]
 // RULES='{"crowd":0.5,"passing":0.2}' (level2.js BRIDE.rules); FUSE=8 for that long each; JSON=1 for a line a game; LOG=1 for what happens
-import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
-import { BRIDE, BRIDE_CP, LAB, inBelly } from '../js/level2.js';
-import { Guest, PARTIES, Party } from './partygoers.mjs';
+import { createWorld, tickWorld } from '../js/sim.js';
+import { BRIDE, BRIDE_CP, LAB } from '../js/level2.js';
+import { PARTIES, Party } from './partygoers.mjs';
 
 const n = Number(process.argv[2]) || 4;
 const kind = process.argv[3] || 'mixed';
@@ -17,8 +17,10 @@ const cast = ['groom', 'bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', '
 export function play(seed) {
   const w = createWorld({ map: LAB, seed, startCp: BRIDE_CP });
   const skill = PARTIES[kind]();
-  const who = Array.from({ length: n }, (_, k) => [addPlayer(w, 'p' + k, undefined, cast[k % 8]), new Guest(k, skill[(k + seed) % 8], seed)]);
-  const party = new Party(w, who, { talk: Number(process.env.TALK ?? 0.85) });
+  const party = new Party(w, Array.from({ length: n }, (_, k) => cast[k % 8]), Array.from({ length: n }, (_, k) => skill[(k + seed) % 8]), Number(process.env.TALK ?? 0.85));
+  const who = [...w.players.values()].map((p) => [p]);
+  party.step(T); // (or there'd be nobody's side to be on)
+  tickWorld(w, T);
   w.dir.told.add('wedding');
   Object.assign(w.dir.c, { act: 'hurt', t: 0 });
   const out = { n, kind, seed, done: false, t: 0, stage: [0, 0, 0, 0], wipes: 0, why: {}, lost: 0, bad: 0, made: 0, downs: 0, dead: 0, in: {}, hers: 0, theirs: 0, boom: {}, out: 0 };
@@ -30,20 +32,17 @@ export function play(seed) {
     for (const e of w.events) if (!was.has(e) && e.k === 'hurt') e.hers = true;
     return r;
   };
-  let [seq, act, late] = [0, '', []];
+  let [seq, act] = [0, ''];
   let [t, ray] = [0, null];
   for (; t < LIMIT && w.dir.stage === 'bride' && !['fall', 'loot', 'go', 'launch'].includes(w.dir.c?.act); t += T) {
-    const view = worldEntities(w);
-    late.push(view['h:0']?.a ?? []);
-    if (late.length > 8) late.shift();
     const c = w.dir.c;
     if (c.act !== act) {
       if (process.env.LOG) console.log(t.toFixed(1), act, '→', c.act, 'cables', c.poured, 'in', c.gut, 'eaten', who.filter(([p]) => p.eaten).map(([p]) => p.id).join(), 'hp', who.map(([p]) => (p.c.down ? 'X' : Math.round(p.c.hp))).join());
       act = c.act;
       if (act === 'ray') (ray = c.why), c.why === 'all' && out.out++;
     }
-    party.plan();
-    for (const [p, g] of who) applyInput(w, p.id, parseInput(party.input(p, g, view, late[Math.max(0, late.length - 1 - Math.round(lerp(8, 3, g.skill)))], w.time, T)));
+    party.step(T / 2);
+    party.step(T / 2);
     tickWorld(w, T);
     out.stage[Math.min(3, w.dir.c?.poured ?? 0)] += T;
     out.dead += (T * who.filter(([p]) => p.c.down).length) / n;
@@ -62,7 +61,6 @@ export function play(seed) {
   out.t = Math.round(t);
   return out;
 }
-const lerp = (a, b, k) => a + (b - a) * k;
 const all = [];
 for (let k = 0; k < games; k++) {
   const o = play(first + k);

@@ -35,15 +35,14 @@ import { solidAt } from './geo.js';
 import { INTERN, PSYCHO, RAT, damageHotdog, inCone, removeHotdog, spawnHotdog } from './horde.js';
 import { boom, noFlask, presses, stepFlask } from './chem.js';
 import { looking, sides } from './ward.js';
-import { dodge, packFling } from './fling.js';
-import { packField, ringIn, stepField, wallIn } from './field.js';
+import { packFling } from './fling.js';
+import { packField, stepField } from './field.js';
 import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
-import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, paceOf, pewBy, reseat, stepPews, tear, walled } from './pews.js';
+import { LAID, getUp, grip, newPews, packPews, paceOf, pewBy, reseat, stepPews, tear, walled } from './pews.js';
 import { BAD, chat } from './goochat.js';
 import { ALONE, JAR, pouredBy } from './pour.js';
-import { PEW, PEWS, fencesOf, fortOf, pewUnder, planOf, sectionOf, winds } from './pewplan.js';
-import { relay, wayTo } from './relayrun.js';
-import { legsIn } from './sweeps.js';
+import { PEW, fencesOf, fortOf, pewUnder, sectionOf, winds } from './pewplan.js';
+import { plays, relay, wayTo } from './relayrun.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { DOC, FILL, LIGHT, float, land, smacked } from './fluxpump.js';
 import { END, END_NOISES, END_SAYS, PRY, THROES, LAUNCH, LAUNCH_NOISES, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
@@ -498,7 +497,7 @@ function stopped(w, d, c, who, all, call) {
   c.doc = { at: 'out', t: 0 };
   w.events.push({ k: 'wedding', what: 'gurgle', x: c.b.x, y: UP + 4, z: c.b.z });
   w.events.push({ k: 'flux', p: who.id, x: BELLY.pump[0], y: UP + 2.6, z: BELLY.pump[1] + 1 });
-  Object.assign(c, { lit: 0, sure: 0, bots: 0, talked: 0 });
+  Object.assign(c, { lit: 0, sure: 0, talked: 0 });
   Object.assign(c.b, { act: 'idle', t: 0, cd: 2.5 });
   c.order.cd = 1.6;
   c.next = 0.3; // (and the first of them are up already)
@@ -575,13 +574,9 @@ function stepBelly(w, d, c, dt, all, on) {
   // the buttons: anybody outside, any of them. Hit a lit one and it goes out
   for (const p of all) {
     if (!up(p) || p.inside) continue;
-    let fit = !p.bot && p.c.act && c.swung[p.id] !== p.c.swings ? looking(p.m, K.buttons) : 0;
+    let fit = (!p.bot || p.pushing) && p.c.act && c.swung[p.id] !== p.c.swings ? looking(p.m, K.buttons) : 0; // (a bot only if it meant to: guest.js)
     if (fit && inCone(w.horde, p.m.x, p.m.y, p.m.z, p.m.yaw, 1.8, 0.9, 1).length) fit = 0;
     if (fit) c.swung[p.id] = p.c.swings;
-    else if (p.bot && w.time > (c.bots ?? 0)) {
-      const want = botButton(c, p, all);
-      if (want && Math.hypot(want.x - p.m.x, want.z - p.m.z) < 1.6) (fit = want.fit), (c.bots = w.time + 0.7);
-    }
     if (!fit || w.time - (c.hitAt[fit] ?? -9) < 0.6) continue;
     c.hitAt[fit] = w.time;
     c.lit ^= fit;
@@ -607,18 +602,6 @@ function stepBelly(w, d, c, dt, all, on) {
   if (c.bad && once('bad2')) next('bad2');
   if (!c.bad && once('made1b')) next('made1b');
 }
-// A bot works them out for itself if there's nobody real to; or if you've been at it a good long while, it helps, one at a time
-function botButton(c, p, all) {
-  const people = all.some((o) => !o.bot && !o.inside && up(o));
-  if (c.t < (people ? 38 : 6)) return null;
-  const left = menu(c.recipe & ~c.lit);
-  const wrong = menu(c.lit & ~c.recipe);
-  const bots = all.filter((o) => o.bot && up(o) && !o.inside);
-  const n = (wrong.length ? wrong : left)[bots.indexOf(p)];
-  return n === undefined ? null : K.buttons[n];
-}
-
-
 const openOut = (c) => c.guts.forEach((g) => (g.exit ||= 0.01));
 // How long it'll sit in the bowl
 const sits = (c) => (c.bad ? K.sour : K.sits);
@@ -829,31 +812,10 @@ export function packBride(c) {
 }
 
 // --- The bots ------------------------------------------------------------------------------
-// Something coming along the floor at p, right now? Then jump. (They see most of them)
-export function jumps(w, p) {
-  const c = w.dir.c;
-  if (!c?.pews || p.inside || p.c.down || (c.order.n * 5 + p.id.charCodeAt(p.id.length - 1) * 7) % 10 < 2) return false;
-  const s = Math.min(legsIn(c.pews, p.m)?.s ?? 9, ringIn(c.field, p.m)?.s ?? 9);
-  return s > 0.03 && s < 0.2;
-}
-// Somewhere else to be: out from under a pew that's coming down, or wherever there's a gap in the lines
-function mind(c, p) {
-  const { x, z } = p.m;
-  if (c.pews.t < LAID) for (let k = 0; k < PEWS; k++) {
-    const left = landsAt(k) - c.pews.t;
-    if (left < 0 || left > 1.3) continue;
-    const [px, pz, turn] = planOf(c.pews.lay)[k];
-    const [hx, hz] = turn % 2 ? [0.4, 2.2] : [2.2, 0.4];
-    if (Math.abs(x - px) > hx + AIR.r + 0.35 || Math.abs(z - pz) > hz + AIR.r + 0.35) continue;
-    return hx < hz ? [px + (x < px ? -1 : 1) * 1.5, UP, z] : [x, UP, pz + (z < pz ? -1 : 1) * 1.5];
-  }
-  const o = wallIn(c.field, p.m);
-  return o && !o.in && o.s < 3.6 && (c.order.n * 3 + p.id.charCodeAt(p.id.length - 1) * 7) % 10 > 1 ? [o.x, UP, z] : null;
-}
+// What there is for one of them to do. How they go about it, and what they see coming, is guest.js
 const nearest = (list, x, z) => list.reduce((a, p) => (!a || Math.hypot(p.m.x - x, p.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? p : a), null);
-export function brideJob(w, p) {
-  const job = jobOf(w, p);
-  const c = w.dir.c;
+export const brideJob = (w, p) => onFoot(w.dir.c, p, jobOf(w, p));
+export function onFoot(c, p, job) {
   if (!job || p.inside || job.job === 'flee' || !winds(c.pews.lay) || c.pews.t < LAID) return job;
   // (the last cable: round the ends of the pews)
   const at = wayTo(c.pews.lay, p.m, job.at);
@@ -883,11 +845,9 @@ function jobOf(w, p) {
   };
   if (p.inside && c.act === 'vortex') return { at: [BELLY.pump[0], UP, BELLY.pump[1] + 2], job: 'take' }; // (and smack him: fluxpump.js)
   if (p.inside) return c.guts.some((g) => g.exit) ? { at: [BELLY.out[0], UP, BELLY.out[1]], job: 'go' } : fight();
-  const away = dodge(c, p) ?? mind(c, p);
-  if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);
   const holder = c.by ? w.players.get(c.by) : null;
-  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder && (sectionAt(c, q.m) === sectionAt(c, o.m) || (q.mut && winds(c.pews.lay)))), o.m.x, o.m.z) === p);
+  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => plays(q) && q !== holder && (sectionAt(c, q.m) === sectionAt(c, o.m) || (q.mut && winds(c.pews.lay)))), o.m.x, o.m.z) === p);
   if (down && !(c.act === 'vortex' && c.t > c.blow - 3)) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
   // (round her: at so many m, at so much of an angle from where somebody is)
   const about = (from, r, a) => {
@@ -895,10 +855,9 @@ function jobOf(w, p) {
     return [b.x + Math.sin(t) * r, UP, b.z + Math.cos(t) * r];
   };
   if (c.act === 'vortex' || (c.act === 'hurt' && c.t > K.rest(all.length) - 2)) {
-    // hold on, all of you, spread out along the pews. (Somebody real goes first, every time: a bot only lets go when they've all been)
-    const bots = ups.filter((o) => o.bot);
+    // hold on, all of you, spread out along the pews. (Who lets go is guest.js)
+    const bots = ups.filter((o) => plays(o));
     const k = bots.indexOf(p);
-    const mine = bots.find((o) => !o.eaten) === p && !fresh(all).some((o) => !o.bot) && !c.guts.length && !all.some((o) => o.air); // (and never two at once: his, Dec 26)
     const s = p.m.x < GLASS ? 0 : 1;
     const post = K.posts.reduce((a, z) => (Math.abs(z - p.m.z) < Math.abs(a - p.m.z) ? z : a), K.posts[0]);
     const spots = [];
@@ -906,19 +865,11 @@ function jobOf(w, p) {
     // (nearly out of time, and not there yet? Whatever's nearest, whoever else has got hold of it: nobody's to be sucked in who didn't mean to be)
     const [x, z] = (c.act === 'vortex' && c.t > c.blow - 2 && grip(p.m)) || (spots[k] ?? [inFrom(s, 1), post]); // (a post, while they're all up in the air)
     const at = [x, UP, z];
-    return { at: p.grip || holdBy(p.m) ? [p.m.x, p.m.y, p.m.z] : at, job: mine && c.act === 'vortex' && c.t > c.blow + 1 + (k % 2) * 0.4 ? 'let' : 'hold' };
+    return { at: p.grip || holdBy(p.m) ? [p.m.x, p.m.y, p.m.z] : at, job: 'hold' };
   }
   if (FLASK.includes(c.act)) {
     const job = passing(w, c, p, ups);
     if (job) return job;
-  }
-  if (c.act === 'belly') {
-    const o = botButton(c, p, all);
-    if (o) return { at: [o.x, UP, o.z - 0.9], job: 'go' };
-  }
-  if (['sweep', 'slam'].includes(b.act) && b.t < 0.9) {
-    const r = Math.hypot(p.m.x - b.x, p.m.z - b.z) || 1;
-    if (r < K.sweep.r + 0.6) return { at: [p.m.x + ((p.m.x - b.x) / r) * 3, UP, p.m.z + ((p.m.z - b.z) / r) * 3], job: 'flee' };
   }
   return fight();
 }
@@ -941,8 +892,8 @@ function passing(w, c, p, ups) {
   };
   if (c.act === 'ready' && walled(c.pews) && c.pews.t < LAID) {
     // (they're coming down. Wherever there's nobody real, a bot goes; and the rest where there's fewest)
-    const many = Array.from({ length: last + 1 }, (_, n) => ups.filter((o) => !o.bot && sectionAt(c, o.m) === n).length);
-    const bots = ups.filter((o) => o.bot).sort((x, y) => x.m.z - y.m.z || (x.id < y.id ? -1 : 1)); // (nearest her first)
+    const many = Array.from({ length: last + 1 }, (_, n) => ups.filter((o) => !plays(o) && sectionAt(c, o.m) === n).length);
+    const bots = ups.filter((o) => plays(o)).sort((x, y) => x.m.z - y.m.z || (x.id < y.id ? -1 : 1)); // (nearest her first)
     c.posts ??= {};
     if (c.posts.lay !== c.pews.lay || c.posts.turns !== c.pews.turns) c.posts = { lay: c.pews.lay, turns: c.pews.turns };
     for (const o of bots) if (c.posts[o.id] === undefined) {
@@ -955,15 +906,15 @@ function passing(w, c, p, ups) {
   const mine = sectionAt(c, p.m);
   if (c.act === 'ready') {
     const by = clean.filter((o) => sectionAt(c, o.m) === 0);
-    const me = nearest(by.filter((o) => o.bot), K.stand.x, K.stand.z);
-    if (p === me && (!by.some((o) => !o.bot) || c.t > CHEM.shy + 6)) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
+    const me = nearest(by.filter((o) => plays(o)), K.stand.x, K.stand.z);
+    if (p === me && (!by.some((o) => !plays(o)) || c.t > CHEM.shy + 6)) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
     return p.mut || !mine ? null : { at: post(mine), job: 'catch' };
   }
   if (holder === p) {
     const mark = ROOM.finish(c, p.m, true);
     if (mine < last) {
       const far = (o) => Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z);
-      const on = clean.filter((o) => o !== p && sectionAt(c, o.m) === mine + 1).sort((x, y) => (x.bot ? 2 : 0) - (y.bot ? 2 : 0) + far(x) - far(y));
+      const on = clean.filter((o) => o !== p && sectionAt(c, o.m) === mine + 1).sort((x, y) => (plays(x) ? 2 : 0) - (plays(y) ? 2 : 0) + far(x) - far(y));
       const to = on.find((o) => far(o) < CHEM.lob[2] + 0.8);
       return { at: [Math.max(1, Math.min(26, (on[0] ?? p).m.x)), UP, zs[mine] + 1.35], job: 'carry', to, lob: c.fuse < 0.9 };
     }
@@ -974,8 +925,8 @@ function passing(w, c, p, ups) {
   }
   if (c.act === 'floor' || (c.act === 'fly' && c.land)) {
     const n = sectionAt(c, { z: c.land[2] });
-    const real = clean.some((o) => !o.bot && sectionAt(c, o.m) === n && Math.hypot(o.m.x - c.land[0], o.m.z - c.land[2]) < 5) && (c.act === 'fly' || c.fuse > 1.8);
-    if (!real && nearest(clean.filter((o) => o.bot && sectionAt(c, o.m) === n), c.land[0], c.land[2]) === p) return { at: [c.land[0], UP, c.land[2]], job: 'take' };
+    const real = clean.some((o) => !plays(o) && sectionAt(c, o.m) === n && Math.hypot(o.m.x - c.land[0], o.m.z - c.land[2]) < 5) && (c.act === 'fly' || c.fuse > 1.8);
+    if (!real && nearest(clean.filter((o) => plays(o) && sectionAt(c, o.m) === n), c.land[0], c.land[2]) === p) return { at: [c.land[0], UP, c.land[2]], job: 'take' };
   }
   // in there with her, and somebody else has got it? Keep her looking the other way
   if (holder && last && mine === last && sectionAt(c, holder.m) === last) {
