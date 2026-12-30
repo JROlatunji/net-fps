@@ -41,9 +41,14 @@ export class Drill extends Brawl {
     if(t>4.9){keys[0]=t<6.25?10:2;keys[1]=t<6.25?0:9;}
     return keys;
   }
-  tick(leftKnee){
+  freeStep(leftKnee){
+    // The other knee follows the player. Flex the hips with the shins
+    // and lift the shield out of the way while either axis is active.
+    const hip=leftKnee&1 ? 2 : 0;
+    this.step([0,0,0,leftKnee,leftKnee,leftKnee?2:0,hip,hip]);
+  }
+  tick(){
     const keys=this.controls();
-    if(leftKnee!==undefined)keys[4]=leftKnee;
     const t=this.t-this.launch;
     if(t>3.42 && !this.bolt){
       this.bolt=this.world.createDynamicBody({userData:'bolt',position:Vec2(69,25),linearVelocity:Vec2(-16,-9),gravityScale:0,bullet:true});

@@ -11,7 +11,7 @@ export function playDrill(view,interactive=false){
   const {camera,scene,ps1,renderer}=view;
   const arena=new Arena(view);
   const practice=interactive ? kneePractice() : null;
-  let bots=practice?.sim ?? new Drill();
+  const bots=practice?.sim ?? new Drill();
   const bar=(x,y,z,w,h,d,color)=>{
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
     scene.add(m);
@@ -34,10 +34,8 @@ export function playDrill(view,interactive=false){
     start??=now;
     const clock=Math.min(18,(now-start)/1000);
     const end=clock+Math.min(clock,8)*.55;
-    if(practice){
-      bots=practice.update(now);
-      if(bots.t<previous)previous=bots.t;
-    }else while(bots.t+STEP<=end)bots.tick();
+    if(practice)practice.update(now);
+    else while(bots.t+STEP<=end)bots.tick();
     const state=bots.snapshot();
     state.link=LINK;
     arena.pose(state,false,arena.pilots[0]);
@@ -59,7 +57,7 @@ export function playDrill(view,interactive=false){
       trail.position.copy(bolt.position).addScaledVector(dir,-2);
       trail.rotation.z=Math.atan2(v.y,v.x);
     }
-    const jump=ramp(x,24,30)*(1-ramp(t,1.7,2.6));
+    const jump=practice ? ramp(state.parts[0][1]-ground(x),11,16) : ramp(x,24,30)*(1-ramp(t,1.7,2.6));
     aim.set(x+3,ground(x)+7.6+jump*3.1,0);
     camera.position.set(x+11,ground(x)+4.2,26+jump*4);
     if(t>2.57 && t<5.07){
