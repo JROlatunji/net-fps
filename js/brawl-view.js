@@ -1,3 +1,4 @@
+import {sentinelView} from './sentinel-view.js';
 // All players see the same machine. During assembly each camera follows
 // its own pilot's head bone all the way to the socket on that machine.
 import { Group } from 'three';
@@ -22,6 +23,7 @@ export class Arena {
     this.shadows=practiceGround(this.hills,clearSky);
     this.crown=ascension(scene);
     this.sound=footfalls();
+    this.enemy=sentinelView(scene,this.sound);
     this.lastLink=0;
     this.lastStrike=[-1,-1];
     this.track=0;
@@ -177,6 +179,7 @@ export class Arena {
     if (title || t<LINK) this.sound.link(this.lastLink,title ? 0 : t);
     this.lastLink=title || t>=LINK ? 0 : t;
     this.pose(s,title,focus);
+    this.enemy(s.enemy);
     const pull=fade(t,3.69,5.35);
     const gather=fade(t,8.88,10.42);
     const aloft=1-fade(t,10.14,11.04);
@@ -218,10 +221,11 @@ export class Arena {
     const close=mix(4.05,fit,grow)+1.26*aim-.66*Math.sin(Math.PI*fade(t,.12,1.21));
     // Widen the lens through the reveal, descending to spectator height.
     const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope+7.7*display+1.25*aloft;
+    if(s.enemy)target.set(this.track+5.4,ground(this.track)+10.2,0);
     camera.fov=mix(39,52,pull);
     camera.updateProjectionMatrix();
     const width=mix(2.9,sword ? 7.9 : focus.tool ? 8.1 : 6.3,grow);
-    const dist=Math.max(mix(close,wide,pull),mix(width,25+17*display,pull)/(1.94*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
+    const dist=Math.max(s.enemy?31:0,mix(close,wide,pull),mix(width,25+17*display,pull)/(1.94*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
     const elevation=Math.max(pitch,Math.asin(clamp((ground(this.track)+1.55+rise*1.85-target.y)/dist,-1,1)));
     camera.position.setFromSphericalCoords(dist,halfTurn-elevation,yaw).add(target);
     camera.position.y-=.17*kick;

@@ -1,3 +1,4 @@
+import {Sentinels} from './sentinels.js';
 import {limbMarkers} from './limb-markers.js';
 import { DefaultLoadingManager } from 'three';
 import { Brawl, STEP } from './ragdoll.js';
@@ -127,6 +128,8 @@ export function playFight(view) {
     clear();
     if (!room.code && preferred>=0) takeSeat(preferred);
     sim=new Brawl();
+    sim.enemy=new Sentinels();
+    sim.enemy.update(sim);
     phase=skip?'fight':'link';
     link=skip?LINK:0;
     beat=idle=acc=0;
@@ -235,11 +238,13 @@ export function playFight(view) {
           for(const seat of [3,4]){
             if(room.occupied & (1<<seat))followKnee(inputs,room.occupied,seat);
           }
+          sim.enemy.assist(inputs,room.occupied);
           sim.step(inputs);
+          sim.enemy.update(sim);
           acc-=STEP;
         }
       }
-      state={...sim.snapshot(),feet:sim.footContacts(),phase,inputs,link};
+      state={...sim.snapshot(),enemy:phase==='fight'?sim.enemy?.state:null,feet:sim.footContacts(),phase,inputs,link};
       if (now-sent>33 && room.members.size) {room.publish(state);sent=now;}
     }
     ui(state);

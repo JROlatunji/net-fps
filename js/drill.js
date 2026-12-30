@@ -57,8 +57,10 @@ export class Drill extends Brawl {
       followKnee(inputs,1<<mine,knee,this.paired);
     }
     // Arm and equipment pilots start with the leg crew in a neutral stance.
+    this.enemy?.assist(inputs,1<<mine);
     this.inputs=inputs;
     this.step(inputs);
+    this.enemy?.update(this);
   }
   tick(){
     const keys=this.controls();

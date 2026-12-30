@@ -38,6 +38,7 @@ export function playDrill(view,interactive=false){
     const end=clock+Math.min(clock,8)*.55;
     if(practice)practice.update(now);
     else while(bots.t+STEP<=end)bots.tick();
+    arena.enemy(bots.enemy?.state);
     const state=bots.snapshot();
     state.link=LINK;
     arena.pose(state,false,arena.pilots[0]);
@@ -69,7 +70,11 @@ export function playDrill(view,interactive=false){
       aim.set(46,10-2*ramp(t,6.6,7.45),1);
       camera.position.set(54,6,26-4*ramp(t,6.8,8.4));
     }
-    camera.fov=47;
+    if(practice){
+      aim.set(x+5,ground(x)+10+2*jump,0);
+      camera.position.set(x+12,ground(x)+6,31+2*jump);
+    }
+    camera.fov=practice ? 47+10*(1-ramp(camera.aspect,.65,1.2)) : 47;
     camera.position.sub(aim).multiplyScalar(Math.max(1,(practice ? .83 : 1.6)/camera.aspect)).add(aim);
     camera.lookAt(aim);
     camera.updateProjectionMatrix();

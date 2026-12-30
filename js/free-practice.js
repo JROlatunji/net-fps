@@ -1,3 +1,4 @@
+import {Sentinels} from './sentinels.js';
 import {Drill} from './drill.js';
 import {STEP} from './ragdoll.js';
 import {crewDisplay} from './crew-display.js';
@@ -23,6 +24,8 @@ export function freePractice(){
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{keys.clear();stick.release();});
   const sim=new Drill();
+  sim.enemy=new Sentinels();
+  sim.enemy.update(sim);
   const display=crewDisplay(hud);
   function select(seat){
     if(!Number.isInteger(seat)||!seats[seat])return;
