@@ -75,11 +75,16 @@ try {
   await drag('touchStart',181);
   await drag('touchMove',119);
   await host.waitForFunction(()=>testGame.fight.sim.motors[7].j.getJointAngle() < -0.65);
+  // The planted foot resists a hip swing. Keep the knee folded while
+  // the other player swings the thigh, then let the foot land.
+  await host.keyboard.down('w');
+  await host.waitForFunction(()=>{
+    const {motors}=testGame.fight.sim;
+    return motors[6].j.getJointAngle()>.72 && motors[7].j.getJointAngle()<-.65;
+  });
+  await host.keyboard.up('w');
   await drag('touchEnd');
   await host.waitForFunction(()=>testGame.fight.sim.motors[7].j.getJointAngle() > -0.55);
-  await host.keyboard.down('w');
-  await host.waitForFunction(()=>testGame.fight.sim.motors[6].j.getJointAngle() > 0.4);
-  await host.keyboard.up('w');
   extras[0].close();
   await host.waitForFunction(()=>testGame.fight.room.members.size===6);
   await host.keyboard.press('Escape');
