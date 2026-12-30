@@ -170,7 +170,10 @@ function toggle() {
 }
 export let fight;
 const boss=params.has('boss') || document.documentElement.hasAttribute('data-boss');
-if(boss)document.body.classList.add('boss-game');
+if(boss){
+  document.body.classList.add('boss-game');
+  resize();
+}
 const tryJump=(boss && !params.has('lan')) || params.has('jump') || document.documentElement.hasAttribute('data-jump');
 if (practice && (params.has('drill') || tryJump)) {
   const {playDrill}=await import('./drill-view.js');

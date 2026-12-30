@@ -22,13 +22,15 @@ export function limbMarkers(hud,arena){
     return {unit,seat,line,badge};
   });
   const p=new Vector3();
+  let width,height;
   function project(object,y=0,z=0){
     object.localToWorld(p.set(0,y,z)).project(arena.camera);
-    return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
+    return [(1+p.x)*width/2,(1-p.y)*height/2];
   }
   return (inputs,mine)=>{
+    ({width,height}=arena.renderer.domElement);
     arena.camera.updateMatrixWorld();
-    const size=Math.min(1.35,Math.max(.78,Math.min(innerWidth,innerHeight)/560));
+    const size=Math.min(1.35,Math.max(.78,Math.min(width,height)/560));
     const gap=24*size;
     for(const m of markers){
       const u=m.unit;
@@ -48,8 +50,8 @@ export function limbMarkers(hud,arena){
           const sx=d?shift*dx/d:shift,sy=d?shift*dy/d:0;
           a.x-=sx;a.y-=sy;b.x+=sx;b.y+=sy;
         }
-        a.x=Math.max(gap/2,Math.min(innerWidth-gap/2,a.x));
-        a.y=Math.max(gap/2,Math.min(innerHeight-gap/2,a.y));
+        a.x=Math.max(gap/2,Math.min(width-gap/2,a.x));
+        a.y=Math.max(gap/2,Math.min(height-gap/2,a.y));
       }
     }
     for(const {unit:u,seat,line,badge,x,y,anchor} of markers){

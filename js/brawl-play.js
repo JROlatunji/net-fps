@@ -7,7 +7,7 @@ import {crewDisplay} from './crew-display.js';
 import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
 import { beatTicks, helpers, pilotMovement, followKnee, order, seats, soloSeat } from './limbs.js';
-import { IS_TOUCH, TouchControls } from './touch.js';
+import { IS_TOUCH, TouchControls, stickPoint } from './touch.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -82,10 +82,10 @@ export function playFight(view) {
   // Reuse horizontal movement while paused. Never reassign a network seat.
   let swipe;
   addEventListener('pointerdown',e=>{
-    swipe=phase==='paused' && !e.target.closest('button') ? e.clientX : null;
+    swipe=phase==='paused' && !e.target.closest('button') ? stickPoint(e)[0] : null;
   });
   addEventListener('pointerup',e=>{
-    if (swipe!=null && Math.abs(e.clientX-swipe)>36) cycle(Math.sign(e.clientX-swipe));
+    if (swipe!=null && Math.abs(stickPoint(e)[0]-swipe)>36) cycle(Math.sign(stickPoint(e)[0]-swipe));
     swipe=null;
   });
   function pause() {

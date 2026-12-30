@@ -90,6 +90,7 @@ export function playDrill(view,interactive=false){
     ps1.begin();
     renderer.render(scene,camera);
     ps1.end();
+    arena.closeup?.(practice?.mine);
     if(!practice && clock===18)renderer.setAnimationLoop(null);
   });
 }

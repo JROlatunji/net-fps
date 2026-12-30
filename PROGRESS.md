@@ -514,3 +514,4 @@ errors, real frame rate.
 - Dec 30: **Yog shield arm reach**. Up lifts shoulder and elbow together, down guards low, left reaches and right centers. Verified a vertical touchscreen drag through Fork Lash and simulated arm inputs through all five attacks.
 - Dec 30: **Straight shield arm against Yog**. Lock the left elbow, drive all four poses from the shoulder and move the wrist rings onto the new arc. Tested all five attacks and portrait touch input.
 - Dec 30: **Straight sword arm against Yog**. Both arms use the same shoulder controls. Blade pitch is independent. Retuned all five eye positions and tested the full fight and a portrait touchscreen raise.
+- Dec 30: **Landscape boss view and limb camera**. Rotate portrait layouts and stick coordinates together. A separate inset tracks the selected pilot in solo and shared fights. Verified eight seats, portrait touch, landscape resize and LAN observer.

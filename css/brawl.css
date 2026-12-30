@@ -118,3 +118,27 @@
 .boss-game .crew-mode {display:none}
 @media(max-width:550px) and (orientation:portrait) {.yog-status{top:24%;font-size:10px}}
 @media(max-height:450px) {.yog-status{top:1%;font-size:9px;padding:.35em .7em}}
+
+/* Keep one landscape coordinate system even in offline mobile browsers. */
+body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
+.boss-game .crew-mode {display:none}
+.boss-game .limb-camera {
+  position:absolute;pointer-events:none;box-sizing:border-box;
+  box-shadow:0 0 0 2px #ffcb55,0 4px 16px #02112a55;
+  background:linear-gradient(#071325cf,transparent 20%),
+    repeating-linear-gradient(0deg,#91ddff0c 0 1px,transparent 1px 20px),
+    repeating-linear-gradient(90deg,#91ddff0c 0 1px,transparent 1px 20px);
+  color:#ffda79;font:800 clamp(9px,1.4vmin,15px) system-ui;letter-spacing:.09em;
+  text-transform:uppercase;white-space:pre;padding:.35em .6em;
+}
+@media (orientation:portrait) {
+  body.boss-game {width:100dvh;height:100vw;inset:0 auto auto 100vw;transform-origin:0 0;transform:rotate(90deg)}
+  .boss-game canvas {width:100%;height:100%}
+  .boss-game .yog-status {top:2%;font-size:clamp(9px,2.4vw,16px)}
+  .boss-game .crew-panel div {height:1.7em}
+  .boss-game .knee-keys {bottom:2.4%}
+}
+@media(max-width:450px),(max-height:450px) {
+  .boss-game .crew {font-size:10px}
+  .boss-game .knee-keys {gap:.85em;padding:.6em}
+}

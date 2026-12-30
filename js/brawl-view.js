@@ -1,3 +1,4 @@
+import {limbCamera} from './limb-camera.js';
 import {bossCamera,bossView} from './yog-view.js';
 import {sentinelView} from './sentinel-view.js';
 // All players see the same machine. During assembly each camera follows
@@ -31,6 +32,7 @@ export class Arena {
     this.time=0;
     this.pilots=show.rig.units.slice(1);
     this.lights=assemblyLights(scene,this.pilots);
+    if(boss)this.closeup=limbCamera(this);
     this.core=show.rig.units[0];
     this.core.burst.visible=false;
   }
@@ -241,5 +243,6 @@ export class Arena {
     ps1.begin();
     renderer.render(scene,camera);
     ps1.end();
+    this.closeup?.(s.enemy?.boss ? mine : -1,true);
   }
 }
