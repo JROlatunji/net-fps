@@ -117,10 +117,10 @@ export class Arena {
     const [x,y]=s.parts[0];
     const [bx,by]=s.boss;
     const link=s.link;
-    const t=s.t+link;
+    const t=s.t+link+s.end;
     time.value=t;
     this.pose(s,title);
-    const age=s.hit ? s.t-s.hit[0] : 10;
+    const age=s.hit ? s.t+s.end-s.hit[0] : 10;
     const hit=Math.exp(-8*age);
     foe.root.visible=link>5;
     foe.act(t,s.enemy ? 'idle' : 'die',s.enemy ? 0 : s.end);
