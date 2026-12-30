@@ -29,6 +29,7 @@ const leaf = join(root, 'node_modules', '@net-mesh', 'browser', 'dist');
 
 async function copyStatic() {
   mkdirSync(join(out, 'js'), { recursive: true });
+  copyFileSync(join(root, 'combine.html'), join(out, 'combine.html'));
   // Keep the shared page URL stable while invalidating changed entry bundles.
   let html = readFileSync(join(root, 'index.html'), 'utf8');
   const build = createHash('sha256');
@@ -118,7 +119,7 @@ async function copyStatic() {
   }
 }
 
-const entries = ['js/main.js', 'css/style.css', 'css/cultcall.css'];
+const entries = ['js/main.js', 'js/combine-view.js', 'css/style.css', 'css/cultcall.css'];
 const options = (dev) => ({
   absWorkingDir: root,
   entryPoints: entries,

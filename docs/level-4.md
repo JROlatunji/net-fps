@@ -1,18 +1,30 @@
 # Level 4: Yog-Sausoth
 
-The last level of the whole game (his, Dec 29). **There's no level yet: only the two of them, made and put by.** Nothing in the game uses them.
+The last level of the whole game (his, Dec 29). **There's no playable level yet.** The combination scene runs on its own.
 
-## What he's said
+## The Covenant · combination study
+
+Run `npm run build`, serve `dist/` and open [combine.html](../combine.html). Tap or press Space to pause, resume or replay. Drag to orbit, use the arrows to step a quarter second and Home to restart.
+
+- `combine.html` starts with Jamal, the Best Man, the DJ, the Ex and the Ring Bearer.
+- `combine.html?crew=groom,bestman,dj,ex,ring,maid,photo,manager,caterer,flower,mother,bartender,crasher` shows every character.
+- `combine.html?crew=flower&t=16.5` opens on the final solo pose. Any time in seconds works.
+
+This is a new model and rig (`js/covenant.js`). The scene uses the powered suits from level 3. Jamal takes the centre if present. The next four players form the gauntlets and boots. Additional players form the fan behind the helmet. Unoccupied limbs use ivory armour.
+
+For a match roster, construct `new Combine(game)` from `js/combine.js` after the cast loads, add its `root` to the scene and call `at(seconds)` using the shared clock. The standalone viewer supplies its own roster and camera. Test a solo guest, five players and sixteen players with `node scripts/test-combine.mjs` after building.
+
+## Earlier direction
 
 - You fight Yog-Sausoth, **as a team**. (That's its name: his pick. It was Dogithuluru.)
 - **All of you combine into one giant to do it**, like the picture he sent: a robot whose limbs are five others, with an animal's head on each fist and foot.
 - **It's in the atmosphere, on the way back to Earth.**
-- **Level 3 ends with the station turning into Yog-Sausoth.** Combining is the **start of level 4**, and it isn't to be done yet.
+- **Level 3 ends with the station turning into Yog-Sausoth.** Combining is the **start of level 4**.
 - **The fight's gameplay: don't script it.** (There was a scene of it, to look at. He had it out: `git show d74b7cd:js/duel.js`.)
 - **Yog-Sausoth's the long one from the end of level 3, not one that stands up like a person** (“less Eldritch”, Dec 29: he saw both and likes this one much better). Whatever makes it easier to fight, it stays that strange. (The other: `git show 15e321d:js/colossus.js`.)
 - **No faces floating about in space by themselves** (“illogical”): when you combine, each head comes in on the limb it's part of.
 
-## What there is (how it looks is Claude's, NOT approved)
+## Earlier models (unused in the combination study)
 
 | | |
 |---|---|
