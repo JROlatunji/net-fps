@@ -2,7 +2,7 @@
 
 ## The Covenant · eight-player walking practice
 
-Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a 10.4-second transformation sequence of their own powered suit folding into a limb, sword or shield. The camera follows the pilot to their station, holds on the lock, then pulls out to reveal the whole team. The TV camera follows the Groom into the right shoulder.
+Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a 15-second transformation sequence of their own powered suit folding into a limb, sword or shield. After the personal crest, all eight pieces hover apart around the suspended chassis. The thighs, boots, arms and equipment lock in pairs before the machine lands. Tap or press a key as the offline sequence starts to enable sound. The TV camera follows the Groom into the right shoulder.
 
 The white practice arena has a flat starting circle, rolling hills in both directions and markers ten metres apart. The counter tracks signed displacement from the start. There are no enemies, damage or time limits.
 

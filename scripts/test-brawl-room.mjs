@@ -54,15 +54,25 @@ try {
   console.log('Eight distinct seats',claims);
   await host.click('[data-action=play]');
   await host.waitForSelector('[data-phase="link"]');
-  // Only this controller’s pilot should still be in flight when the
-  // supporting cast has docked. Both cameras reveal the same rig at 10.4s.
-  for (const [page,seat] of [[host,6],[guest,3]]) {
-    await page.waitForFunction(n=>{
+  // Both cameras must see the complete separated formation, then the
+  // hips, knees, arms and equipment lock in that order.
+  await Promise.all([host,guest].map(async page=>{
+    await page.waitForFunction(()=>{
       const units=testGame.show.rig.units.filter(u=>u.pilot);
-      return units.every(u=>u.locked===(u.station!==n));
-    },seat,{timeout:60000});
+      return units.length===8 && units.every(u=>u.travel.visible && !u.locked && u.dock===0) &&
+        units.every(u=>Math.abs(u.travel.position.x)>2) &&
+        units.filter(u=>u.tool).every(u=>Math.abs(u.travel.position.x)>11) &&
+        units.filter(u=>u.forearm).every(u=>u.travel.position.y>18);
+    },null,{timeout:90000});
     assert.equal(await page.locator('header:visible,footer:visible').count(),0);
-  }
+    for (const count of [2,4,6]) {
+      await page.waitForFunction(n=>{
+        const units=testGame.show.rig.units.filter(u=>u.pilot);
+        const order=[6,7,3,4,0,5,1,2].slice(0,n);
+        return units.every(u=>u.locked===order.includes(u.station));
+      },count,{timeout:60000});
+    }
+  }));
   await guest.waitForSelector('[data-phase="fight"]',{timeout:90000});
   assert.equal(await guest.locator('button:visible').count(),1);
   assert.equal(await host.locator('button:visible').count(),0);

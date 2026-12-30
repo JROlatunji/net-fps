@@ -1,3 +1,5 @@
+import { DefaultLoadingManager } from 'three';
+
 // One short metal impact with a longer low rumble. Generate the sample
 // once on the first player gesture, then scale it by the solver impulse.
 export function thud(rate) {
@@ -20,7 +22,8 @@ export function thud(rate) {
 export const cues=[
   [.16,1.22,.76,true],[.73,1.35,.57,false],[1.33,.78,.84,true],
   [2.44,1.6,.45,false],[2.93,1.82,.46,false],[3.46,1.18,.79,false],
-  [3.76,.52,.82,true],[5.9,.88,1,false],[6.45,.84,.76,true],[7.48,.64,1,false]
+  [3.76,.52,.82,true],[6.47,1.28,.55,true],[7.36,1.35,.92,false],[8.21,1.1,.95,false],
+  [9.06,.94,1,false],[9.91,1.43,.94,false],[10.02,.82,.72,true],[11.04,.61,1,false]
 ];
 export function rush(rate) {
   const samples=new Float32Array(rate*1.4|0);
@@ -36,12 +39,17 @@ export function rush(rate) {
   return samples;
 }
 export function footfalls() {
-  let ctx,buffer,wind;
+  let ctx,buffer,wind,score,playing;
+  const music=fetch(DefaultLoadingManager.resolveURL('audio/fanfare.mp3'))
+    .then(r=>r.arrayBuffer()).catch(()=>null);
   function unlock() {
     if (!window.AudioContext) return;
     ctx??=new AudioContext();
     ctx.resume().catch(()=>{});
     if (buffer) return;
+    music.then(async bytes=>{
+      if (bytes) score=await ctx.decodeAudioData(bytes);
+    }).catch(()=>{}); // Mechanical cues still work without music.
     const samples=thud(ctx.sampleRate);
     buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate);
     buffer.copyToChannel(samples,0);
@@ -64,6 +72,18 @@ export function footfalls() {
   return {
     step:(power,foot)=>play(power,foot ? .94 : 1),
     link:(from,to)=>{
+      if (playing && (to===0 || to<from)) {
+        playing.stop();
+        playing=null;
+      }
+      if (!playing && score && ctx.state==='running' && to>0 && to<score.duration) {
+        playing=ctx.createBufferSource();
+        playing.buffer=score;
+        const gain=ctx.createGain();
+        gain.gain.value=.57;
+        playing.connect(gain).connect(ctx.destination);
+        playing.start(0,to);
+      }
       for (const [at,speed,power,air] of cues)
         if (from<at && to>=at && to-at<.28) play(power,speed,air);
     }

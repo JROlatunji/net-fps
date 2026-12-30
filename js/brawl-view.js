@@ -1,14 +1,14 @@
 // All players see the same machine. During assembly each camera follows
 // its own pilot's head bone all the way to the socket on that machine.
 import { Group } from 'three';
-import { ascension } from './ascension.js';
+import { ascension, assemblyLights } from './ascension.js';
 import { V, mix, soft, clamp } from './doomkit.js';
 import { armSpan } from './limbs.js';
 import { ground } from './hills.js';
 import { footfalls } from './footfalls.js';
 import { practiceGround } from './practice-ground.js';
 
-export const LINK=10.4;
+export const LINK=15;
 const fade=(t,a,b)=>soft((t-a)/(b-a));
 const point=V(), target=V(), goal=V();
 const halfTurn=Math.PI/2;
@@ -27,17 +27,20 @@ export class Arena {
     this.track=0;
     this.time=0;
     this.pilots=show.rig.units.slice(1);
+    this.lights=assemblyLights(scene,this.pilots);
     this.core=show.rig.units[0];
     this.core.burst.visible=false;
   }
 
   pose({parts,link},title,focus) {
-    const turn=title ? .35 : fade(link,8.7,LINK)*halfTurn;
+    const turn=title ? .35 : fade(link,13.25,LINK)*halfTurn;
     const [x,y,a]=parts[0];
     const core=this.core;
     const solo=link>=.71 && link<3.72;
     this.hills.visible=core.travel.visible=!solo;
-    core.travel.position.set(x,y,0);
+    // Hold the whole assembly in the air until the last pair is seated.
+    const hover=6*(1-fade(link,10.14,11.04));
+    core.travel.position.set(x,y+hover,0);
     core.travel.rotation.set(-a,turn,0,'YXZ');
     core.frame.scale.setScalar(Math.max(.001,fade(link,1.9,3.6)));
     for (const u of this.pilots) {
@@ -46,12 +49,15 @@ export class Arena {
       const side=-Math.sign(depth);
       const mine=u===focus;
       travel.visible=mine || !solo;
-      // The other pilots lock first, except for the equipment that
-      // needs this pilot's hand to arrive before it can dock.
-      const held=focus.forearm && u.tool && u.depth===focus.depth;
-      const t=mine ? link : held ? 1.25*link-2.15 : link*1.57-.19*(u.station%4);
+      // All cameras converge on the same exploded formation. The two
+      // sides lock a fraction of a beat apart, hips first, equipment last.
+      const t=link;
       const fold=clamp((t-1.14)/2.73);
-      const dock=fade(t,3.82,5.9);
+      const lock=(u.tool ? 9.91 : u.forearm ? 9.06 : u.end ? 8.21 : 7.36)+.12*side;
+      const dock=fade(t,lock-.84,lock);
+      const stage=fade(t,3.62,5.12);
+      u.dock=dock;
+      u.lockTime=lock;
       const flight=Math.sin(Math.PI*dock);
       const grow=fade(t,1.38,2.91);
       const extend=fade(t,2.15,3.62);
@@ -78,7 +84,7 @@ export class Arena {
         // broadside and cant the shield so the team can see its pitch.
         const sword=u.tool==='sword';
         if (sword) {
-          const start=1.03*fade(t,2.5,4.5);
+          const start=(.32+.71*dock)*fade(t,2.5,3.87);
           travel.position.z+=.52*dock*(title ? 1 : 1-turn/halfTurn);
           travel.rotation.set(0,travel.rotation.y*(1-dock),
             mix(start,angle-halfTurn,title ? 0 : turn/halfTurn),'YXZ');
@@ -130,23 +136,31 @@ export class Arena {
         const gap=1-fade(t,2.3+i*.13,3.26+i*.13);
         fin.position.x=(i?1:-1)*((u.blade ? .42 : .06)+gap*(u.blade?2.1:1.45));
       });
+      travel.position.y+=hover;
       if (dock<1) {
         const sx=side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
         const lift=u.forearm ? 7.8 : 2.82;
         const sy=ground(sx)+1.95+.13*Math.sin(4*t)+lift*fade(t,.52,2.94);
         seat.getWorldPosition(point);
         goal.set(sx,sy,mine ? 5 : -3);
+        // Leave daylight around every silhouette, including the two
+        // small thigh sockets. Keep the blade clear of the right arm.
+        const wide=u.tool ? 15.1 : u.forearm ? 8.45 : u.end ? 5.9 : 3.65;
+        const high=u.tool ? 10.6 : u.forearm ? 20.6 : u.end ? 5.25 : 10.8;
+        const bob=.32*Math.sin(t*2.8+u.station);
+        goal.lerp(point.set(side*wide,high+bob,1.1),stage);
+        seat.getWorldPosition(point);
         travel.position.addScaledVector(goal.sub(point),1-dock);
-        travel.position.y+=(mine ? 3.15 : 1.46)*flight;
-        if (mine) travel.position.z+=2.7*flight;
+        travel.position.y+=flight*(u.tool ? 2.1 : .65);
+        travel.position.z+=flight*1.5;
       }
       if (!u.locked || fold<1) this.show.fold(u,t,fold);
       u.locked=fold===1 && dock===1;
-      const age=t-5.9;
+      const age=t-lock;
       u.burst.visible=!solo && age>=0 && age<.48;
       if (u.burst.visible) {
-        seat.getWorldPosition(u.burst.position);
-        u.burst.position.z+=.7;
+        travel.getWorldPosition(u.burst.position);
+        u.burst.position.z+=1.7;
         u.burst.scale.setScalar(.36+5*age);
         u.burst.children[0].material.opacity=1-age/.48;
       }
@@ -160,11 +174,14 @@ export class Arena {
     // On TV, feature the Groom's shoulder. Every controller gets its own
     // take, timed to arrive at the same shared pose before input starts.
     const focus=this.pilots.find(u=>u.station===(mine<0 ? 0 : mine));
-    if (!title && t<LINK) this.sound.link(this.lastLink,t);
+    if (title || t<LINK) this.sound.link(this.lastLink,title ? 0 : t);
     this.lastLink=title || t>=LINK ? 0 : t;
     this.pose(s,title,focus);
-    const pull=fade(t,6.22,7.55);
-    const turn=fade(t,8.7,LINK);
+    const pull=fade(t,3.69,5.35);
+    const gather=fade(t,8.88,10.42);
+    const aloft=1-fade(t,10.14,11.04);
+    const display=(1-gather)*pull;
+    const turn=fade(t,13.25,LINK);
     const grow=fade(t,focus.tool ? 1.52 : 1.77,3.39);
     const aim=fade(t,3.48,5.52);
     const sign=-Math.sign(focus.depth);
@@ -191,27 +208,29 @@ export class Arena {
     // Crane up before a rising foreground ridge can obscure the feet.
     const rise=Math.max(0,ground(this.track+8)-ground(this.track-2));
     const slope=fade(rise,.1,2.8);
-    const centre=ground(this.track)+7.22+.36*slope;
+    const centre=ground(this.track)+7.22+.36*slope+aloft*(4.75+1.34*gather);
+    kick+=t>11.04 ? 2.9*Math.sin(36*(t-11.04))*Math.exp(-6*(t-11.04)) : 0;
     target.lerp(goal.set(this.track+(title ? 0 : 2.05*turn),centre,0),pull);
     const swivel=sign*(.36-.42*fade(t,.05,1.35)-.62*fade(t,2.37,3.76)+.8*aim);
-    const yaw=mix(swivel,title ? .15 : -.16+.59*turn+.075*Math.sin(this.track*.1)-.18*slope,pull);
-    const pitch=mix(.04-.09*grow, title ? -.24 : -.29+.048*turn,pull);
+    const yaw=mix(swivel,title ? .15 : -.16+.59*turn+display*.16+.145*Math.sin(fade(t,5.3,10.36)*6.28)+.075*Math.sin(this.track*.1)-.18*slope,pull);
+    const pitch=mix(.04-.09*grow, title ? -.24 : -.29+.048*turn+.26*display,pull);
     const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 14.6 : focus.end ? 10.75 : 7.7;
     const close=mix(4.05,fit,grow)+1.26*aim-.66*Math.sin(Math.PI*fade(t,.12,1.21));
     // Widen the lens through the reveal, descending to spectator height.
-    const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope;
+    const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope+7.7*display+1.25*aloft;
     camera.fov=mix(39,52,pull);
     camera.updateProjectionMatrix();
     const width=mix(2.9,sword ? 7.9 : focus.tool ? 8.1 : 6.3,grow);
-    const dist=Math.max(mix(close,wide,pull),mix(width,25,pull)/(1.94*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
+    const dist=Math.max(mix(close,wide,pull),mix(width,25+17*display,pull)/(1.94*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
     const elevation=Math.max(pitch,Math.asin(clamp((ground(this.track)+1.55+rise*1.85-target.y)/dist,-1,1)));
     camera.position.setFromSphericalCoords(dist,halfTurn-elevation,yaw).add(target);
     camera.position.y-=.17*kick;
     target.y+=.14*kick;
     camera.lookAt(target);
+    this.lights(t);
     this.crown(t,camera,target,dist,focus,this.pilots);
     this.shadows(this.show.rig,fade(t,1.6,3.2),s);
-    const hit=[.71,2.45,3.72,5.91,7.48].reduce((v,mark)=>v+Math.exp(-14*Math.abs(t-mark)),0);
+    const hit=[.71,2.45,3.72,7.36,8.21,9.06,9.91,11.04].reduce((v,mark)=>v+Math.exp(-14*Math.abs(t-mark)),0);
     ps1.setFlash(hit*.23,hit*.18,hit*.105);
     ps1.begin();
     renderer.render(scene,camera);

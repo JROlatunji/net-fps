@@ -10,6 +10,7 @@ const seat=process.argv[2] ?? 'shield';
 if (soloSeat(seat)<0) throw Error('Choose a role from '+seats.join(', '));
 const dest=process.argv[3] ?? 'practice-'+seat+'.html';
 const assets={};
+assets['audio/fanfare.mp3']='data:audio/mpeg;base64,'+readFileSync('audio/fanfare.mp3').toString('base64');
 for(const who of ['groom','bestman','dj','ex','manager','maid','flower','ring']) {
   for (const file of ['models/roster/'+CAST_FILES[who]+'.glb','images/suits/'+who+'.png','images/faces/'+who+'.jpg']) {
     const type=file.endsWith('.glb') ? 'model/gltf-binary' : file.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
