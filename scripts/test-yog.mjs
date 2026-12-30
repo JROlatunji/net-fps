@@ -11,20 +11,23 @@ function start(index=0){
   sim.enemy.update(sim);
   return sim;
 }
-// The shield player can block every sequence with a bot arm.
+// Physical stick inputs. Release at the chosen angle, including between hits.
+const pitches=[[.32],[-.17],[.17],[-.26],[.155,-.044]];
 for(let index=0;index<patterns.length;index++){
-  for(const defend of [true,false]){
+  for(const result of ['open','deflect','hurt']){
     const sim=start(index),s=sim.enemy.state;
-    for(let tick=0;tick<900 && !['hurt','open'].includes(s.phase);tick++){
-      const dir=patterns[index].hits[s.beat][0];
-      const mask=defend?pilotMovement(2,dir,dir?0:1,false,true):dir>0?9:10;
-      sim.freeStep(mask,2);
-      assert.equal(sim.inputs[2],mask);
+    for(let tick=0;tick<900 && !['hurt','open','deflect'].includes(s.phase);tick++){
+      const goal=pitches[index][s.beat]??pitches[index][0];
+      const tilt=Math.abs(goal-sim.guardPitch)<.003?0:Math.sign(goal-sim.guardPitch);
+      const miss=result==='hurt';
+      const mask=miss?1:result==='deflect'?8:pilotMovement(2,tilt,index===3?1:0);
+      const seat=miss?5:2;
+      sim.freeStep(mask,seat);
+      assert.equal(sim.inputs[seat],mask);
     }
-    assert.equal(s.phase,defend?'open':'hurt',patterns[index].name);
-    assert.equal(s.hull,defend?6:5);
-    if(defend){
-      // No advancing leg pilot means no hit, even with bot weapons.
+    assert.equal(s.phase,result,patterns[index].name+' '+result+' got '+s.phase);
+    assert.equal(s.hull,result==='hurt'?5:6);
+    if(result==='open'){
       while(s.phase==='open')sim.freeStep(0,2);
       assert.equal(s.phase,'miss');
       assert.equal(s.broken,0);
@@ -43,13 +46,14 @@ const team=start(),s=team.enemy.state;
 for(let tick=0;tick<90*120 && s.phase!=='won';tick++){
   const walk=s.phase==='open' && team.torso.getPosition().x<s.lane-1.6;
   const mask=tick===0?1:walk?(s.age%2<1?9:2):0;
+  const before=s.broken;
   team.freeStep(mask,4);
+  if(s.broken!==before)assert.ok(team.torso.getPosition().x>s.origin+1.95);
   assert.equal(team.inputs[4],mask);
 }
 assert.equal(s.phase,'won');
 assert.equal(s.broken,31);
 assert.equal(s.hull,6);
-assert.ok(team.torso.getPosition().x>16);
 const loss=start();
 for(let tick=0;tick<90*65 && loss.enemy.state.phase!=='lost';tick++){
   const keys=[0,0,0,0,0,0,0,0];
@@ -60,4 +64,4 @@ for(let tick=0;tick<90*65 && loss.enemy.state.phase!=='lost';tick++){
   loss.enemy.update(loss);
 }
 assert.equal(loss.enemy.state.phase,'lost');
-console.log('All five guards and misses, range, precision, occupied seats, victory and defeat OK.');
+console.log('All five reflections, off-target blocks, arm misses, range, precision, occupied seats, victory and defeat OK.');

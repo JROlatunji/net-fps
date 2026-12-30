@@ -9,20 +9,45 @@ export const patterns=[
   {name:'Mustard volley',move:'spit',hits:[[-1,3.6,.1],[-1,.75,.1],[-1,.75,.1]],eye:[12,6.5,-.14,2,9]},
   {name:'Thousand eyes',move:'stare',hits:[[0,3.3,1.6]],eye:[10.1,13,.94,2,8]},
   {name:'Devouring bite',move:'bite',hits:[[0,2.85,.55]],eye:[10.6,8.7,.42,6,8]},
-  {name:'Twin roar',move:'roar',hits:[[1,3.7,.24],[-1,3.6,.24]],eye:[8.2,12.3,.75,8,8]}
+  {name:'Twin roar',move:'roar',hits:[[1,3.7,.24],[-1,4.8,.24]],eye:[8.2,12.3,.75,8,8]}
 ];
 
-function guard(s,body){
+// Wrist offsets relative to the torso (horizontal) and arena (vertical).
+// Each entry also specifies the bot arm input and the marked point on Yog.
+const guards=[
+  [[3.7,14.9,10,17]],
+  [[2.2,5.2,4,10]],
+  [[4.3,10.3,8,16]],
+  [[7,12.7,2,6]],
+  [[3.7,14.9,10,12],[2.2,5.2,4,14]]
+];
+const pose=s=>guards[s.index][s.beat]??guards[s.index][0];
+export const runeRadius=1.15;
+
+function guard(s,sim){
+  const [dx,hy,,ry]=pose(s);
+  s.hx=s.origin+dx;s.hy=hy;
+  s.rx=s.origin+21;s.ry=ry;
+  const hand=sim.parts[6].getPosition(),body=sim.parts[16];
+  s.braced=Math.hypot(hand.x-s.hx,hand.y-s.hy)<1.45;
   const source=Vec2(s.x,s.y);
   const ray=Vec2(s.tx-s.x,s.ty-s.y);
-  const local=body.getLocalPoint(source);
-  const d=body.getLocalVector(ray);
-  if(d.x>-.92*ray.length())return false;
-  const k=(shieldOffset-local.x)/d.x;
-  if(k<0||k>1||Math.abs(local.y+k*d.y)>shieldHeight/2+.15)return false;
-  s.gx=s.x+k*ray.x;
-  s.gy=s.y+k*ray.y;
-  return s.index!==3 || s.gx-s.tx>7.4;
+  const local=body.getLocalPoint(source),d=body.getLocalVector(ray);
+  const k=d.x<-.001?(shieldOffset-local.x)/d.x:-1;
+  const contact=k>=0 && k<=1 && Math.abs(local.y+k*d.y)<=shieldHeight/2;
+  s.gx=contact?s.x+k*ray.x:s.hx+shieldOffset;
+  s.gy=contact?s.y+k*ray.y:s.hy;
+  s.aligned=s.braced && contact && (s.index!==3 || s.gx-s.tx>9.8);
+  // Mirror the incident ray about the actual physics body's face normal.
+  const outgoing=2*body.getAngle()-Math.atan2(-ray.y,-ray.x);
+  const x=s.rx-s.gx,y=s.ry-s.gy;
+  const distance=Math.hypot(x,y);
+  s.ex=s.gx+distance*Math.cos(outgoing);
+  s.ey=s.gy+distance*Math.sin(outgoing);
+  const error=Math.atan2(y,x)-outgoing;
+  s.trim=Math.atan2(Math.sin(error),Math.cos(error))/2;
+  s.adjust=s.trim+body.getAngle()-sim.guardPitch;
+  s.locked=s.aligned && Math.hypot(s.ex-s.rx,s.ey-s.ry)<=runeRadius;
 }
 export function preciseHit(blade,s){
   const tip=blade.getLocalPoint(Vec2(s.cx,s.cy));
@@ -45,9 +70,9 @@ export class YogFight{
     const set=(seat,k)=>{if(!(occupied&(1<<seat)))inputs[seat]=k;};
     const pattern=patterns[s.index];
     if(s.phase==='wind'||s.phase==='strike'){
-      const [dir]=pattern.hits[s.beat];
-      set(5,dir>0?10:dir<0?0:8);
-      set(2,dir>0?10:dir<0?9:8);
+      set(5,pose(s)[2]);
+      const tilt=s.adjust>.006?2:s.adjust<-.006?1:0;
+      set(2,tilt|(s.index===3?8:0));
     }
     if(s.phase==='open' && s.ready){
       set(0,pattern.eye[3]);
@@ -58,7 +83,7 @@ export class YogFight{
     const s=this.state;
     // Shift the coordinate origin between exchanges, keeping the next
     // foothold inside the finite practice floor after long advances.
-    if(['reel','miss','hurt'].includes(s.phase) && Math.abs(sim.torso.getPosition().x)>48){
+    if(['reel','miss','hurt','deflect'].includes(s.phase) && Math.abs(sim.torso.getPosition().x)>48){
       const delta=sim.torso.getPosition().x>0?40:-40;
       for(const body of sim.parts){
         const p=body.getPosition();
@@ -76,24 +101,28 @@ export class YogFight{
     if(['ready','wind','strike'].includes(s.phase)){
       if(s.phase!=='strike'){
         s.origin=x;
-        s.tx=x;s.ty=11+(dir>0 ? .6 : dir<0 ? -.3 : pattern.move==='bite'?-1.7:0);
+        s.tx=x;s.ty=11+(dir>0 ? .6 : dir<0 ? (s.index===4 ? -1.2 : -.3) : pattern.move==='bite' ? .8 : 0);
         s.x=x+17;
         s.y=dir>0?21:dir<0?2:s.ty;
         if(s.phase==='wind' && s.age>=wind){
           this.change('strike');
           this.cover=0;
+          this.reflected=0;
           this.samples=0;
         }
       }
-      s.aligned=guard(s,sim.parts[16]);
+      guard(s,sim);
       if(s.phase==='strike'){
         this.samples++;
         if(s.aligned)this.cover++;
+        if(s.locked)this.reflected++;
         if(s.age>=duration){
           if(this.cover/this.samples<.7){
             sim.torso.applyLinearImpulse(Vec2(-104,-dir*42),Vec2(x+1,y),true);
             s.hull--;
             this.change(s.hull?'hurt':'lost');
+          }else if(this.reflected/this.samples<.7){
+            this.change('deflect');
           }else if(s.beat+1<pattern.hits.length){
             s.beat++;
             this.change('wind');
@@ -119,7 +148,7 @@ export class YogFight{
         s.broken|=1<<s.index;
         this.change(s.broken===31?'won':'reel');
       }else if(s.age>14)this.change('miss');
-    }else if(['hurt','miss','reel'].includes(s.phase) && s.age>2.25){
+    }else if(['hurt','miss','reel','deflect'].includes(s.phase) && s.age>2.25){
       do{s.index=(s.index+1)%patterns.length;}while(s.broken&(1<<s.index));
       s.beat=0;
       this.change('wind');

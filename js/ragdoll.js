@@ -10,6 +10,7 @@ const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 export class Brawl {
   constructor(flat=false) {
+    this.guardPitch=0;
     this.floorHeight=flat ? ()=>0 : ground;
     const world = this.world = new World(Vec2(0,-10));
     const floor=world.createBody();
@@ -108,7 +109,11 @@ export class Brawl {
         // The shield pilot chooses a direction independent of the arm.
         // Counter-rotate the wrist with finite torque so it can still
         // be pushed off target by a hard landing or a fast arm swing.
-        const angle=i===0 ? -.22+1.02*pitch : shieldPitch(pitch,z)-j.getBodyA().getAngle();
+        // In the boss fight, release the stick to hold the chosen pitch.
+        const aim=i===1 && this.enemy?.state.boss;
+        if(aim)this.guardPitch=clamp(this.guardPitch+pitch*.5*STEP,-.85,.85);
+        const angle=i===0 ? -.22+1.02*pitch :
+          (aim?this.guardPitch:shieldPitch(pitch,z))-j.getBodyA().getAngle();
         j.setMaxMotorTorque(this.down ? 0 : torque);
         const limit=i===0 ? 3.3 : 5;
         const speed=i===0 ? 6*(angle-j.getJointAngle()) :

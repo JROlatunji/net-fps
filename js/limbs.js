@@ -34,9 +34,7 @@ export function helpers(tick) {
 
 // A straight stick lift clears the toe. Lateral input always overrides
 // the ankle, including a deliberate toe-down extension by a human pilot.
-export function pilotMovement(seat,forward,side,paired=false,boss=false){
-  // Reach with a high or low guard unless the shield pilot pulls back.
-  if(boss && seat===2 && Math.abs(forward)>.2 && Math.abs(side)<=.2)side=1;
+export function pilotMovement(seat,forward,side,paired=false){
   if((seat===3 || seat===4) && Math.abs(side)<=.2){
     if(forward>.2)side=1;
     else if(paired && forward<-.2)side=-1;

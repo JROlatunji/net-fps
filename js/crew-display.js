@@ -64,7 +64,7 @@ export function crewDisplay(hud,room=false){
 
     const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
     const actions=mine===2 && document.body.classList.contains('boss-game')?
-      ['High','Low','Reach']:mine>=6?['Forward','Back']:
+      ['Aim up','Aim down','Reach']:mine>=6?['Forward','Back']:
       leg?(paired?['Crouch','Push','Ankle']:['Lift','Plant','Ankle']):
       mine===0||mine===5?['Raise','Lower','Elbow']:['Tilt up','Tilt down','Reach'];
     legend.innerHTML=actions.map((s,i)=>'<span><b>'+key[i]+'</b>'+s+'</span>').join('');

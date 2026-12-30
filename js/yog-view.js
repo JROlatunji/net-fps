@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Leviathan,MOVES,REST} from './leviathan.js';
-import {patterns} from './yog-fight.js';
+import {patterns,runeRadius} from './yog-fight.js';
 
 export function bossCamera(camera,x){
   const aspect=camera.aspect;
@@ -49,6 +49,17 @@ export function bossView(scene,sound){
   const beam=mesh(box,red),flare=mesh(orb,red),guide=mesh(box,gold);
   const iris=mesh(orb,gold),pupil=mesh(orb,0x190d27),socket=mesh(orb,0x802739,true);
   const ring=mesh(new T.TorusGeometry(1.18,.08,6,36),gold);
+  // Overlay the aiming marks on the same arena plane as the attack.
+  const wrist=mesh(new T.TorusGeometry(1.45,.075,6,40),red);
+  const rune=mesh(new T.TorusGeometry(runeRadius,.14,8,40),gold);
+  const core=mesh(orb,gold),bounce=mesh(box,teal),spark=mesh(orb,teal);
+  const marks=[wrist,rune,core,bounce,spark];
+  for(const m of marks){
+    m.material.depthTest=false;
+    m.material.depthWrite=false;
+    m.material.transparent=true;
+    m.renderOrder=50;
+  }
   const lane=mesh(box,gold);
   lane.material.transparent=true;
   lane.material.opacity=.46;
@@ -87,6 +98,27 @@ export function bossView(scene,sound){
     const pulse=.5+.5*Math.sin(10*time);
     const show=wind||strike;
     beam.visible=flare.visible=show;
+    for(const m of marks)m.visible=show;
+    if(show){
+      wrist.position.set(s.hx,s.hy,-3);
+      wrist.material.color.setHex(s.braced?teal:red);
+      rune.position.set(s.rx,s.ry,-3);
+      rune.material.color.setHex(s.locked?teal:gold);
+      core.position.copy(rune.position);
+      core.scale.setScalar(s.locked && strike?1.15:.27+.1*pulse);
+      core.material.color.copy(rune.material.color);
+      bounce.visible=spark.visible=aligned;
+      if(aligned){
+        from.set(s.gx,s.gy,-3);
+        to.set(s.ex,s.ey,-3);
+        line(bounce,from,to,strike ? .29:.085);
+        bounce.material.opacity=strike?1:.65;
+        bounce.material.color.setHex(s.locked?teal:gold);
+        spark.material.color.copy(bounce.material.color);
+        spark.position.lerpVectors(from,to,strike?Math.min(1,age*12):(time*1.6)%1);
+        spark.scale.setScalar(strike ? .57:.22);
+      }
+    }
     if(show){
       const power=wind?age/duration:1;
       const color=strike&&!aligned?[0xff6232,gold,0xdb29ff,red,0xff63ed][index]:ink;
@@ -151,9 +183,11 @@ export function bossView(scene,sound){
     name.textContent=win?'Yog-Sausoth slain':loss?'Mech down':'Yog-Sausoth';
     const bars=patterns.map((_,i)=>'<i class="'+((s.broken>>i)&1?'out':i===index?'current':'')+'"></i>').join('');
     if(health.dataset.value!==String(s.broken*5+index)){health.innerHTML=bars;health.dataset.value=String(s.broken*5+index);}
-    label.textContent=win?'Victory':loss?'Defeat':open?(s.ready?'Eye exposed':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':
+    label.textContent=win?'Victory':loss?'Defeat':open?(s.ready?'Eye exposed':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':phase==='deflect'?'Blocked · Target missed':
       pattern.name+' · '+(dir>0?'High':dir<0?'Low':'Center');
     label.style.color=open? '#ffdb75':show&&aligned?'#6bffdf':'#fff';
-    hull.textContent='Hull  '+s.hull+' / 6';
+    const aim=!s.braced?'Arm off mark':!aligned?(index===3?'Extend shield':'Guard off line'):
+      s.locked?'Reflection locked':'Aim '+(s.trim>0?'↑ ':'↓ ')+Math.round(Math.abs(s.trim)*180/Math.PI)+'°';
+    hull.textContent=(show?aim+' · ':'')+'Hull '+s.hull+'/6';
   };
 }
