@@ -169,7 +169,12 @@ function toggle() {
   last = undefined;
 }
 export let fight;
-if (practice && params.has('dinos')) {
+if (practice && params.has('drill')) {
+  const {playDrill}=await import('./drill-view.js');
+  canvas.setAttribute('aria-label','Eight-bot practice drill');
+  document.querySelector('#load').remove();
+  playDrill({game,show,scene,camera,ps1,renderer});
+} else if (practice && params.has('dinos')) {
   const {playFilm}=await import('./dino-film.js');
   canvas.setAttribute('aria-label','The Covenant dinosaur tank transformation');
   document.querySelector('#load').remove();
