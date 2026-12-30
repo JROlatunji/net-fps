@@ -166,10 +166,10 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // the chemistry lab (chem.js, weddingbar.js): it's the bar, and all he's got to serve is what was in there. He's a proud barman, and hurt that
   // nobody'll drink it. The rats did, and then Tom, who had two: that's the Control Group, and the Breakthrough. Grace sees what else it's good for
   chem1: ['Dr Quench', 'Welcome to the bar! Nobody’s going in there without a drink first.', 'ecstatic'],
-  chem2: ['Grace', 'Those aren’t drinks! There’s a skull on that one!', 'shocked'],
+  chem2: ['Grace', 'There’s a skull on every single bottle!', 'shocked'],
   chem3: ['Dr Quench', 'It’s all I had in! The rats didn’t complain.', 'pleading'],
   chem3b: ['Jamal', 'Don’t drink anything.'],
-  chem4: ['Grace', 'Look, it’s gone right through that trolley! Mix one up, and we’ll melt our way out!', 'determined'],
+  chem4: ['Grace', 'Then we’ll give the door one! His cocktails melt straight through metal. Four bars, so that’s four cocktails!', 'determined'], // (over the bars, in the scene as you walk in: barcut.js. Then the skulls)
   chem4b: ['Dr Quench', 'Everybody take a tap, and pull together! I can’t bear to see anybody drinking alone.', 'pleading'],
   // (his regulars: Interns, all of them past it)
   sick1: ['Grace', 'Did that one just throw up on the other one?!', 'shocked'],

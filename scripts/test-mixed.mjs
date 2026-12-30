@@ -20,6 +20,7 @@ const THEM = ['bestman', 'maid', 'dj', 'caterer', 'manager', 'photo', 'ring'];
 
 function play(n, real, seed, how, limit) {
   const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   const roster = {};
   const who = Array.from({ length: real }, (_, i) => {
     roster['me' + i] = { char: YOU[i] };
@@ -88,6 +89,7 @@ function games(n, real, many, how, limit = 420) {
 // You're under a pile of rats with it in your hands, and the bots are a few metres off, on their way to somewhere else: how long till you're out? (s)
 function buried(seed, poured, gap) {
   const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   const me = addPlayer(w, 'me0', undefined, 'groom');
   const bots = new BotTeam({ world: w, observer: false, isHost: true, myId: 'me0', roster: () => ({ me0: { char: 'groom' } }) });
   for (const c of THEM.slice(0, 3)) bots.add(c);

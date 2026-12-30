@@ -31,6 +31,7 @@ import { chat, lastWords } from './goochat.js';
 import { fly, weigh } from './ratrun.js';
 import { packTables, setTables } from './tables.js';
 import { alone, legOf, packWalls, section, shutNow, stepWalls } from './walls.js';
+import { stepShow } from './barcut.js';
 import { guard, over, patch, picker, relay, rescue, settle, starter, stick } from './crew.js';
 
 const up = (p) => !p.c.down;
@@ -52,6 +53,7 @@ export function enterChem(w, d) {
   for (const p of w.players.values()) (p.mut = p.under = false), (p.c.vial = p.hung = 0), (p.drag = 1);
   d.c = { act: 'mix', mix: 0, on: [], t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured, made: poured > 0, need: CHEM.need, next: 3, aid: {}, was: {}, holdT: {} };
   if (!poured) regulars(w);
+  if (!d.told.has('chem1')) d.c.show = 0; // (the first time you walk in: barcut.js)
   d.told.add('pounce1'); // (Grace's tip about Franks: they've heard it, and there's enough to say in here)
 }
 
@@ -207,6 +209,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   w.gates.lockB = 1;
   w.gates.between = 0;
   w.gates.chemOut = c.done && d.t - c.done > CHEM.melt ? 0 : 1; // (once the last bar's run)
+  if (stepShow(w, c, dt, { tell, talking })) return;
   if (c.done) {
     if (d.t - c.done > 2) for (const id of ['mag9', 'mag10']) tell(w, id);
     // (the last word's Jamal's, as the first of you goes through the door: what's in there. Then the next doors open, and it's a chapel: grace.js)
@@ -221,7 +224,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   // (he's barred the door; and once there's one made, it's got a face)
   // (somebody's just been sick on somebody, and you were near enough to see it)
   if (!c.poured && w.log.some((e) => e.k === 'drunksick' && e.to && all.some((p) => Math.hypot(p.m.x - e.x, p.m.z - e.z) < 12)) && !d.lines.length && !talking(w) && (c.made || d.told.has('chem4b'))) tell(w, 'sick1'), tell(w, 'sick2');
-  for (const id of c.made ? ['chem5', 'chem6', 'chem7', 'chem8'] : ['chem1', 'chem2', 'chem3', 'chem3b', 'chem4', 'chem4b']) if (d.t > 1) tell(w, id);
+  for (const id of c.made ? ['chem5', 'chem6', 'chem7', 'chem8'] : ['chem1', 'chem4', 'chem2', 'chem3', 'chem3b', 'chem4b']) if (d.t > 1) tell(w, id);
   aid(w, c, dt);
   stepSwarm(w, c, dt);
   if (c.poured && w.horde.alive > 2) tell(w, 'rat1'), tell(w, 'rat2');
@@ -450,7 +453,7 @@ function breakers(w, c, dt, call) {
 const ACTS = ['mix', 'ready', 'held', 'fly', 'floor'];
 export function packChem(c) {
   const r = (v) => Math.round(v * 100) / 100;
-  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' || c.act === 'fly' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.room ? {} : { tb: packTables(c), wl: packWalls(c) }) };
+  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' || c.act === 'fly' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.room ? {} : { tb: packTables(c), wl: packWalls(c), ...(c.show === undefined ? {} : { sh: r(c.show) }) }) };
 }
 
 // --- The bots --------------------------------------------------------------------------

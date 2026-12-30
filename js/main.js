@@ -6,7 +6,6 @@ import { Hud } from './hud.js';
 import { MUSIC_4, Sound } from './audio.js';
 import { UI, showBots } from './ui.js';
 import { MAX_BOTS } from './bot.js';
-import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { CHECKPOINTS } from './level1.js';
 import { LAB } from './level2.js';
 import { STATION } from './level3.js';
@@ -370,7 +369,6 @@ function showRoomCode() {
   document.getElementById('pause-code-value').textContent = code;
 }
 
-document.getElementById('save-recording').onclick = () => recorder?.save(); // BARRECORD: temporary, playtesting only
 function pause() {
   state = 'paused';
   touch?.hide();
@@ -381,7 +379,6 @@ function pause() {
   // (still waiting for them: change who's picked)
   if (game.bots?.later) showBots('pause', botPicks, () => saveSettings(settings));
   else showBots('pause', game.bots, saveBots);
-  document.getElementById('save-recording').hidden = !recorder?.any; // BARRECORD: temporary, playtesting only
   ui.show('pause');
 }
 

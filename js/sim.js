@@ -481,7 +481,8 @@ export function tickWorld(world, dt) {
   world.horde.hit = world.dir.stage === 'ward' ? hallOf(world.dir.q).hit : 1;
   world.horde.feeble = world.dir.stage === 'ward' ? new Set([...world.players.values()].filter((p) => p.bot).map((p) => p.id)) : null;
   // (Shub-Dogoth's cutscene moves the hotdogs itself: director.js emerge)
-  if (!cutscene(world) && world.dir.stage !== 'leaps') stepHorde(world.horde, {
+  // (and in the bar's, the regulars carry on drinking: barcut.js)
+  if ((!cutscene(world) || world.dir.stage === 'chem') && world.dir.stage !== 'leaps') stepHorde(world.horde, {
     party: party(world),
     feed,
     frankenMax: world.dir.bossMax,

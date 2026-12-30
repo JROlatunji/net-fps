@@ -88,6 +88,7 @@ film(8, 9, 120, 3); // (eight turns of 10 s, and room for a second go at the bus
 // Level 2's bar: a low ceiling, with drapes, balloons and a rack of bottles hanging off it, which aren't solid. Four people all over it
 {
   const w = createWorld({ map: LAB, seed: 3, startCp: CHEM_CP });
+  delete w.dir.c.show; // (not the scene as you walk in: barcut.js)
   const g = Object.assign(Object.create(Game.prototype), {
     city: { userData: { trim: [] } }, mapN: LAB, camera: new THREE.PerspectiveCamera(58, 16 / 9, 0.03, 400), remote: new Map(), dogs: new Map(), time: 0, shake: 0, motion: 1, pos: new THREE.Vector3(), stackNames() {},
     obs: { id: null, a: 0, goal: 0, slope: 0.4, slopeGoal: 0.4, dist: 5, shot: 0, think: 0, at: new THREE.Vector3(), head: new THREE.Vector3(), cutAt: 0, ahead: new THREE.Vector3(), seen: new Map(), heat: new Map() },
