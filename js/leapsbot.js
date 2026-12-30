@@ -141,10 +141,10 @@ export class Leapers {
     this.minds = new Map();
     this.turn = 0;
   }
-  mind(id, n) {
+  mind(id, n, skill = Math.random()) {
     let c = this.minds.get(id);
     if (!c) {
-      const good = 0.35 + 0.6 * Math.random();
+      const good = 0.35 + 0.6 * skill; // (guest.js)
       this.minds.set(id, (c = { k: -1, n, good, keen: Math.random() < 0.6, wait: 0.8 + 1.1 * n + 2 * Math.random(), pause: mix(1.1, 0.35, good), tries: new Map(), yaw: 0, pitch: 0 }));
     }
     return c;
@@ -161,7 +161,7 @@ export class Leapers {
     const ids = bots.map((b) => b.id).filter((id) => world.players.has(id));
     ids.forEach((id, n) => {
       const p = world.players.get(id);
-      const c = this.mind(id, n);
+      const c = this.mind(id, n, p.guest?.skill);
       const { m } = p;
       const L = p.lv;
       let i = { x: 0, z: 0, run: false, jump: false };

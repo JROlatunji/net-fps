@@ -17,7 +17,8 @@
 // playing a guest in the host's world, for playtesting co-op without other
 // people: they also revive anyone down near them, keep up with the host, and
 // use their guest's special (R) once it's charged. What they notice, and how
-// their hands do what the brain wants, is a person's: js/human.js.
+// their hands do what the brain wants, is a person's: js/human.js. How good they are at
+// it, and what they make of what's going on, is a pretend guest's: js/guest.js.
 
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { inBelly, sideOf } from './level2.js';
@@ -25,7 +26,7 @@ import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
 import { foes } from './crew.js';
 import { Human, whoHelps } from './human.js';
-import { brideJob, jumps } from './bride.js';
+import { Guest, Guests, guestHands, skillOf } from './guest.js';
 import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
@@ -493,6 +494,7 @@ export class BotTeam {
     this.world = session.world;
     this.bots = new Map(); // id → { id, char, brain }
     this.n = 0;
+    this.minds = new Guests(this.world); // (what they've said to each other, at the bride's: guest.js)
     this.later = null; // the TV: who's coming, once somebody's here or the button's pushed (hold)
   }
 
@@ -547,7 +549,9 @@ export class BotTeam {
     const roster = this.session.roster();
     const name = `Bot · ${guestName(char)}`;
     roster[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
-    this.bots.set(id, { id, char, name, brain: new Bot({ nav: id, lead: this.session.myId, spread: this.n * 2.4 }), human: new Human(this.n, char) });
+    const human = new Human(this.n, char);
+    p.guest = new Guest(1 + Math.floor(world.rand() * 1e6), skillOf(human.quick));
+    this.bots.set(id, { id, char, name, brain: new Bot({ nav: id, lead: this.session.myId, spread: this.n * 2.4 }), human });
     return id;
   }
 
@@ -607,6 +611,7 @@ export class BotTeam {
     const someoneElse = [...world.players.values()].some((p) => keeps(p) && !p.c.down && !p.sauce);
     // (hosted by the TV, they keep up with a guest; with none yet, they play on alone)
     const lead = this.session.observer ? ([...world.players.keys()].find((id) => !this.bots.has(id)) ?? null) : this.session.myId;
+    if (d.st === 'bride') this.minds.plan();
     for (const b of this.bots.values()) {
       if (!world.players.has(b.id)) continue;
       // (and level 2: in the train, unless somebody's already set the Interns off)
@@ -652,7 +657,7 @@ export class BotTeam {
           dogs = [];
           for (let n = 0; n < all.length; n += PACKED) if (inBelly({ z: all[n + 3] / 100 }) === inBelly(p.m)) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
         }
-        job = d.st === 'bride' ? brideJob(world, p) : chemJob(world, p);
+        job = d.st === 'bride' ? this.minds.job(p, dt) : p.guest.consider(chemJob(world, p), world.time);
         dd = { ...d, goal: job?.at ?? d.goal };
         b.brain.lead = null;
         // (with a job to do, it only fights what's right on it; and with that in its hands, nothing)
@@ -678,8 +683,8 @@ export class BotTeam {
       dogs = b.human.sees(dogs);
       b.job = job && `${job.job}${job.to ? ' to ' + job.to.id : ''}${job.guard ? ' guard ' + job.guard : ''}`; // BARRECORD: temporary, playtesting only
       const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' || d.st === 'decks' }, dt);
-      const made = d.st === 'decks' ? deckHands(world, p, job, input) : job ? chemInput(world, p, job, input) : input;
-      if (d.st === 'bride' && jumps(world, p)) made.jump = true; // (whatever they were in the middle of)
+      let made = d.st === 'decks' ? deckHands(world, p, job, input) : job ? chemInput(world, p, job, input) : input;
+      if (d.st === 'bride' && job) made = guestHands(world, p, job, made);
       if (p.c.down) {
         applyInput(world, b.id, parseInput({ ...made, yaw: b.human.yaw ?? made.yaw, pitch: b.human.pitch }));
         continue;
