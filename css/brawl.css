@@ -1,0 +1,41 @@
+#brawl { position:fixed; inset:0; pointer-events:none; color:#fff3d0; font:bold clamp(12px,1.4vw,19px) monospace; text-transform:uppercase; user-select:none; }
+#brawl [hidden] { display:none!important }
+#brawl button,#brawl input { pointer-events:auto; box-sizing:border-box; cursor:pointer; font:inherit; color:inherit; background:#161732; border:2px solid #777595; border-radius:3px; min-height:36px; text-transform:inherit; touch-action:none; }
+#brawl button:hover:enabled,#brawl button:focus-visible {border-color:white; color:white; background:#34366a}
+#brawl button.gold,#brawl button.on { color:#171326; background:#ffcc50; border-color:#fff0a6 }
+#brawl header { display:flex; justify-content:space-between; gap:2vw; align-items:center; padding:2vh 3vw 3vh; background:linear-gradient(#06041e,transparent); font-style:italic; letter-spacing:.05em }
+#brawl .fighter {width:38%; text-shadow:1px 2px #020115}
+#brawl .fighter:last-child {text-align:right; color:#ff998c}
+#brawl meter {display:block; margin-top:4px; background:#281837; border:2px solid #fce5af; width:100%; height:clamp(10px,2vh,22px); appearance:none; transform:skew(-17deg)}
+#brawl meter::-webkit-meter-bar {border:0; background:#281837; border-radius:0}
+#brawl meter::-webkit-meter-optimum-value {background:var(--fill,#ffca42)}
+#brawl meter::-moz-meter-bar {background:var(--fill,#ffca42)}
+#brawl #enemy {--fill:#ff554b; direction:rtl; border-color:#ff9381}
+#brawl #room { font-size:1.5em; color:#fcca50 }
+#brawl footer {position:absolute; bottom:0; width:100%; padding:0 1vw 1vh; box-sizing:border-box; background:linear-gradient(transparent,#080623aa 27%,#080623 100%)}
+#brawl #menu,#brawl form,#brawl #commands {display:flex; gap:8px; align-items:center; justify-content:center}
+#brawl #menu {padding:1vh 0 4vh; flex-wrap:wrap}
+#brawl #menu button,#brawl input {padding:.72em 1.24em; box-shadow:0 4px #030318}
+#brawl input {width:7ch; text-align:center; padding-inline:.4em; letter-spacing:.09em; background:#080822; cursor:text}
+#brawl #commands {justify-content:flex-end; font-size:clamp(11px,1vw,15px); margin-bottom:3px; text-shadow:1px 1px #080622}
+#brawl #commands button {min-height:26px}
+#brawl #status {margin-right:auto}
+#brawl #result {position:absolute; top:41%; width:100%; font:italic 1000 7vw sans-serif; text-align:center; text-shadow:0 5px #100822; color:#ffce55}
+#roster {display:flex; gap:4px; justify-content:center; align-items:center}
+#roster div {display:flex; align-items:center; flex:1; gap:5px; min-width:0; background:#101123df; font-size:clamp(10px,1vw,16px); border-bottom:3px solid #77798f; padding:4px}
+#roster img {width:2.3em; height:2.3em; object-fit:cover}
+#roster .on {border-color:#71fcea}
+#roster .bot {opacity:.56}
+#roster .mine {color:#171326; background:#ffcc50}
+#roster .mine.on {background:#a3ffe5}
+#brawl .touch-move {position:absolute; inset:0 55% 0 0; pointer-events:auto; touch-action:none}
+#brawl .stick-base, #brawl .stick-knob {position:absolute; border:2px solid #fffc; border-radius:50%; background:#ffffff25}
+#brawl .stick-base {top:-58px;left:-58px;width:112px;height:112px;opacity:0}
+#brawl .stick-base.on {opacity:1}
+#brawl .stick-knob {inset:35px}
+#brawl [data-touch="pause"] {position:absolute;top:66px;left:16px;width:40px;height:40px}
+@media(max-width:860px) {
+  #roster div {justify-content:center}
+  #roster span {display:none}
+  #brawl #menu button,#brawl input {padding:0.5em 0.8em}
+}

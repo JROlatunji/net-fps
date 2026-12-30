@@ -1,0 +1,84 @@
+// Run after npm run build. Two full clients plus six real socket controllers.
+// The host and guest use Level 1 movement only, including its touch stick.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { WebSocket } from 'ws';
+import { partyServer } from './lan-party.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const server=partyServer().listen(0,'127.0.0.1');
+await once(server,'listening');
+const url='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
+  '--enable-unsafe-swiftshader','--disable-background-timer-throttling',
+  '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows'
+]});
+const errors=[], extras=[];
+async function open(touch) {
+  const page=await browser.newPage({viewport:{width:510,height:300},hasTouch:touch});
+  page.on('pageerror',e=>{console.error(e);errors.push(String(e));});
+  await page.goto(url);
+  await page.waitForSelector('[data-action=solo]');
+  await page.evaluate(async()=>{window.testGame=await import('./js/combine-view.js');});
+  return page;
+}
+try {
+  const host=await open(false);
+  // No actions beyond the Level 1 menu, join form and touch controls.
+  const levelOne=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const actions=await host.locator('button').evaluateAll(buttons=>buttons.map(b=>
+    b.dataset.action ? 'data-action="'+b.dataset.action+'"' :
+    b.dataset.touch ? 'data-touch="'+b.dataset.touch+'"' : '>'+b.textContent+'</button>'));
+  for (const action of actions) assert.ok(levelOne.includes(action),action);
+  await host.click('[data-action=roomHost]');
+  await host.waitForSelector('[data-phase="lobby"]');
+  const code=await host.locator('#room').innerText();
+  const guest=await open(true);
+  await guest.fill('#code',code);
+  await guest.click('form button');
+  await guest.waitForSelector('.guest[data-phase="lobby"]');
+  assert.equal(await guest.evaluate(()=>testGame.fight.room.mine),3);
+  const claims=[6,3];
+  for (let i=0;i<6;i++) {
+    const c=new WebSocket(url.replace('http','ws')+'/limbs',{origin:url});
+    extras.push(c);
+    await once(c,'open');
+    c.send(JSON.stringify({join:'tddup-limbs-v1-'+code}));
+    const [msg]=await once(c,'message');
+    assert.ok(JSON.parse(msg).joined);
+    const [snapshot]=await once(c,'message');
+    claims.push(JSON.parse(snapshot).data.mine);
+  }
+  assert.equal(new Set(claims).size,8);
+  console.log('Eight distinct seats',claims);
+  await host.click('[data-action=play]');
+  await host.waitForSelector('[data-phase="link"]');
+  await guest.waitForSelector('[data-phase="fight"]',{timeout:90000});
+  assert.equal(await guest.locator('button:visible').count(),1);
+  assert.equal(await host.locator('button:visible').count(),0);
+  const units=await host.evaluate(()=>testGame.show.rig.units.filter(u=>u.pilot)
+    .map(u=>[u.station,u.body,u.pilot.char,u.locked]));
+  for (const col of [0,1,2]) assert.equal(new Set(units.map(u=>u[col])).size,8);
+  assert.ok(units.every(u=>u[3]));
+  const touch=await guest.context().newCDPSession(guest);
+  const drag=(type,y)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:y?[{x:102,y}]:[]});
+  await drag('touchStart',181);
+  await drag('touchMove',119);
+  await host.waitForFunction(()=>testGame.fight.sim.motors[7].j.getJointAngle() < -0.65);
+  await drag('touchEnd');
+  await host.waitForFunction(()=>testGame.fight.sim.motors[7].j.getJointAngle() > -0.55);
+  await host.keyboard.down('w');
+  await host.waitForFunction(()=>testGame.fight.sim.motors[6].j.getJointAngle() > 0.4);
+  await host.keyboard.up('w');
+  extras[0].close();
+  await host.waitForFunction(()=>testGame.fight.room.members.size===6);
+  await host.keyboard.press('Escape');
+  await guest.waitForSelector('[data-phase="paused"]');
+  assert.deepEqual(errors,[]);
+  console.log('Touch knee, release, keyboard hip, disconnect and shared pause OK');
+} finally {
+  for (const c of extras) c.close();
+  await browser.close();
+  server.close();
+}

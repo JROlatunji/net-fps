@@ -1,12 +1,33 @@
 # Level 4: Yog-Sausoth
 
-The last level of the whole game (his, Dec 29). **There's no playable level yet.** The combination scene runs on its own.
+## The Covenant · eight-player ragdoll fight
 
-## The Covenant · combination study
+Open `combine.html` for the playable prototype. It runs separately from the campaign. Eight powered guests dock into the two halves of each arm and leg. They stay there for the fight. The chassis carries the helmet and torso.
 
-Run `npm run build`, serve `dist/` and open [combine.html](../combine.html). Tap or press Space to pause, resume or replay. Drag to orbit, use the arrows to step a quarter second and Home to restart.
+### Playing together
 
-- `combine.html` plays the 18.5-second eight-player cut. Jamal forms the head and torso, the Best Man and DJ form the arms, and the Ex and Father of the Bride form the legs. The Maid of Honour and Florist deploy the wings. The Ring Bearer locks the chest plate into place. Open `combine.html?t=18.5` to orbit the finished model.
+Run `npm ci` and `npm run brawl` on one computer. On a trusted local network, open the address printed by the server on each device. The root redirects to `/combine.html?lan`. Use **Host a game** for a playing host or **Host as observer (TV)** for a shared screen with eight separate controllers. Join using the four letters on the host screen, then the host presses **Play**. Keep the host tab visible. On a static build, `combine.html` without `?lan` uses PeerJS and the game's relay configuration.
+
+Players get the next vacant seat in join order. The highlighted portrait shows your joint. Vacant seats have dim portraits and basic helpers. In Solo you have the right hip. All eight human seats stay under their owners' control even when they let go. Disconnecting frees the seat.
+
+| Order | Joint | Up / down | Left / right |
+| --- | --- | --- | --- |
+| 1 and 3 | Right and left hips | Swing thigh forward / back | — |
+| 2 and 4 | Right and left knees | Bend / straighten | Tilt foot |
+| 5 and 7 | Right and left shoulders | Swing arm forward / back | — |
+| 6 and 8 | Right and left elbows | Curl / extend | Tilt hand |
+
+Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. To punch, wind up at the shoulder and extend through the elbow. Fists and boots deal damage on impact. A forearm or fist can intercept a shot. A fall costs health and cuts joint power briefly.
+
+The host runs the 13 rigid bodies and 12 hinges at 90 Hz in the vertical plane. The torso gets limited balancing torque. Traction and collisions move the machine. The long boss attacks with lunges and projectiles. `combine.html?fight` goes straight to solo physics for testing.
+
+After building, run `node scripts/test-ragdoll.mjs` for physics and `node scripts/test-brawl-room.mjs` for the eight-seat LAN room, including keyboard and touch. Browser tests use Playwright and accept `CHROMIUM` for a local executable.
+
+## Earlier combination study
+
+Run `npm run build`, serve `dist/` and open [combine.html?film](../combine.html?film). Tap or press Space to pause, resume or replay. Drag to orbit, use the arrows to step a quarter second and Home to restart.
+
+- `combine.html?film` plays the 18.5-second eight-player cut. Jamal forms the head and torso, the Best Man and DJ form the arms, and the Ex and Father of the Bride form the legs. The Maid of Honour and Florist deploy the wings. The Ring Bearer locks the chest plate into place. Open `combine.html?t=18.5` to orbit the finished model.
 - `combine.html?crew=groom,bestman,dj,ex,ring` plays the five-player formation.
 - `combine.html?crew=groom,bestman,dj,ex,ring,maid,photo,manager,caterer,flower,mother,bartender,crasher` shows every character.
 - `combine.html?crew=flower&t=16.5` opens on the final solo pose. Any time in seconds works.
@@ -55,6 +76,5 @@ So nobody can do it by themselves: the legs make the opening, the left arm holds
 
 ## To ask him
 
-1. Is everybody a part of the giant for the whole fight? Or do you start as yourselves, and combine when it's nearly got you?
-2. What happens when you win: does it end on the ground, at the wedding?
-3. The giant's name.
+1. What happens when you win: does it end on the ground, at the wedding?
+2. The giant's name.

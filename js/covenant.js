@@ -1,6 +1,7 @@
 // The Covenant. All dimensions are in metres. Each shell is one flat-shaded
 // mesh, built in its joint's space. +Z faces the camera, Y is up.
 import * as THREE from 'three';
+import { chains } from './limbs.js';
 import { ARMS, gunOf } from './guns.js';
 
 const ink = 0x141629, steel = 0x434961, pearl = 0xf3eee0, gold = 0xffbf48, brass = 0xa55a21;
@@ -64,7 +65,7 @@ class Shell {
   }
 }
 
-export function covenant(crew, lambert) {
+export function covenant(crew, lambert, split = false) {
   const root = new THREE.Group();
   const alloy = lambert({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
   const light = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -84,15 +85,15 @@ export function covenant(crew, lambert) {
   // A player and the machine share this origin. The joint folds out around
   // the pilot's seat. The first five sockets exist even with a short party.
   const units = [];
-  function unit(name, x, y, z) {
+  function unit(name, x, y, z, station=units.length) {
     const n = units.length;
-    const who = crew[n]?.char;
+    const who = crew[station]?.char;
     const colors = ARMS[gunOf(who) - 1]?.colours ?? [0x46425b, 0xe9dec9, pearl, gold, ice];
     const travel = group(root);
     travel.name = name;
     const frame = group(travel);
     const seat = group(frame, x, y, z);
-    const u = { n, travel, frame, seat, colors, pilot: crew[n] };
+    const u = { n, travel, frame, seat, colors, station, pilot: crew[station] };
     units.push(u);
     return u;
   }
@@ -117,7 +118,8 @@ export function covenant(crew, lambert) {
 
   const core = unit('Heart', 0, 3.03, 0.84);
   const [dark, enamel, pale, trim, lamp] = core.colors;
-  port(core, 1.19);
+  if (split) core.pilot = null;
+  else port(core, 1.19);
   build(core.frame, b => {
     b.hull(ink, [-2.65,1.08,0.65], [-1.96,1.57,0.88,0,0,dark], [-1.55,1.42,0.84,0,0,trim], [-1.3,1,0.67], [0,1.36,0.91]);
     for (let i=0; i<3; i++) {
@@ -181,7 +183,9 @@ export function covenant(crew, lambert) {
     u.hinge = group(u.frame, 0, arm ? -2.04 : -2.43);
     u.hinge.add(u.seat);
     port(u, 1);
-    build(u.frame, b => {
+    u.upper = build(u.frame, b => {
+      const [shade, paint, bright, foil, beam] = split ?
+        ARMS[gunOf(crew[chains[u.n-1][0]].char)-1].colours : u.colors;
       b.hull(ink, [-2.65,0.43,0.48], [-2,0.62,0.68], [-0.3,0.79,0.74,0,0,steel], [0.25,0.55,0.6]);
       b.hull(bright, [-1.87,0.6,0.66], [-1.63,0.8,0.76,0,0,foil], [-0.42,0.84,0.84]);
       b.plate(shade, paint, 0.73, 0.19, [[-0.48,-0.46],[0.48,-0.46],[0.33,-1.47],[0,-1.7],[-0.33,-1.47]]);
@@ -217,6 +221,23 @@ export function covenant(crew, lambert) {
         b.plate(bright, shade, 1.77, 0.37, [[-0.81,-0.88],[0.81,-0.88],[0.62,-0.51],[0,-0.25],[-0.62,-0.51]]);
       }
     });
+  }
+
+  // Each powered suit becomes one actual rigid segment. The core is an
+  // empty chassis and the lower pieces have their origin at the hinge.
+  if (split) {
+    const limbs = units.slice(1);
+    for (const [i,lower] of limbs.entries()) {
+      const { arm, side } = lower;
+      const upper = unit(arm ? 'Shoulder' : 'Thigh',arm ? side*0.4 : 0,arm ? 0.22 : -1.19,arm ? 1.61 : 0.98,chains[i][0]);
+      upper.frame.add(lower.upper);
+      port(upper,arm ? 1.02 : 0.83);
+      lower.hinge.position.setScalar(0);
+      lower.body = 2+3*i;
+      upper.body = 1+3*i;
+      upper.depth = lower.depth = -side*(arm ? 3.02 : 1.07);
+    }
+    return { root, units, mask, eyes, combs, jewel, rings };
   }
 
   // Eight suits make a pair of articulated wings and a separate breastplate.

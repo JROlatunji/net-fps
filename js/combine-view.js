@@ -1,4 +1,4 @@
-// Standalone animation check. No match, audio, saved settings or network session.
+// Eight-player fight, or the standalone animation viewer with ?film or ?t=seconds.
 import * as THREE from 'three';
 import { CastFigure, loadCast, PLAYER_IDS } from './cast.js';
 import { Combine } from './combine.js';
@@ -10,6 +10,7 @@ const params = new URLSearchParams(location.search);
 const chosen = params.get('crew')?.split(',').filter(id => PLAYER_IDS.includes(id));
 const cast = chosen?.length ? chosen : ['groom','bestman','dj','ex','manager','maid','flower','ring'];
 const roster = cast.slice(0,16).map(char => ({char}));
+const fightMode=roster.length===8 && !params.has("film") && !params.has("t");
 const canvas = document.querySelector('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas });
 const ps1 = new Ps1(renderer);
@@ -20,7 +21,7 @@ function resize() {
   renderer.setSize(w,h,false);
   camera.aspect = w/h;
   camera.updateProjectionMatrix();
-  ps1.resize(w,h,Math.min(540,w,h));
+  ps1.resize(w,h,Math.min(fightMode ? 320 : 540,w,h));
 }
 addEventListener('resize',resize);
 resize();
@@ -73,7 +74,7 @@ const game = {
   crewFigure: model => new CastFigure(model, game.lambert),
   net: { roster: () => roster },
 };
-export const show = new Combine(game);
+export const show = new Combine(game,fightMode);
 scene.add(show.root);
 const pulse = (t,beat) => t<beat ? 0 : Math.exp(-10*(t-beat));
 let yaw = 0, tilt = 0;
@@ -164,6 +165,13 @@ function toggle() {
   play = !play;
   last = undefined;
 }
+export let fight;
+if (fightMode) {
+  const {playFight}=await import('./brawl-play.js');
+  fight=playFight({game,show,scene,time,camera,ps1,renderer,earth,stars,facing});
+  canvas.setAttribute('aria-label','The Covenant versus Yog-Sausoth');
+  document.querySelector('#load').remove();
+} else {
 let down;
 canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId);
@@ -198,3 +206,4 @@ renderer.setAnimationLoop(now => {
     drawn=frame;
   }
 });
+}

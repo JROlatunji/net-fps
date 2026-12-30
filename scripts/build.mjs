@@ -119,7 +119,7 @@ async function copyStatic() {
   }
 }
 
-const entries = ['js/main.js', 'js/combine-view.js', 'css/style.css', 'css/cultcall.css'];
+const entries = ['js/main.js', 'js/combine-view.js', 'css/brawl.css', 'css/style.css', 'css/cultcall.css'];
 const options = (dev) => ({
   absWorkingDir: root,
   entryPoints: entries,

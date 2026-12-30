@@ -13,17 +13,17 @@ const up = V(0,1,0);
 const start = [2.43, 6.92, 7.26, 4.49, 4.83];
 
 export class Combine {
-  constructor(game) {
+  constructor(game, split = false) {
     this.people = Object.assign(new GotCake(), { game, root: new THREE.Group(), crew: [] });
     this.people.board();
-    this.rig = covenant(this.people.crew, opts => game.lambert(opts));
+    this.rig = covenant(this.people.crew, opts => game.lambert(opts), split);
     this.root = this.rig.root;
     // The eight-player cut follows the ring carrier for two extra seconds.
     this.extra = this.rig.clasp ? 2 : 0;
     this.duration = BASE_DURATION + this.extra;
     for (const u of this.rig.units) {
       const { n, pilot, travel } = u;
-      u.start = start[n] ?? (u.feathers ? (n===5 ? 9.03 : 9.31) :
+      u.start = split ? 1 + 0.34*(n%5) + (n<5 ? 1.38 : 0) : start[n] ?? (u.feathers ? (n===5 ? 9.03 : 9.31) :
         u===this.rig.clasp ? 11.02 : 8.98 + 0.18*Math.abs(u.angle));
       u.lock = u.start + (n < 5 ? 1.63 : 1.32);
       if (pilot) {
