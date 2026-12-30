@@ -382,7 +382,7 @@ There are **four power cables in her back, however many of you there are** (the 
 
 **Who goes in?** (the Groom, Dec 25: “the players need to learn they only have a limited number of tries”.) **Everybody can go in once, and that's it.** The mark stays on, cable or no cable. If you've all been in and she's still hungry, that's the whole team. **She breathes in all the same, has one of you off a pew however hard you're hanging on, and that's what sets the magnet off** (his, Dec 25: it used to go off with nothing leading up to it, and nobody knew why), and it's back to the checkpoint with nobody marked. What's off her stays off. The screen says how many of you can still go in. **Grace:** “She’s had every one of you! There’s nobody left to go in!” and next time round, “She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!”
 
-**Fewer guests, and none while you're passing** (the Groom, Dec 25: the bride throwing things about is hard enough). About a third as many as `wave` says, and nobody new gets up while the punch is out, so that's only you and her. All of it's in one place, `BRIDE.rules` in `js/level2.js`. Tried out on pretend party guests, who react late, aim off and mishear each other (`scripts/partygoers.mjs`, `scripts/try-bride.mjs`): with the rules as they are now, 3 of them win 7 times in 8, 4 of them 3 in 8 (6 if they're good at it), 6 of them 6 and 8 of them 7, in 8 to 14 minutes.
+**Fewer guests, and none while you're passing** (the Groom, Dec 25: the bride throwing things about is hard enough). About a third as many as `wave` says, and nobody new gets up while the punch is out, so that's only you and her. All of it's in one place, `BRIDE.rules` in `js/level2.js`. Tried out on pretend party guests, who react late, aim off and mishear each other (`scripts/partygoers.mjs`, `scripts/try-bride.mjs`): on Dec 25, 3 of them won 7 times in 8, 4 of them 3 in 8 (6 if they're good at it), 6 of them 6 and 8 of them 7, in 8 to 14 minutes. **Since Dec 30 they've the same mind as the bots in the game** (`js/guest.js`), and know the pump and the way round the pews: 2 to 8 of them win every time, in 5 to 8 minutes, starting again about once.
 
 Every stage:
 
@@ -432,7 +432,7 @@ Every stage:
 - **Fewer of you?** Two of you outside, and there's only ever one row. One, and there's none.
 - **All killed?** You start at the next vortex. Melted cables stay melted, and anybody can go in.
 - **Somebody leaves, or joins?** Still four cables.
-- **Bots** have a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
+- **Bots** have a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help. They leave the pictures to you for 38 s if you're out there; if you're the one inside, they hit what you've been able to see (`scripts/test-guest.mjs`).
 - **It gets harder with every cable:** less time to grab hold and less time to choose, more of them at once inside her, worse guests outside.
 
 ### The chapel: everything in the room gets up, or gets thrown

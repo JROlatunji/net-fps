@@ -8,6 +8,8 @@ import { BRIDE as K, CHEM, UP } from './level2.js';
 import { LAID } from './pews.js';
 import { CHURCH, fencesOf, sectionOf, wallsOf } from './pewplan.js';
 
+// Is it one of these who's playing them, and not somebody real? (guest: guest.js. Whoever's trying the room out can have them count as people)
+export const plays = (p) => Boolean(p.bot || p.guest);
 const EDGE = 0.5; // m past the end of a row that's clear of it
 // Which end of row [z, x0, x1] is open, and which way that is
 const endOf = ([, x0, x1]) => (x0 > CHURCH.x0 ? [x0, -1] : [x1, 1]);
@@ -62,8 +64,8 @@ export function relay(w, c, p, ups) {
   if (c.act === 'ready') {
     if (p.mut) return null;
     // whoever's real is where they are. One of us by the punch if none of them are, and then the ones it can't do without
-    const real = clean.filter((o) => !o.bot);
-    const bots = clean.filter((o) => o.bot);
+    const real = clean.filter((o) => !plays(o));
+    const bots = clean.filter((o) => plays(o));
     const key = `${c.pews.turns} ${bots.map((o) => o.id)}`;
     if (c.posts?.key !== key) {
       c.posts = { key };
@@ -92,9 +94,9 @@ export function relay(w, c, p, ups) {
   const here = sect(at);
   const others = clean.filter((o) => o !== holder);
   if (c.pass?.by !== c.by || c.pass?.lay !== c.pews.turns) c.pass = { by: c.by, lay: c.pews.turns, to: 0 };
-  if (holder && !holder.bot) c.pass.to = Math.min(last, here + 1);
+  if (holder && !plays(holder)) c.pass.to = Math.min(last, here + 1);
   else if (holder && c.pass.to <= here) {
-    const real = [here + 1, here + 2].find((n) => n <= last && others.some((o) => !o.bot && sect(o.m) === n));
+    const real = [here + 1, here + 2].find((n) => n <= last && others.some((o) => !plays(o) && sect(o.m) === n));
     c.pass.to = real ?? Math.min(last, here + (others.length < 2 && !here ? 3 : 2));
   }
   const to = holder ? c.pass.to : here;
@@ -102,17 +104,17 @@ export function relay(w, c, p, ups) {
   if (holder === p) {
     if (here === last) return undefined;
     const far = (o) => Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z);
-    const can = others.filter((o) => sect(o.m) === here + 1 && far(o) < CHEM.lob[2] + 0.6).sort((x, y) => (x.bot ? 2 : 0) - (y.bot ? 2 : 0) + far(x) - far(y));
+    const can = others.filter((o) => sect(o.m) === here + 1 && far(o) < CHEM.lob[2] + 0.6).sort((x, y) => (plays(x) ? 2 : 0) - (plays(y) ? 2 : 0) + far(x) - far(y));
     // (over the one it's meant to go over; or this one, if there's no time left for that)
     if (can.length && (to === here + 1 || c.fuse < 1.6)) return { at: [can[0].m.x, UP, zs[here] + 1.35], job: 'carry', to: can[0], past: zs[here] - 1 };
     if (to === here + 1 && others.some((o) => sect(o.m) === to)) return { at: [near(others.filter((o) => sect(o.m) === to), at).m.x, UP, zs[here] + 1.35], job: 'carry' };
     return { at: post(to), job: 'carry' }; // (nobody there? On round)
   }
   if (p.mut) return holder && here === last && sect(p.m) === last ? undefined : null;
-  const bots = others.filter((o) => o.bot);
+  const bots = others.filter((o) => plays(o));
   if (!holder && c.land) {
     // it's on the floor, or on its way there: whoever's nearest
-    const real = others.some((o) => !o.bot && farTo(lay, o.m, at) < 5) && (c.act === 'fly' || c.fuse > 1.8);
+    const real = others.some((o) => !plays(o) && farTo(lay, o.m, at) < 5) && (c.act === 'fly' || c.fuse > 1.8);
     const first = near(bots, at);
     if (!real && first === p) return { at: [c.land[0], UP, c.land[2]], job: 'take' };
     // (and everybody else on, to where it's going after that)

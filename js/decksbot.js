@@ -142,12 +142,14 @@ function hands(world, p, job, input) {
     // (nobody's aim's perfect: it wanders, and they're a moment noticing anything new)
     const id = h.id[i];
     if (V.f && p.c.sawId !== id) (p.c.sawId = id), (p.c.sawAt = world.time);
-    const stray = V.f ? 0.022 * Math.sin(world.time * 3.1 + p.id.length * 7 + id) + 0.012 * Math.sin(world.time * 7.7 + id * 3) : 0;
+    const skill = p.guest?.skill ?? 0.5; // (how good they are: guest.js)
+    const wild = 1.5 - skill;
+    const stray = V.f ? wild * (0.022 * Math.sin(world.time * 3.1 + p.id.length * 7 + id) + 0.012 * Math.sin(world.time * 7.7 + id * 3)) : 0;
     made.yaw = V.f ? want + stray : input.yaw + Math.max(-0.25, Math.min(0.25, off));
     const by = made.yaw - input.yaw;
     (made.f = f * Math.cos(by) - s * Math.sin(by)), (made.s = s * Math.cos(by) + f * Math.sin(by));
     made.pitch = Math.atan2((best.at?.[1] ?? h.y[i] + KINDS[h.kind[i]].height * 0.6) - p.m.y - 1.6, Math.max(1, d));
-    made.atk = V.f ? V.t >= 0.5 && Math.abs(wrap(want - (p.m.yaw ?? 0))) < 0.12 && /* (the ones round you as you come to are yours first: gunfight.js ringed) */ world.time - p.c.sawAt > 0.35 && /* (in bursts, if there's anybody real to leave some for: his, Dec 28) */ (![...world.players.values()].some((q) => !q.bot) || (world.time * 0.7 + mineOf(p)) % 1 < 0.4) : Math.abs(off) < 0.3;
+    made.atk = V.f ? V.t >= 0.5 && Math.abs(wrap(want - (p.m.yaw ?? 0))) < 0.12 && /* (the ones round you as you come to are yours first: gunfight.js ringed) */ world.time - p.c.sawAt > 0.6 - 0.5 * skill && /* (in bursts, if there's anybody real to leave some for: his, Dec 28) */ (![...world.players.values()].some((q) => !q.bot) || (world.time * 0.7 + mineOf(p)) % 1 < 0.4) : Math.abs(off) < 0.3;
     return made;
   }
   if (!job.hit) return made;

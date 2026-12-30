@@ -192,7 +192,7 @@ export function dodge(c, p) {
   for (const o of c.mag?.list ?? []) {
     const ph = PH[o.ph];
     if (ph === 'up' || ph === 'track' || (ph === 'lock' && o.t < 0.3)) continue;
-    if ((o.id * 7 + p.id.charCodeAt(p.id.length - 1) * 3) % 10 < 3) continue;
+    if (!p.guest && (o.id * 7 + p.id.charCodeAt(p.id.length - 1) * 3) % 10 < 3) continue;
     const { x, z } = p.m;
     if (o.mode === 'drop') {
       // (out from under it, whichever way's nearest; not into the wall)
