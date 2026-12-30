@@ -16,7 +16,7 @@ const PLACES = {
   far: [[8.6, 0, -188], [21, 2.5, -192], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   farB: [[-9, 0, -191], [-21, 2.5, -199.6], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   mid: [[-6, 2, -217], [14, 3, -221], go('middle', 200, 'V.spent = 80; window.__game.net.world.gates.veil0 = 0; w.tick(2);'), 0.05],
-  glow: [[4, 0, -189.4], [21, 1.4, -192], go('bottom', 300, 'V.spent = 0; w.tick(0.6); w.clear(); for (let i = 0; i < 250; i++) if (window.__game.net.world.horde.kind[i] !== 36 + 5 && !V.orbs?.some((o) => o.id === window.__game.net.world.horde.id[i])) window.__game.net.world.horde.on[i] = 0; V.started = true; V.calm = -99; w.tick(0.2);'), 0.05],
+  glow: [[-28.6, 0, -188.6], [-20, 1.6, -200.5], go('bottom', 300, 'V.spent = 0; w.tick(2.5);'), 0.05, 1.6],
   bubble: [[21, 0, -183], [21, 1.5, -192], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   bubbleB: [[-21, 0, -187.4], [-21, 1, -200], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   cover: [[6.6, 0, -190.4], [3.2, 1.6, -206], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
