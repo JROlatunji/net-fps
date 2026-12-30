@@ -23,6 +23,12 @@ The host runs the 13 rigid bodies and 12 hinges at 90 Hz in the vertical plane. 
 
 After building, run `node scripts/test-ragdoll.mjs` for physics and `node scripts/test-brawl-room.mjs` for the eight-seat LAN room, including keyboard and touch. Browser tests use Playwright and accept `CHROMIUM` for a local executable.
 
+### The demo (Dec 30, Claude's, NOT approved)
+
+- **How long, how hard:** about a minute a fight. Yog-Sausoth has 130 health, and below half it attacks a fifth sooner. A shot costs the Covenant 10, a lunge 10, a fall 3 (it falls about nine times a fight, and the fall's own 2 s on the deck is most of the cost). Measured with pretend people, not real ones: eight clumsy people win about one go in five, one or four about half the time, and the vacant-seat helpers alone in 15 s. Every number is `TUNE` in `js/ragdoll.js`; `node scripts/test-brawl-people.mjs` says whether people could still win.
+- **Sound** (`js/brawl-sound.js`): the game's own samples (`audio/sounds.bin`) for each guest docking, blows, blocks, footsteps, falls, its shots, lunges and rage, the win and the loss; and Jamal's Hard-Wired Pursuit, from the top as the party combines, then round its metal breakdown, as in level 3's last fight. It's worked out from the snapshots, so every screen hears the same fight; with a TV hosting, the controllers keep quiet. `node scripts/test-brawl-sound.mjs` plays a fight to a pretend speaker.
+- **Not seen or heard by anyone yet:** nothing here has been in a browser (the cloud machine can't run one). In Solo you're the right hip and the helpers do the rest, so Solo can be won without touching anything.
+
 ## Earlier combination study
 
 Run `npm run build`, serve `dist/` and open [combine.html?film](../combine.html?film). Tap or press Space to pause, resume or replay. Drag to orbit, use the arrows to step a quarter second and Home to restart.

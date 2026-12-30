@@ -24,6 +24,7 @@ export class Room {
   async open(joinCode,onState,onError,observer=false) {
     this.guest=!!joinCode;
     this.code=joinCode || code();
+    this.tv=observer && !this.guest;
     if (observer || this.guest) { this.mine=-1; this.occupied=0; }
     const id=this.guest ? undefined : prefix+this.code;
     const peer=this.peer=new URLSearchParams(location.search).has('lan') ?
@@ -93,7 +94,7 @@ export class Room {
     return all;
   }
   publish(state) {
-    for (const [c,m] of this.members) send(c,{...state,mine:m.seat,occupied:this.occupied});
+    for (const [c,m] of this.members) send(c,{...state,mine:m.seat,occupied:this.occupied,tv:this.tv});
   }
   close() {
     const p=this.peer;
@@ -103,6 +104,7 @@ export class Room {
     this.mine=order[0];
     this.occupied=1<<this.mine;
     this.guest=false;
+    this.tv=false;
     this.code='';
     this.connection=null;
   }

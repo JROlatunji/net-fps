@@ -3,6 +3,7 @@ import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
 import { helpers, movement, order, seats } from './limbs.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
+import { BrawlSound } from './brawl-sound.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -39,6 +40,11 @@ export function playFight(view) {
   const pads=[];
   const keys=new Set();
   const room=new Room();
+  const sound=new BrawlSound();
+  const docks=view.show.rig.units.slice(1).map(u=>u.lock);
+  // Any press lets the page make sound (browsers' rule); a button's press clicks.
+  for (const type of ['pointerdown','keydown','touchstart']) addEventListener(type,()=>sound.unlock(),{capture:true,passive:true});
+  panel.addEventListener('click',e=>{ if (e.target.closest('button')) sound.play('click'); });
   let sim=new Brawl(), phase='title', link=LINK, end=0, acc=0, last=0, sent=0, remote=null;
   let lastUI='', previousMask=-1, connecting=false, guestPause=false;
   const stick=Object.assign(Object.create(TouchControls.prototype),{
@@ -176,6 +182,9 @@ export function playFight(view) {
       if (now-sent>33 && room.members.size) {room.publish(state);sent=now;}
     }
     ui(state);
+    // With a TV in the room, it makes the noise; the controllers keep quiet.
+    sound.quiet=room.guest && !!state.tv;
+    sound.hear(state,docks);
     const title=phase==='title'||phase==='lobby';
     const canvas=view.renderer.domElement;
     const draw=[title,state.link,state.t,state.end,canvas.width,canvas.height,view.facing.uniforms.earthMap.value.version];
