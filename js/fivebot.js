@@ -136,6 +136,11 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const off = i < 0 ? 9 : Math.abs(Math.atan2(Math.sin(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0)), Math.cos(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0))));
     if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -8.6 : 8.6, 4, Z(63.7)], exact: true, run: true };
   }
+  // (nothing gets to him while there's a Chaperone up: round to where you can see the nearest of them)
+  if (L?.what === 'futlong' && how === 'smart') {
+    const up = [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && f.ward === L.id).map((f) => slot(h, f.id)).filter((i) => i >= 0).sort((a, b) => flat(p, h.x[a], h.z[a]) - flat(p, h.x[b], h.z[b]));
+    if (up.length) { const i = up[mine % up.length]; return { job: 'boss', at: [h.x[i] * 1.1 + sway, 2, Z(56)] }; }
+  }
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 2, Z(56)] };
   if (how === 'smart') {
     // (a Chaperone that's out in the open: near enough to shoot it)

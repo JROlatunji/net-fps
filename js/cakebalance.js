@@ -2,14 +2,14 @@
 // bosses have. Everybody on a tier's there at once now, so a number's just how many: [out in the open, in the bubbles], for the bottom, the middle, and behind you once the magnet's in (ranks.js says who and where). boss: Vurst, Fûtlong and
 // Ghrill, times what bosses.js and vurst.js write. It's hard, and it gets easier every time you've got to go again, a bit at a time and no further than `least`: “winnable after about 4-5 tries” (his). More than eight of you, as for eight.
 export const BALANCE = {
-  1: { foes: [[13, 14], [14, 14], [6, 13]], boss: [0.85, 0.62, 1.35] },
-  2: { foes: [[16, 16], [19, 19], [9, 19]], boss: [1.33, 0.208, 0.831] },
-  3: { foes: [[29, 29], [31, 29], [11, 26]], boss: [1.374, 1.189, 0.772] },
-  4: { foes: [[44, 44], [38, 37], [21, 47]], boss: [1.416, 1.278, 0.974] },
-  5: { foes: [[55, 52], [48, 46], [27, 60]], boss: [1.435, 1.259, 0.939] },
-  6: { foes: [[60, 58], [55, 55], [31, 69]], boss: [1.442, 0.905, 1.148] },
-  7: { foes: [[67, 65], [56, 56], [38, 88]], boss: [1.367, 0.993, 1.058] },
-  8: { foes: [[75, 74], [59, 59], [47, 108]], boss: [1.38, 1.076, 0.748] },
+  1: { foes: [[13, 14], [16, 16], [9, 20]], boss: [0.885, 2.058, 1.156] },
+  2: { foes: [[21, 21], [21, 21], [7, 16]], boss: [0.934, 1.358, 1.336] },
+  3: { foes: [[35, 35], [30, 28], [9, 21]], boss: [1.275, 1.425, 1.246] },
+  4: { foes: [[51, 51], [37, 36], [28, 63]], boss: [1.356, 1.539, 0.955] },
+  5: { foes: [[70, 66], [45, 44], [37, 82]], boss: [1.319, 1.685, 0.899] },
+  6: { foes: [[77, 75], [53, 53], [46, 103]], boss: [1.291, 1.222, 0.847] },
+  7: { foes: [[83, 81], [56, 56], [52, 120]], boss: [1.253, 1.186, 0.705] },
+  8: { foes: [[82, 81], [52, 52], [58, 134]], boss: [1.246, 1.34, 0.642] },
 };
 export const EASE = { least: 0.5, by: 5 }; // how much of all that's left, at the easiest; and after how many goes that is
 export const easeOf = (lost) => 1 - (1 - EASE.least) * Math.min(1, lost / EASE.by);

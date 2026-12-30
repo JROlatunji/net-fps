@@ -304,6 +304,18 @@ const TESTS = {
     m.P(0).c.invincible = true, m.at(0, 8, 2, 38), hold(m, m.put(USHER, 7, 2, 58)), Object.assign(m.V, { spent: T.futlong - 1, legT: 9 }), m.run(0.5), assert.equal(m.V.leg, 'middle'), m.run(0.8), assert.equal(m.V.leg, 'futlong');
     // and there's no hurting him till his Chaperones are gone
     m.run(5.4), assert.ok([...m.V.f.all.values()].filter((f) => f.kind === CHAPERONE).every((f) => !solidAt(m.h.x[m.i(f)], m.h.y[m.i(f)] + 0.8, m.h.z[m.i(f)])), 'and they are not inside anything');
+    // (and however many of you there are, you can get at every one of them from the tier you're on)
+    for (let n = 1; n <= 8; n++) {
+      const q = game(Array.from({ length: n }, () => 'groom'), 'middle');
+      q.w.players.forEach((p) => (p.c.invincible = true)), Object.assign(q.V, { spent: T.futlong - 0.1, legT: 9 }), q.run(0.5);
+      const all = [...q.V.f.all.values()].filter((f) => f.kind === CHAPERONE && f.ward);
+      assert.equal(all.length, T.chaps[n]);
+      for (const f of all) {
+        const [x, y, z] = [q.h.x[q.i(f)], q.h.y[q.i(f)], q.h.z[q.i(f)]];
+        assert.ok(!solidAt(x, y + 0.8, z), `${n}: one's inside something`);
+        assert.ok([-1, 0, 1, 2, 3, 4].some((k) => clearLine(x * 1.1 + Math.sign(x) * k, 3.6, Z(56), x, y + 1.2, z)), `${n}: one of them can't be hit`);
+      }
+    }
     const L = m.V.boss, hit = () => { const was = L.hp; (L.do = 'stare'), (L.t = 2), (L.from = L.to = 0), (L.long = 3), damageHotdog(m.h, slot(m.h, L.id), 20, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time); return was - L.hp; };
     assert.equal(hit(), 0), assert.ok(packFive(m.V).wd?.length, 'and you can see why');
     for (const f of [...m.V.f.all.values()]) if (f.kind === CHAPERONE) damageHotdog(m.h, m.i(f), 1e5, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time);
