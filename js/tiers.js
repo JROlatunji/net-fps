@@ -25,7 +25,7 @@ export const HIGH = 3; // what's got a top you can get up on to, with your jets
 // To hide behind. The first few go when Vurst goes through them: each has a gate of its own
 export const CRATES = [
   // (the bottom's: all of it goes when Vurst comes down. The Groom's plan, Dec 31, “Vurst eats the bubbles”: two either side of where you start and one behind you, with nothing between you and all of them that are coming; and the rest round the edge, so the middle's his)
-  [-8, -4.8, 11.8, 12.8], [4.8, 8, 11.8, 12.8], [-21, -17, 10.4, 11.4], [17, 21, 10.4, 11.4], [-2.4, 2.4, 4.4, 5.4], [-26.4, -23, 18.6, 19.6], [23, 26.4, 18.6, 19.6], [-27.6, -24, 5.6, 6.6], [24, 27.6, 5.6, 6.6],
+  [-8, -4.8, 11.8, 12.8], [4.8, 8, 11.8, 12.8], [-21, -17, 10.4, 11.4], [17, 21, 10.4, 11.4], [-7.4, -4, 4.2, 5.2], [-26.4, -23, 18.6, 19.6], [23, 26.4, 18.6, 19.6], [-27.6, -24, 5.6, 6.6], [24, 27.6, 5.6, 6.6],
   [-12.4, -9, 1.6, 2.8], [9, 12.4, 1.6, 2.8], [-30.4, -29.2, 17.6, 20.6], [29.2, 30.4, 17.6, 20.6],
   [-18.4, -15.6, 35.6, 36.6], [-13.6, -10, 41.2, 42.4], [-22, -19.6, 38.4, 39.6], [9, 13, 33.4, 34.5], [20.6, 23.4, 42.8, 43.9], [-5, -2.4, 42, 43.2], [2.4, 5, 42, 43.2],
   [-11.4, -8.6, 54.4, 55.6], [8.6, 11.4, 54.4, 55.6], [-4.8, -2.2, 56, 57.2], [2.2, 4.8, 56, 57.2],

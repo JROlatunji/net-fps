@@ -266,6 +266,10 @@ export class DecksView {
     this.bars = [0, 1, 2].map(() => {
       const o = { box: make('flex:1;min-width:0', bars) };
       o.name = make('font-weight:700;font-size:clamp(12px,1.5vw,16px);margin-bottom:3px', o.box);
+      // (Vurst's shield, over his health: the Groom, Dec 31. It's in plates, as it is on him; it fills as he swallows, and it's all there when he's had a big one)
+      o.over = make('height:11px;margin-bottom:3px;border:2px solid #fff;border-radius:3px;overflow:hidden;background:#0a1830cc;transition:border-color .2s,box-shadow .2s;display:none', o.box);
+      o.over.setAttribute('aria-label', 'Shield');
+      o.shield = make('display:block;height:100%;width:0;background:linear-gradient(#fff 45%,#bfeaff 45%);-webkit-mask:repeating-linear-gradient(90deg,#000 0 13px,#0000 13px 16px);mask:repeating-linear-gradient(90deg,#000 0 13px,#0000 13px 16px)', o.over, 'i');
       const track = make('height:9px;border:2px solid #cfeeff;border-radius:6px;overflow:hidden;background:#0008', o.box);
       o.fill = make('display:block;height:100%;background:#8fe0ff', track, 'i');
       return o;
@@ -697,6 +701,11 @@ export class DecksView {
       const name = o.small ? '' : NAMES[o.what];
       if (b.name.textContent !== name) b.name.textContent = name;
       b.fill.style.width = `${100 * o.hp}%`;
+      const shield = B?.what === 'vurst' ? Math.round(100 * (this.foes.vurst.much ?? 0)) : null;
+      if (b.had !== shield) {
+        b.had = shield, (b.over.style.display = shield === null ? 'none' : ''), (b.shield.style.width = `${shield ?? 0}%`);
+        (b.over.style.borderColor = shield ? '#fff' : '#5f7f99'), (b.over.style.boxShadow = shield ? '0 0 10px #6bccff' : 'none');
+      }
     });
     if (this.jets.hidden !== (!me || act === 'late' || act === 'clear')) this.jets.hidden = !me || act === 'late' || act === 'clear'; // (doom.js, gotcake.js)
     if (me) (this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu ?? 0)) / this.L.J.P.fuel : 100}%`), this.L.own && (this.fill.style.background = `#${this.L.own.getHexString()}`);

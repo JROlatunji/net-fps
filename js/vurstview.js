@@ -32,7 +32,7 @@ export class VurstView {
     this.later = this.later.filter((q) => (q.t -= dt) > 0 || q.go());
     const here = b?.what === 'vurst' && g && o;
     this.shook = Math.max(0, this.shook - dt * 5);
-    if (here) this.eats(g, o, dt, b.shield ?? 0); else (this.meal = null), (this.ate = 0), this.armour?.hide();
+    if (here) this.eats(g, o, dt, b.shield ?? 0); else (this.meal = null), (this.ate = 0), this.armour?.hide(), (this.much = 0);
     // --- the teeth ---
     let n = 0;
     for (const r of this.rents) {
@@ -89,6 +89,7 @@ export class VurstView {
     const set = eating ? clamp((o.t - G * 0.55) / (G * 0.45 + 1)) : 1;
     const much = eating ? (this.worth ?? 1) * set * (orb || shield > 0 ? 1 : 0) : shield;
     let set_ = 0;
+    this.much = much; // (and the bar over his health: decksview.js)
     const next = (this.armour ??= new Armour(foes)).update(troupe, troupe.count ? much : 0, dt, eating, Math.max(this.shook, g.flash ?? 0), (on, p, k) => {
       if (on) { if (set_++ < 2) foes.hear('clang', 0.45, 0, 0.8 + 0.7 * k, g), foes.crumble(p, [BLUE, 0xffffff], 3, 3, 0.09); }
       else foes.crumble(p, [0x2f7fc0, BLUE, 0xffffff], 7, 6, 0.2), set_++ < 1 && foes.hear('shieldBreak', 0.5, 0, 1.5, g);

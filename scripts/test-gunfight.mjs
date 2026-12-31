@@ -360,7 +360,7 @@ const TESTS = {
       stand(), g.run(0.1);
       const was = hid(), first = []; for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && !g.V.orbs.some((q) => Math.hypot(g.h.x[i] - q.at[0], g.h.z[i] - q.at[2]) < q.R + 0.3)) first.push(-182 - g.h.z[i]);
       assert.ok(first.length >= 5 + 1.5 * n && Math.min(...first) > 17, `${first.length} there already, in front`);
-      for (let t = 0; t < 18; t += 0.5) stand(), g.run(0.5); assert.deepEqual([...hid()], [...was], 'nobody is out of a bubble yet');
+      for (let t = 0; t < 18; t += 0.5) stand(), g.run(0.5); { const q = hid(); assert.equal(g.what('slip').length, 0), assert.ok([...was].every(([id, k]) => q.get(id) >= k), 'nobody is out of a bubble yet'); }
       for (let t = 0; t < 26; t += 0.5) stand(), g.run(0.5); const now = hid(), sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
       assert.ok(sum(was) - sum(now) >= 3, `${sum(was) - sum(now)} came out`), assert.ok(g.what('slip').length >= 3);
       for (const [id, k] of was) assert.ok(now.get(id) >= Math.max(1, Math.floor(k * 0.4)), 'and there is always something left in there');
