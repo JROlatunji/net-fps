@@ -151,3 +151,15 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 .boss-game .crew-panel b[style*="--heading"]::before {
   content:'→';display:inline-block;margin-right:.35em;transform:rotate(var(--heading));
 }
+
+.bride-title {
+  position:absolute;left:50%;bottom:7%;transform:translateX(-50%);
+  pointer-events:none;text-transform:uppercase;text-align:center;
+  color:#fff8e4;font:1000 italic 8vmin/.98 system-ui,sans-serif;
+  letter-spacing:.12em;text-indent:.12em;
+  -webkit-text-stroke:.35vmin #381331;paint-order:stroke fill;
+  text-shadow:0 .48vmin #ac2453,0 .9vmin #381331,0 1vmin 2vmin #33042980;
+}
+.bride-title.reveal {font-size:12vmin;letter-spacing:.025em;text-indent:.025em;animation:bride-impact .38s ease-out}
+
+@keyframes bride-impact {from{transform:translateX(-50%) scale(1.8);opacity:0}to{transform:translateX(-50%);opacity:1}}

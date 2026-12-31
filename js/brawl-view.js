@@ -1,3 +1,4 @@
+import {bridezilla} from './bridezilla.js';
 import {limbCamera} from './limb-camera.js';
 import {bossCamera,bossView} from './yog-view.js';
 import {sentinelView} from './sentinel-view.js';
@@ -35,6 +36,7 @@ export class Arena {
     if(boss)this.closeup=limbCamera(this);
     this.core=show.rig.units[0];
     this.core.burst.visible=false;
+    if(boss)this.bride=bridezilla(this.core,this.pilots,show.rig);
   }
 
   pose({parts,link},title,focus) {
@@ -170,6 +172,7 @@ export class Arena {
         u.burst.children[0].material.opacity=1-age/.48;
       }
     }
+    this.bride?.pose(link,this.time+link);
   }
 
   draw(s,title=false,mine=-1) {
@@ -235,6 +238,17 @@ export class Arena {
     target.y+=.14*kick;
     camera.lookAt(target);
     if(s.enemy?.boss)bossCamera(camera,x);
+    this.bride?.shot(t,camera,title,target);
+    if(this.bride && !title && !s.enemy && t>13.5){
+      const k=fade(t,13.5,LINK);
+      const start=camera.position.clone();
+      const fov=camera.fov;
+      bossCamera(camera,x);
+      camera.position.lerp(start,1-k);
+      camera.fov=mix(fov,camera.fov,k);
+      camera.updateProjectionMatrix();
+      camera.lookAt(goal.set(x+10,11,0).lerp(target,1-k));
+    }
     this.lights(t);
     this.crown(t,camera,target,dist,focus,this.pilots);
     this.shadows(this.show.rig,fade(t,1.6,3.2),s);

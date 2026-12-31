@@ -7,6 +7,7 @@ import { Ps1 } from './ps1.js';
 import { V, clamp, mix, soft, some } from './doomkit.js';
 
 const params = new URLSearchParams(location.search);
+const boss=params.has('boss') || document.documentElement.hasAttribute('data-boss');
 const chosen = params.get('crew')?.split(',').filter(id => PLAYER_IDS.includes(id));
 const cast = chosen?.length ? chosen : ['groom','bestman','dj','ex','manager','maid','flower','ring'];
 const roster = cast.slice(0,16).map(char => ({char}));
@@ -73,6 +74,7 @@ scene.add(key,rim,new THREE.HemisphereLight(0xd7e5ff,0xb9a7f8,1.38));
 
 await loadCast(undefined, practice ? cast : undefined);
 const game = {
+  bridal:boss,
   lambert: options => ps1.patch(new THREE.MeshLambertMaterial(options)),
   crewFigure: model => new CastFigure(model, game.lambert),
   net: { roster: () => roster },
@@ -169,15 +171,15 @@ function toggle() {
   last = undefined;
 }
 export let fight;
-const boss=params.has('boss') || document.documentElement.hasAttribute('data-boss');
 if(boss){
+  document.title='Bridezilla · Yog-Sausoth';
   document.body.classList.add('boss-game');
   resize();
 }
 const tryJump=(boss && !params.has('lan')) || params.has('jump') || document.documentElement.hasAttribute('data-jump');
 if (practice && (params.has('drill') || tryJump)) {
   const {playDrill}=await import('./drill-view.js');
-  canvas.setAttribute('aria-label',tryJump?'Free practice':'Eight-bot practice drill');
+  canvas.setAttribute('aria-label',boss?'Bridezilla versus Yog-Sausoth':tryJump?'Free practice':'Eight-bot practice drill');
   document.querySelector('#load').remove();
   playDrill({game,show,scene,camera,ps1,renderer,boss},tryJump);
 } else if (practice && params.has('dinos')) {
@@ -188,7 +190,7 @@ if (practice && (params.has('drill') || tryJump)) {
 } else if (practice) {
   const {playFight}=await import('./brawl-play.js');
   fight=playFight({game,show,scene,camera,ps1,renderer,boss});
-  canvas.setAttribute('aria-label','The Covenant walking practice');
+  canvas.setAttribute('aria-label',boss?'Bridezilla versus Yog-Sausoth':'The Covenant walking practice');
   document.querySelector('#load').remove();
 } else {
 let down;

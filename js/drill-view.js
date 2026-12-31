@@ -32,8 +32,18 @@ export function playDrill(view,interactive=false){
   scene.add(bolt);
   const aim=new T.Vector3(),dir=new T.Vector3();
   const markers=interactive && limbMarkers(document.getElementById('brawl'),arena);
-  let start,previous=0;
+  let start,previous=0,link=0,last;
+  const intro=view.boss && practice;
+  const hud=document.getElementById('brawl');
+  if(intro)hud.hidden=true;
   renderer.setAnimationLoop(now=>{
+    if(intro && link<LINK){
+      link=Math.min(LINK,link+Math.min(.2,(now-(last??now))/1000));
+      last=now;
+      arena.draw({...bots.snapshot(),link},false,0);
+      if(link===LINK)hud.hidden=false;
+      return;
+    }
     start??=now;
     const clock=Math.min(18,(now-start)/1000);
     const end=clock+Math.min(clock,8)*.55;
@@ -42,6 +52,7 @@ export function playDrill(view,interactive=false){
     arena.enemy(bots.enemy?.state);
     const state=bots.snapshot();
     state.link=LINK;
+    arena.time=state.t;
     arena.pose(state,false,arena.pilots[0]);
     arena.lights(LINK);
     arena.shadows(arena.show.rig,1,state);

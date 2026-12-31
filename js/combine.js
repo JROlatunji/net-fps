@@ -16,7 +16,7 @@ export class Combine {
   constructor(game, split = false) {
     this.people = Object.assign(new GotCake(), { game, root: new THREE.Group(), crew: [] });
     this.people.board();
-    this.rig = covenant(this.people.crew, opts => game.lambert(opts), split);
+    this.rig = covenant(this.people.crew, opts => game.lambert(opts), split, game.bridal);
     this.root = this.rig.root;
     // The eight-player cut follows the ring carrier for two extra seconds.
     this.extra = this.rig.clasp ? 2 : 0;

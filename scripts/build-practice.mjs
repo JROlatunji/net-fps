@@ -10,6 +10,10 @@ const seat=process.argv[2] ?? 'shield';
 if (seat!=='boss' && seat!=='jump' && soloSeat(seat)<0) throw Error('Choose a role from '+seats.join(', '));
 const dest=process.argv[3] ?? 'practice-'+seat+'.html';
 const assets={};
+if(seat==='boss')for(const mood of ['calm','determined']){
+  const path='images/grace/'+mood+'.jpg';
+  assets[path]='data:image/jpeg;base64,'+readFileSync(path).toString('base64');
+}
 assets['audio/fanfare.mp3']='data:audio/mpeg;base64,'+readFileSync('audio/fanfare.mp3').toString('base64');
 for(const who of ['groom','bestman','dj','ex','manager','maid','flower','ring']) {
   for (const file of ['models/roster/'+CAST_FILES[who]+'.glb','images/suits/'+who+'.png','images/faces/'+who+'.jpg']) {
@@ -29,6 +33,7 @@ const bundle=await build({
 const packed=gzipSync(bundle.outputFiles[0].contents,{level:9}).toString('base64');
 const css=readFileSync('css/brawl.css','utf8');
 const html=readFileSync('combine.html','utf8')
+  .replace('The Covenant · Til Death Do Us Part-y',seat==='boss'?'Bridezilla · Yog-Sausoth':'$&')
   .replace('<html lang="en">',seat==='boss'?'<html lang="en" data-boss>':seat==='jump'?'<html lang="en" data-jump>':'<html lang="en" data-solo="'+seat+'">')
   .replace('<link rel="stylesheet" href="css/brawl.css">',()=>'<style>'+css+'</style>')
   .replace('<script type="module" src="js/combine-view.js"></script>',()=>`<script type="module">

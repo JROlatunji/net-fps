@@ -65,7 +65,7 @@ class Shell {
   }
 }
 
-export function covenant(crew, lambert, split = false) {
+export function covenant(crew, lambert, split = false, bridal = false) {
   const root = new THREE.Group();
   const alloy = lambert({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
   const light = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -117,6 +117,7 @@ export function covenant(crew, lambert, split = false) {
   }
 
   const core = unit('Heart', 0, 3.03, 0.84);
+  if(bridal)core.colors=[0x621738,0xfff7df,0xffe4f3,0xffb433,0xff4681];
   const [dark, enamel, pale, trim, lamp] = core.colors;
   if (split) core.pilot = null;
   else port(core, 1.19);

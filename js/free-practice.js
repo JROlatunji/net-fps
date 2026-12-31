@@ -21,7 +21,7 @@ export function freePractice(boss=false){
   stick.bindStick(hud.querySelector('.touch-move'));
   const keys=new Set();
   const axis=(code,arrow)=>Number(keys.has('Key'+code)||keys.has('Arrow'+arrow));
-  addEventListener('keydown',e=>{if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
+  addEventListener('keydown',e=>{if(hud.hidden)return;if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{keys.clear();stick.release();});
   const sim=new Drill(boss);
@@ -33,7 +33,7 @@ export function freePractice(boss=false){
     mine=seat;
     keys.clear();
     stick.release();
-    document.title='The Covenant · '+seats[mine];
+    document.title=(boss?'Bridezilla':'The Covenant')+' · '+seats[mine];
     display(sim.inputs,sim.footContacts(),mine,sim.paired);
   }
   select(mine);

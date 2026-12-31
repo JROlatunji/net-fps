@@ -21,7 +21,7 @@ export function playFight(view) {
   document.body.append(panel);
   // The only actions here are already in the Level 1 menus and pause screen.
   panel.innerHTML=`
-    <header><div>The Covenant</div><div id="room"></div><div id="distance"></div></header>
+    <header><div>${view.boss?'Bridezilla':'The Covenant'}</div><div id="room"></div><div id="distance"></div></header>
     <div id="result"></div>
     <footer>
       <div id="menu">
