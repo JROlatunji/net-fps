@@ -19,7 +19,8 @@ EYES = 163.4  # cm up: 628 in those units
 FACE_BOX = (-325, 238, 325, 1172)
 FRINGE_BOX = (-500, 6, 500, 500)
 SIDE_BOX = (1506, 332, 1668, 592)  # (front of her head on the right)
-DRESS = (462, 1078)  # down the dress: 480 her collar, 704 her waist, 1078 the hem
+DRESS = (462, 1078)
+NARROW = 0.88  # (Grace's face is long and narrow: the women's, this much across)  # down the dress: 480 her collar, 704 her waist, 1078 the hem
 
 
 # ---- the mesh over it: cm in, px out ----
@@ -123,6 +124,7 @@ def parts(m, who, B, K):
             (91, 17.6 * hips, 12.4 * hips, 16.0 * hips, 1, cloth), (99, 15.2 * hips, 10.4 * hips, 13.0 * hips, 1, cloth), (106.4, 10.7 * waist, 7.9 * waist, 8.1 * waist, 1, cloth)])
 
     # ---- head: five points across her face, and her jaw down into her neck ----
+    m.smooth = who == 'grace'  # (her face is her photos': no hard facets across it)
     F = [(173.4, (0, -7.6), (4.2, -5.6), (7.8, -0.4)),    # hairline
          (166.9, (0, -9.7), (4.8, -8.4), (8.8, -0.8)),    # brow
          (161.4, (0, -9.4), (5.0, -8.5), (8.9, -0.9)),    # cheekbone
@@ -132,7 +134,7 @@ def parts(m, who, B, K):
     up = {5: (0, 0.3, 2.8), 4: (0, 0, 0.9)}
     rows = []
     for q, (z, *pts) in enumerate(F):
-        half = [(x * (0.94 if who == 'grace' else 1), y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0)))]  # (hers is a long, narrow face)
+        half = [(x * (NARROW if who == 'grace' else 1), y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0)))]  # (hers is a long, narrow face)
         rows.append([m.v((-x, y, zz), 'Head') for x, y, zz in half[:0:-1]] + [m.v(c, 'Head') for c in half])
     rows = rows[::-1]
     face = lambda q: head_uv('face', max(-8.2, min(8.2, m.V[q][0])), m.V[q][2])
@@ -161,8 +163,9 @@ def parts(m, who, B, K):
     if who in ('ex', 'grace'):  # up, and coming down
         HAIR = [[(0, -7.6, 178.2), (0, -10.2, 171.8)], [(7.4, -4.6, 177.2), (9.4, -6.2, 165.0)], [(8.7, 1.8, 177.2), (9.9, 0.8, 159.0)], [(7.6, 9.0, 176.0), (6.8, 7.8, 154.0)], [(0, 11.8, 175.4), (0, 8.8, 152.6)]]
         if who == 'grace':  # all of it back, behind her ears, but for a fringe cut straight across, down to her brows
-            HAIR = [[(0, -6.8, 178.0), (0, -9.6, 173.0), (0, -10.2, 167.8)], [(7.0, -4.0, 177.2), (8.9, -6.2, 171.0), (9.0, -6.0, 166.6)],
-                    [(9.0, 1.6, 177.4), (9.8, 3.2, 167.0), (9.0, 5.0, 160.0)], [(7.8, 9.4, 176.2), (7.6, 10.0, 166.0), (6.4, 9.0, 156.8)], [(0, 12.0, 175.6), (0, 12.2, 166.0), (0, 9.6, 155.0)]]
+            # (the fringe's ends just over her forehead: below that it's the fringe in her photo, down to her brows, on her face)
+            HAIR = [[(0, -5.0, 178.6), (0, -8.2, 175.0), (0, -8.8, 171.2)], [(5.2, -3.4, 178.0), (7.2, -5.2, 173.4), (7.7, -4.2, 168.8)],
+                    [(7.0, 1.6, 177.8), (8.6, 2.8, 169.0), (8.0, 4.6, 160.5)], [(5.8, 8.4, 176.8), (7.0, 9.4, 167.0), (5.8, 8.8, 157.0)], [(0, 10.8, 176.6), (0, 11.6, 167.0), (0, 9.4, 155.0)]]
     else:
         HAIR = [[(0, -7.6, 178.2), (0, -10.2, 171.8)], [(7.4, -4.6, 177.2), (9.4, -6.2, 165.0)],
                 [(8.8, 1.8, 177.0), (11.2, -1.4, 163.0), (12.6, -0.4, 149.5), (11.0, -4.6, 131.0)],
@@ -205,7 +208,7 @@ def parts(m, who, B, K):
             keep = [a for a in range(4) if ids[a] not in ids[:a]]
             if len(keep) > 2:
                 m.f([ids[a] for a in keep], [hair_uv(ids[a], ks[a], max(ks) <= 1) for a in keep])
-    crown = m.v((0, 1.8, 180.2 if who != 'grace' else 179.0), 'Head')
+    crown = m.v((0, 1.8, 180.2 if who != 'grace' else 179.6), 'Head')
     for i in range(n):
         m.f([crown, grid[0][i], grid[0][(i + 1) % n]], [cell('hair', 0.5, 0.1), cell('hair', i % 2, 0.9), cell('hair', (i + 1) % 2, 0.9)])
     if who == 'ex':
@@ -219,6 +222,7 @@ def parts(m, who, B, K):
         band = [[m.v((-a, b, c + e), 'Chest' if k in (0, 3) else 'UpperArm.R') for e in (-0.9, 0.9)] for k, (a, b, c) in enumerate(path)]
         m.grid(band, lambda j, i: cell('sole', 0.5, 0.5), closed=False, flip=True)
 
+    m.smooth = False
     if who == 'grace':
         extras(m)
 
@@ -310,12 +314,12 @@ def extras(m):
     m.tube(path, 6, lambda j, i: hair(j, i, 6, len(path)), side=Vector((1, 0, 0)), close=(False, False))
     # her earrings: long and pale, from her lobes to her collarbones (every photo of her)
     for q in (-1, 1):
-        drop = [((q * 9.1, 1.4, 157.4), 0.5, 0.5, 'Head'), ((q * 9.3, 1.6, 155.8), 0.32, 0.32, 'Head'), ((q * 9.4, 1.8, 143.2), 0.42, 0.42, 'Head'), ((q * 9.4, 1.8, 142.0), 0.02, 0, 'Head')]
+        drop = [((q * 8.2, 1.4, 157.4), 0.5, 0.5, 'Head'), ((q * 8.4, 1.6, 155.8), 0.32, 0.32, 'Head'), ((q * 8.6, 1.8, 143.2), 0.42, 0.42, 'Head'), ((q * 8.6, 1.8, 142.0), 0.02, 0, 'Head')]
         m.tube(drop, 3, lambda j, i: cell('pearl', i / 3, j / 3), side=Vector((0, 1, 0)), close=(False, False))
     # the crown: a gold band round her head, tipped up at the front, flowers all round it, and five gold points at the front
     def band(a, out=0.0, up=0.0):  # a: round from the front (0) to her left (+)
-        x = (9.4 + out) * math.sin(a)
-        y = (1.8 - (10.0 + out) * math.cos(a)) if math.cos(a) > 0 else (1.8 - (11.0 + out) * math.cos(a))
+        x = (7.6 + out) * math.sin(a)
+        y = (1.8 - (8.4 + out) * math.cos(a)) if math.cos(a) > 0 else (1.8 - (10.0 + out) * math.cos(a))
         z = 175.8 + 2.4 * math.cos(a) + up
         return Vector((x, y, z))
     N = 16

@@ -5,10 +5,11 @@ import {graceFigure} from './grace-figure.js';
 const ease=T.MathUtils.smoothstep;
 const tau=2*Math.PI;
 
-// What Grace does, and how she looks, from where the assembly's got to (t)
-// and, once it's together, what the fight's doing (enemy: yog-fight.js's
-// state). Each is [clip, seconds into it, weight]; a change of clip blends in
-// over a quarter of a second (her arms come down from the reveal slower).
+// Grace herself (grace-figure.js), in the heart socket: she stands there,
+// calls them in, and folds into it as each pilot folds into their suit, her
+// head left full size in the socket. After that her head goes on moving with
+// her clips, and her face with the fight. Each clip is [name, seconds in,
+// weight]; close is how far she's folded (combine.js's fold).
 const SUMMON=4.69,ANCHOR=6.69,REVEAL=11.0,BACK=13.5;
 const FIGHT={
   strike:['Brace','shocked'],hurt:['Brace','angry'],open:['Command','determined'],reel:['Cheer','relieved'],
@@ -17,19 +18,20 @@ const FIGHT={
 };
 function act(t,time,enemy){
   const into=(a,b,at,over=.25)=>{const k=ease(at,0,over);return [[a[0],a[1],1-k],[b[0],b[1],k]];};
-  if(t<SUMMON)return [[['Idle',t-3.8,1]],'calm'];
-  if(t<ANCHOR)return [into(['Idle',t-3.8],['Summon',t-SUMMON],t-SUMMON),'determined'];
-  if(t<REVEAL)return [into(['Summon',t-SUMMON],['Anchor',t-ANCHOR],t-ANCHOR),'determined'];
-  if(t<BACK)return [into(['Anchor',t-ANCHOR],['Reveal',t-REVEAL],t-REVEAL),'relieved'];
+  const close=ease(t,5.3,6.2);
+  if(t<SUMMON)return [[['Idle',t-3.8,1]],'calm',0];
+  if(t<ANCHOR)return [into(['Idle',t-3.8],['Summon',t-SUMMON],t-SUMMON),'determined',close];
+  if(t<REVEAL)return [into(['Summon',t-SUMMON],['Anchor',t-ANCHOR],t-ANCHOR),'determined',1];
+  if(t<BACK)return [into(['Anchor',t-ANCHOR],['Cheer',t-REVEAL],t-REVEAL,.5),'relieved',1];
   const [clip,mood]=enemy&&FIGHT[enemy.phase]||['Anchor','determined'];
-  if(!enemy||clip==='Anchor')return [into(['Reveal',t-REVEAL],['Anchor',time],t-BACK,.7),mood];
+  if(!enemy||clip==='Anchor')return [into(['Cheer',t-REVEAL],['Anchor',time],t-BACK,.7),mood,1];
   // (a one-off plays from the start of its phase, then settles back into holding on)
   const age=enemy.age??0;
   const lost=enemy.phase==='lost';
   const length=clip==='Command'?1.5:.75;
   const done=clip==='Cheer'||lost?0:ease(age,length,length+.3);
   const weight=ease(age,0,.2)*(1-done);
-  return [[['Anchor',time,1-weight],[clip,lost?Math.min(age,.25):age,weight]],mood];
+  return [[['Anchor',time,1-weight],[clip,lost?Math.min(age,.25):age,weight]],mood,1];
 }
 
 // Grace occupies the heart socket. All eight control stations stay playable.
@@ -53,13 +55,9 @@ export function bridezilla(core,pilots,rig){
   rig.jewel.visible=false;
   rig.rings.forEach(r=>r.visible=false);
   const heart=group(core.travel,0,.55,1.92);
-  // A ruby locket behind her, and Grace herself standing on the gold rim of it,
-  // head and shoulders over the top of the glass.
   mesh(heart,new T.CircleGeometry(1.07,64),new T.MeshBasicMaterial({color:0x5c1230}));
-  mesh(heart,new T.RingGeometry(.55,1.07,64),new T.MeshBasicMaterial({color:0xff7aa8,transparent:true,opacity:.18,depthWrite:false}),0,0,.01);
   const grace=graceFigure(heart);
-  grace.root.position.set(0,-1.2,.12);
-  grace.root.scale.setScalar(1.2);
+  grace.root.position.z=.12;
   ring(heart,1.11,.12,gold);
   ring(heart,1.02,.025,shine,.075);
   ring(heart,1.32,.045,shine);
@@ -239,8 +237,8 @@ export function bridezilla(core,pilots,rig){
     heart.scale.setScalar(1+.18*stage);
     heart.rotation.y=-core.travel.rotation.y*.84;
     if(heart.visible){
-      const [clips,mood]=act(t,time,enemy);
-      grace.pose(clips,mood);
+      const [clips,mood,close]=act(t,time,enemy);
+      grace.pose(clips,mood,close);
     }
     sockets.forEach((m,i)=>{
       const u=pilots[i],beam=beams[i];
@@ -312,5 +310,5 @@ export function bridezilla(core,pilots,rig){
       camera.lookAt(destination);
     }
   }
-  return {pose,shot,grace};
+  return {pose,shot};
 }

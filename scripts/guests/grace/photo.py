@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
 # the same rows on the mesh, down her face in FACE_BOX's units, and how far out its edge is there
 ROWS = (469, 540, 628, 797, 935, 1148)  # fringe's edge, brows, eyes, the end of her nose, her mouth, chin
-EDGE = (318, 334, 336, 316, 290, 239)
+EDGE = (291, 294, 297, 281, 257, 210)  # (figures.py's face, NARROW across)
 # photo: (y, middle, near edge) for each row
 MARKS = {
     'calm': ((87, 232, 180), (96, 232, 180), (111, 232, 180), (143, 235, 185), (168, 224, 190), (206, 222, 200)),
@@ -52,11 +52,17 @@ def marks(mood):
     return [(y, mid, mid - half * k) for (y, mid, near), k in zip(rows, SHAPE)]
 
 
+# how much the middle of each row's drawn in (1: not at all). In the photos it's the near half of her face that's
+# whole, and turned to the camera it's wider than half her face: her mouth most, so that's brought in most
+PULL = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+
+
 def source(mood, X, Y):
     rows = marks(mood)
     edge = at([(e,) for e in EDGE], Y, 0)
+    pull = at([(p,) for p in PULL], Y, 0)
     sy, mid, near = at(rows, Y, 0), at(rows, Y, 1), at(rows, Y, 2)
-    return mid - abs(X) / edge * (mid - near), sy
+    return mid - min(abs(X) / edge, 1.5) ** pull * (mid - near), sy
 
 
 def face(mood, size=96, n=48):

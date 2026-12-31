@@ -5,6 +5,10 @@
 // Her face is one of six, cut from her photos (GraceFaces.png, in grace.js's
 // mood order), painted over the top-left of her texture when her mood changes.
 //
+// She folds the way each pilot does into their suit (combine.js's fold): her
+// body draws in to nothing while her head stays, full size and more, in the
+// socket. close: 0 standing (feet on the bottom of the socket), 1 folded.
+//
 // Nothing's timed by a clock here: the caller says which clips, how far into
 // each and how much of each, every frame, so a scene can be scrubbed and
 // replayed exactly. Until she's loaded (or if she can't be) nothing's drawn.
@@ -15,11 +19,14 @@ import { MOODS } from './grace.js';
 
 const FACE = 96; // (px: her face, square, in the corner of her 256 px texture)
 const FPS = 24;
+const STAND = 1.1, FEET = -1.07; // (standing in a socket of radius 1.07)
+const HEAD = 5.6, AT = new T.Vector3(0, -0.62, 0); // (folded: her head this many times life, its root here: her face in the middle)
 
 export function graceFigure(parent) {
   const root = new T.Group();
   parent.add(root);
-  let mixer = null, actions = null, paint = null, texture = null, faces = null, mood = null;
+  let mixer = null, actions = null, paint = null, texture = null, faces = null, mood = null, body = null, head = null, veil = null;
+  const at = new T.Vector3(), want = new T.Vector3();
   const ready = Promise.all([
     new GLTFLoader().loadAsync('models/level-4/Grace.glb'),
     new T.ImageLoader().loadAsync('models/level-4/GraceFaces.png'),
@@ -45,6 +52,9 @@ export function graceFigure(parent) {
       o.material = new T.MeshLambertMaterial({ map: texture, alphaTest: 0.5, side: T.DoubleSide });
       src.dispose();
     });
+    body = scene;
+    head = scene.getObjectByName('Head');
+    veil = scene.getObjectByName('Veil1') ?? scene.getObjectByName('Veil.1');
     mixer = new T.AnimationMixer(scene);
     actions = new Map();
     for (const clip of gltf.animations) {
@@ -71,7 +81,7 @@ export function graceFigure(parent) {
   });
 
   // clips: [[name, seconds in, weight], ...]; a looping clip's time wraps.
-  function pose(clips, face) {
+  function pose(clips, face, close = 0) {
     if (!mixer) return;
     for (const action of actions.values()) action.setEffectiveWeight(0);
     for (const [name, time, weight] of clips) {
@@ -82,6 +92,15 @@ export function graceFigure(parent) {
       action.setEffectiveWeight(weight);
     }
     mixer.update(0);
+    const shrink = T.MathUtils.lerp(1, 0.04, close);
+    body.scale.setScalar(STAND * shrink);
+    head.scale.setScalar(T.MathUtils.lerp(1, HEAD / STAND, close) / shrink);
+    if (veil) veil.scale.setScalar(Math.max(0.001, 1 - close));
+    body.position.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    root.worldToLocal(head.getWorldPosition(at));
+    want.set(0, FEET, 0).add(at).lerp(AT, close);
+    body.position.copy(want.sub(at));
     if (face !== mood && faces) {
       mood = face;
       const k = Math.max(0, MOODS.indexOf(face));

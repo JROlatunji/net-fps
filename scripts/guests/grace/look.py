@@ -1,6 +1,6 @@
 """Grace's texture: the women's way of painting (scripts/guests/women/paint.py), in her colours, with her own face on it.
 
-The face is her photos' (photo.py), the rest is painted: her brown hair cut straight across and drawn back to a bun,
+The face is painted in her colouring, as the rest of the cast's are: her brown hair cut straight across and drawn back to a bun,
 an ivory strapless gown with a ruby sash and a gold heart (Bridezilla's colours), the veil, the crown's gold and its
 flowers. Painted at 128 like the rest of the wedding party, then doubled, so the face can have 96 px of the 256.
 """
@@ -38,9 +38,8 @@ def fringe(L, atlas):
                 [H[2], H[1], H[2], H[0]][rnd.randrange(4)], 0.45, 0.35)
     for s in (-1, 1):
         p.line([(s * 30, 110), (s * 200, 150), (s * 380, 210)], 1.8, H[3], 0.45, 0.8)  # the sheen across it
-    p.area([(-520, 440), (520, 440), (520, 500), (-520, 500)], H[0], 0.55, 0.4)  # the cut edge, darker
-    for x in (-330, -150, 40, 210, 380):  # a few separated pieces
-        p.line([(x, 360), (x + 6, 470)], 0.6, H[0], 0.8, 0.12)
+    for x in (-330, -150, 40, 210, 380):  # a few separated pieces, running on into the fringe in her photo
+        p.line([(x, 300), (x + 6, 500)], 0.6, H[0], 0.6, 0.2)
     p.done(atlas)
 
 
@@ -142,25 +141,21 @@ def hers(L, atlas):
     Part('white', (0, 0, 1, 1), (252, 250, 246)).done(atlas)
 
 
+# her face, painted the way the rest of the wedding party's are (the women's painter), in her colouring: her blue
+# eyes, her brows, her lip. Which of the painter's faces each mood starts from (photo.py can still cut one from her
+# photos: it came out unkind, Dec 31, so it's not used)
+PAINTED = {'calm': 'maid', 'relieved': 'maid', 'determined': 'flower', 'angry': 'flower', 'panicked': 'flower', 'shocked': 'flower'}
+FACE = dict(LOOK, brow=(78, 52, 38), iris=(104, 132, 160), lip=(192, 98, 100))
+
+
 def faces(size=96):
-    """her six faces, quantised like the rest of her: a strip, in MOODS' order"""
+    """her six faces, in MOODS' order, each 96 px: a strip"""
     strip = Image.new('RGB', (size * len(MOODS), size))
     for k, mood in enumerate(MOODS):
-        f = photo.face(mood, size)
-        # past the edges of her face on the mesh (her temples, under her jaw), skin, so none of her hair's there
-        px = np.asarray(f).astype(np.float32)
-        h, w = px.shape[:2]
-        yy, xx = np.mgrid[0:h, 0:w]
-        X = np.abs((xx + 0.5) / w * 2 - 1) * 325
-        Y = 238 + (yy + 0.5) / h * 934
-        edge = np.interp(Y, photo.ROWS, photo.EDGE)
-        fade = np.clip((X - edge * 0.84) / (edge * 0.14), 0, 1) * (Y > 560)
-        fade = np.maximum(fade, np.clip((Y - 1150) / 30, 0, 1))
-        skin = px[int(h * 0.55), int(w * 0.3)]
-        px = px + (skin - px) * fade[..., None]
-        f = Image.fromarray(px.clip(0, 255).astype(np.uint8))
-        f = f.filter(ImageFilter.UnsharpMask(1.0, 60, 0)).quantize(64, kmeans=6, dither=Image.Dither.NONE).convert('RGB')
-        strip.paste(f, (k * size, 0))
+        a = Image.new('RGB', (128, 128), FACE['skin'])
+        wp.face(PAINTED[mood], FACE, a)
+        x0, y0, x1, y1 = CELL['face']
+        strip.paste(a.crop((x0, y0, x1, y1)).resize((size, size), Image.NEAREST), (k * size, 0))
     return strip
 
 
