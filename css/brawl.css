@@ -176,3 +176,4 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 .boss-game .crew-panel .bot-move b {color:var(--seat)}
 .boss-game .crew-panel .bot-move span:after {content:' BOT';font-size:.7em;font-weight:800}
 .boss-game .crew-panel .teammate span:after {content:' P';font-size:.7em;font-weight:800}
+.boss-game:has(.yog-status[data-team]) .knee-keys {display:none}

@@ -1,3 +1,4 @@
+import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {YogFight} from './yog-fight.js';
 import {Sentinels} from './sentinels.js';
@@ -252,7 +253,7 @@ export function playFight(view) {
           sim.enemy.assist(inputs,room.occupied);
           if(view.boss && !sim.down && !sim.recovery)clearSword(inputs,room.occupied);
           if(view.boss)standUp(sim,inputs,room.occupied);
-          sim.step(inputs,room.occupied);
+          sim.step(view.boss?manoeuvre(sim,inputs,room.occupied):inputs,room.occupied);
           sim.enemy.update(sim);
           acc-=STEP;
         }

@@ -1,3 +1,4 @@
+import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {Brawl,STEP} from './ragdoll.js';
 import {helpers,movement,followKnee,assistLegs,clearSword} from './limbs.js';
@@ -67,7 +68,7 @@ export class Drill extends Brawl {
     if(this.boss && !this.down && !this.recovery)clearSword(inputs,1<<mine);
     this.inputs=inputs;
     if(this.boss)standUp(this,inputs,1<<mine);
-    this.step(inputs,1<<mine);
+    this.step(this.enemy?.state.special?manoeuvre(this,inputs,1<<mine):inputs,1<<mine);
     this.enemy?.update(this);
   }
   tick(){

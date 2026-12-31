@@ -1,6 +1,7 @@
 import * as T from 'three';
+import {warnings,radius,jumpWindow} from './yog-attacks.js';
 import {Leviathan,MOVES,REST} from './leviathan.js';
-import {patterns,runeRadius} from './yog-fight.js';
+import {eyes,runeRadius} from './yog-fight.js';
 
 export function bossCamera(camera,x){
   const aspect=camera.aspect;
@@ -66,8 +67,15 @@ export function bossView(scene,sound){
   lane.scale.set(5.1,.05,10);
   const stalk=Array.from({length:9},(_,i)=>mesh(orb,i%2?0x92223b:0x69142a,true));
   const bursts=Array.from({length:14},()=>mesh(new T.OctahedronGeometry(.24),gold));
-  const waves=Array.from({length:3},()=>mesh(new T.TorusGeometry(1,.08,6,32),0xf260ff));
-  const eyes=Array.from({length:6},()=>mesh(box,0xec49ff));
+  const zone=mesh(box,red),column=mesh(box,0xff5522);
+  for(const m of [zone,column]){
+    m.material.transparent=true;
+    m.material.depthWrite=false;
+  }
+  const rails=[mesh(box,red),mesh(box,red)];
+  const sweep=mesh(box,red);
+  const tail=Array.from({length:30},(_,i)=>mesh(orb,i%3===0?0xff8242:0x952345,true));
+  const hand=new T.Vector3();
   const from=new T.Vector3(),to=new T.Vector3(),tip=new T.Vector3();
   const hud=document.createElement('div');
   hud.className='yog-status';
@@ -79,30 +87,33 @@ export function bossView(scene,sound){
     root.visible=!!s;
     hud.hidden=!s;
     if(!s)return;
-    const {phase,age,index,origin,dir,aligned,time}=s;
+    const {phase,age,index,origin,aligned,time}=s;
     const wind=phase==='wind',strike=phase==='strike',open=phase==='open';
     const win=phase==='won',loss=phase==='lost',reel=phase==='reel';
-    const pattern=patterns[index],duration=pattern.hits[s.beat][1];
+    const kind=s.special;
+    const duration=warnings[kind]??1;
     const ink=aligned?teal:red;
-    const attack=pattern.move;
-    const move=win?'die':reel?'reel':wind||strike?attack:'idle';
+    const show=kind==='beam' && (wind || strike);
+    const move=win?'die':reel?'reel':show?'stare':'idle';
     const impact=MOVES[move][1];
-    const t=wind?age/duration*impact:strike?impact+Math.min(age,.32):Math.min(age,MOVES[move][0]);
+    const t=show?(wind?age/duration*impact:impact+age):Math.min(age,MOVES[move][0]);
     clock.value=time;
     const base=origin+22;
     boss.root.position.set(base,12,-6).sub(v.copy(REST).applyQuaternion(boss.root.quaternion).multiplyScalar(size));
     boss.root.updateMatrixWorld();
     boss.root.worldToLocal(boss.target.set(aligned?s.gx:s.tx,aligned?s.gy:s.ty,-3));
-    boss.act(time,move,t);
+    // Both the physical ray test and the animated fork hand use this point.
+    if(show)boss.root.worldToLocal(hand.set(s.rx,s.ry,3));
+    boss.act(time,move,t,show?hand:null);
     boss.root.visible=!win||age<6;
     const pulse=.5+.5*Math.sin(10*time);
-    const show=wind||strike;
+
     beam.visible=flare.visible=show;
     for(const m of marks)m.visible=show;
     if(show){
       wrist.position.set(s.hx,s.hy,-3);
       wrist.material.color.setHex(s.braced?teal:red);
-      rune.position.set(s.rx,s.ry,-3);
+      rune.position.set(s.rx,s.ry,3);
       rune.material.color.setHex(s.locked?teal:gold);
       core.position.copy(rune.position);
       core.scale.setScalar(s.locked && strike?1.15:.27+.1*pulse);
@@ -110,7 +121,7 @@ export function bossView(scene,sound){
       bounce.visible=spark.visible=aligned;
       if(aligned){
         from.set(s.gx,s.gy,-3);
-        to.set(s.ex,s.ey,-3);
+        to.set(s.ex,s.ey,3);
         line(bounce,from,to,strike ? .29:.085);
         bounce.material.opacity=strike?1:.65;
         bounce.material.color.setHex(s.locked?teal:gold);
@@ -121,7 +132,7 @@ export function bossView(scene,sound){
     }
     if(show){
       const power=wind?age/duration:1;
-      const color=strike&&!aligned?[0xff6232,gold,0xdb29ff,red,0xff63ed][index]:ink;
+      const color=strike?0xff3691:ink;
       beam.material.color.setHex(color);
       flare.material.color.setHex(color);
       from.set(s.x,s.y,-3);
@@ -130,24 +141,50 @@ export function bossView(scene,sound){
       flare.position.lerpVectors(from,to,Math.max(0,(power-.76)/.24));
       flare.scale.setScalar(.28+.58*power);
     }
-    for(const [i,m] of eyes.entries()){
-      m.visible=show && index===2;
-      if(m.visible){
-        tip.set(s.x+2,s.y-5+i*2,-3);
-        line(m,tip,to,strike ? .13:.026);
-      }
+    // The blast stays in the launch lane while the camera tracks the crew.
+    const blast=kind==='blast',whip=kind==='whip';
+    zone.visible=blast;
+    column.visible=blast && strike;
+    rails.forEach(m=>m.visible=blast);
+    if(blast){
+      const charge=1-s.left/duration;
+      zone.position.set(s.mark,.08,0);
+      zone.scale.set(2*radius,.14,12);
+      zone.material.opacity=.23+.45*charge+.18*pulse;
+      rails.forEach((m,i)=>{
+        m.position.set(s.mark+(i?radius:-radius),.15+charge,0);
+        m.scale.set(.13,.3+2*charge,12);
+      });
+      column.scale.set(2*radius,28,9);
+      column.position.set(s.mark,14,0);
+      column.material.opacity=.88*(1-age/.85);
     }
-    for(const [i,w] of waves.entries()){
-      w.visible=show && index===4;
-      if(w.visible){
-        const k=(time*1.5+i/3)%1;
-        w.position.lerpVectors(from,to,k);
-        w.scale.setScalar(.3+2*k);
-        w.rotation.y=1;
-        w.rotation.x=-dir*.5;
-      }
+    // The tip passes through the boots' plane at zero on the countdown.
+    sweep.visible=whip && wind;
+    if(whip){
+      sweep.position.set(s.mark+3,.44,0);
+      sweep.scale.set(23,.1+pulse*.16,.26);
+      sweep.material.color.setHex(s.left<=jumpWindow?gold:red);
     }
-    for(const m of [socket,iris,pupil,ring,lane,guide,...stalk])m.visible=open;
+    tail.forEach((m,i)=>{
+      m.visible=whip;
+      if(!whip)return;
+      const u=i/(tail.length-1);
+      const swing=T.MathUtils.clamp((strike?age:-s.left)/.46,-1,1);
+      m.position.set(base+3-33*u,.42+6*(1-u)**4,
+        -6*(1-u)+u*10*swing+Math.sin(u*Math.PI)*swing*4);
+      const r=1.72-1.28*u;
+      m.scale.set(1.32,r,r);
+      m.material.emissive.setHex(wind && s.left<=jumpWindow?0xff4400:0x301020);
+    });
+    for(const m of [socket,iris,pupil,ring])m.visible=open||show;
+    for(const m of [lane,guide,...stalk])m.visible=open;
+    if(show){
+      socket.position.set(s.x,s.y,-3.4);socket.scale.setScalar(1.32);
+      iris.position.set(s.x,s.y,-2.8);iris.scale.set(1.12,1.12,.85);
+      pupil.position.set(s.x,s.y,-2);pupil.scale.set(.23,.77,.2);
+      ring.position.set(s.x,s.y,-1.9);ring.material.color.setHex(red);
+    }
     if(open){
       boss.root.localToWorld(from.copy(boss.at));
       const k=T.MathUtils.smoothstep(age,0,1);
@@ -176,18 +213,41 @@ export function bossView(scene,sound){
         m.scale.setScalar(1-age);
       }
     });
-    if(last!==phase){
+    const beat=wind?kind+Math.ceil(s.left):phase;
+    if(wind && beat!==last && s.left<=3)sound.step(.4,1);
+    if(last!==beat){
       if(strike||open||reel||win||loss||phase==='hurt')sound.step(win||loss?1:.8,open?1:0);
-      last=phase;
+      last=beat;
     }
     name.textContent=win?'Yog-Sausoth slain':loss?'Mech down':'Yog-Sausoth';
-    const bars=patterns.map((_,i)=>'<i class="'+((s.broken>>i)&1?'out':i===index?'current':'')+'"></i>').join('');
-    if(health.dataset.value!==String(s.broken*5+index)){health.innerHTML=bars;health.dataset.value=String(s.broken*5+index);}
-    label.textContent=win?'Victory':loss?'Defeat':s.recovery?'Bots · '+s.recovery:s.down?'Grounded':open?(s.ready?'Eye exposed':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':phase==='deflect'?'Blocked · Target missed':
-      pattern.name+' · '+(dir>0?'High':dir<0?'Low':'Center');
-    label.style.color=open? '#ffdb75':show&&aligned?'#6bffdf':'#fff';
-    const aim=!s.braced?'Arm off mark':!aligned?'Guard off line':
-      s.locked?'Reflection locked':'Aim '+(s.trim>0?'↑ ':'↓ ')+Math.round(Math.abs(s.trim)*180/Math.PI)+'°';
-    hull.textContent=(show&&!s.down&&!s.recovery?aim+' · ':'')+'Hull '+s.hull+'/6';
+    const bars=eyes.map((_,i)=>'<i class="'+((s.broken>>i)&1?'out':i===index?'current':'')+'"></i>').join('');
+    if(health.dataset.value!==String(s.broken*eyes.length+index)){health.innerHTML=bars;health.dataset.value=String(s.broken*eyes.length+index);}
+    const count=Math.ceil(s.left||0);
+    let cue=win?'Victory':loss?'Defeat':s.recovery?'Bots · '+s.recovery:s.down?'Grounded':
+      open?(s.ready?'Eye exposed · Strike':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):
+      reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':'Move to start';
+    let detail='',color=gold;
+    if(wind){
+      if(show){
+        cue='Eye beam → Fork hand · '+count;
+        detail=!s.braced?'Left arm →':!s.guarding?'Shield →':s.locked?'Fork hand locked':s.aligned?'Tilt shield '+(s.trim>0?'↑':'↓'):'Shield →';
+        if(s.locked)color=teal;
+      }else if(blast){
+        cue='Ground blast · '+count;
+        detail=(s.legCrew?'Legs':'All')+' · Hold ← or →';
+        if(Math.abs(s.mark-s.position)>radius){detail='Clear · Stay out';color=teal;}
+      }else if(whip){
+        cue='Tail whip · '+count;
+        detail=s.jumped?'Airborne':s.queued?'Jump ready':s.left<=jumpWindow?'↑ JUMP NOW':(s.legCrew?'Legs':'All')+' · Prepare ↑';
+        if(s.queued)color=teal;
+      }
+    }else if(strike){
+      cue=s.success?(show?'Fork hand hit':blast?'Blast dodged':'Whip cleared'):(whip?'Tripped':'Hull hit');
+      color=s.success?teal:red;
+    }
+    hud.toggleAttribute('data-team',blast||whip);
+    label.textContent=cue;
+    label.style.color='#'+color.toString(16).padStart(6,'0');
+    hull.textContent=(detail?detail+' · ':'')+'Hull '+s.hull+'/6';
   };
 }

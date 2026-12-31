@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
+import {warnings,impact,manoeuvre} from '../js/yog-attacks.js';
 import {Vec2} from 'planck';
 import {Drill} from '../js/drill.js';
-import {YogFight,patterns,preciseHit} from '../js/yog-fight.js';
+import {YogFight,preciseHit} from '../js/yog-fight.js';
 import {assistLegs,heading,pilotMovement} from '../js/limbs.js';
 
-function start(index=0){
+function start(round=0){
   const sim=new Drill(true);
   sim.enemy=new YogFight();
-  sim.enemy.state.index=index;
+  sim.enemy.state.round=round;
   sim.enemy.update(sim);
   return sim;
 }
@@ -55,41 +56,43 @@ for(const [body,target] of [[7,-20],[8,-150]]){
   assert.ok(Math.abs(crew.parts[body].getAngle()*180/Math.PI-90-target)<1);
 }
 console.log('Full-circle thigh and shin aim, neutral release, independent seats and walking OK.');
-const poses=[[37],[-46],[-13],[9],[37,-46]];
-for(const [index,sequence] of poses.entries()){
-  const sim=start(index),s=sim.enemy.state;
-  for(let tick=0;tick<900 && s.phase!=='open';tick++){
-    const mask=aim(5,sequence[s.beat]??sequence[0]);
-    sim.freeStep(mask,5);
-    assert.equal(sim.inputs[5],mask);
-    assert.ok(Math.abs(sim.parts[4].getAngle()-sim.parts[5].getAngle())<.02, "straight shield elbow");
+assert.deepEqual(Object.keys(warnings),['beam','blast','whip']);
+assert.equal(pilotMovement(5,1,0),2);
+function run(round,command,seat=2){
+  const d=start(round),state=d.enemy.state;
+  d.enemy.startAttack();
+  const mark=state.mark;
+  for(let i=0;i<600 && state.phase==='wind';i++){
+    d.freeStep(command(state),seat);
+    assert.equal(state.mark,mark);
   }
-  assert.equal(s.phase,'open',patterns[index].name+' arm control');
-  assert.equal(s.hull,6);
+  assert.equal(state.phase,'strike');
+  assert.equal(state.hull,state.success?6:5);
+  return d;
 }
-assert.equal(pilotMovement(5,1,0),2); // ordinary practice retains separate elbow control
-// Hold the shield normal on the chosen heading through each strike.
-const pitches=[[16],[-6],[12],[-14],[4,3]];
-for(let index=0;index<patterns.length;index++){
-  for(const result of ['open','deflect','hurt']){
-    const sim=start(index),s=sim.enemy.state;
-    for(let tick=0;tick<900 && !['hurt','open','deflect'].includes(s.phase);tick++){
-      const goal=pitches[index][s.beat]??pitches[index][0];
-      const miss=result==='hurt';
-      const mask=miss?aim(5,90):aim(2,result==='deflect'?goal+8:goal);
-      const seat=miss?5:2;
-      sim.freeStep(mask,seat);
-      assert.equal(sim.inputs[seat],mask);
-    }
-    assert.equal(s.phase,result,patterns[index].name+' '+result+' got '+s.phase);
-    assert.equal(s.hull,result==='hurt'?5:6);
-    if(result==='open'){
-      while(s.phase==='open')sim.freeStep(0,2);
-      assert.equal(s.phase,'miss');
-      assert.equal(s.broken,0);
-    }
-  }
-}
+assert.ok(run(0,()=>heading(0)).enemy.state.locked);
+assert.ok(!run(0,()=>heading(25)).enemy.state.success);
+assert.ok(!run(0,()=>heading(90),5).enemy.state.success);
+assert.ok(!run(1,()=>0).enemy.state.success);
+assert.ok(run(1,()=>heading(0)).enemy.state.success);
+assert.ok(run(1,()=>heading(180)).enemy.state.success);
+const jump=run(2,s=>s.left<.9?heading(90):0);
+assert.ok(jump.enemy.state.jumped && jump.enemy.state.success);
+assert.ok(!impact({special:'blast',mark:jump.torso.getPosition().x},jump));
+const trip=run(2,()=>heading(0));
+assert.ok(!trip.enemy.state.success);
+for(let i=0;i<70;i++)trip.freeStep(0,2);
+assert.ok(trip.down);
+const shared=start(2);
+shared.enemy.startAttack();
+shared.enemy.state.left=.6;
+const hands=Array(8).fill(0);
+hands[3]=heading(90);
+manoeuvre(shared,hands,(1<<3)|(1<<6));
+assert.equal(shared.enemy.state.queued,false);
+hands[6]=heading(90);
+manoeuvre(shared,hands,(1<<3)|(1<<6));
+assert.equal(shared.enemy.state.queued,true);
 // A blade through the eye at the wrong pitch, or one metre wide, fails.
 const blade=start().parts[14];
 const angle=blade.getAngle();
@@ -102,7 +105,9 @@ const team=start(),s=team.enemy.state;
 for(let tick=0;tick<90*120 && s.phase!=='won';tick++){
   const walk=s.phase==='open' && team.torso.getPosition().x<s.lane-1.6;
   // The right hip steps by alternating down-right and down.
-  const mask=tick===0?aim(6,-90):walk?aim(6,Math.floor(s.age*90/20)%2?-90:-45):0;
+  const mask=tick===0?aim(6,-90):
+    s.special==='blast' && s.left>0?heading(0):
+    s.special==='whip' && s.left<1 && s.left>0?heading(90):walk?aim(6,Math.floor(s.age*90/20)%2?-90:-45):0;
   const before=s.broken;
   team.freeStep(mask,6);
   assert.ok(Math.abs(team.parts[1].getAngle()-team.parts[2].getAngle())<.02,"straight sword elbow");
@@ -131,14 +136,9 @@ assert.equal(fallen.down,0);
 assert.ok(torso.getPosition().y>10.8 && fallen.footContacts().every(Boolean));
 assert.equal(s.broken,31);
 assert.equal(s.hull,6);
-const loss=start();
-for(let tick=0;tick<90*65 && loss.enemy.state.phase!=='lost';tick++){
-  const keys=[0,0,0,0,0,0,0,0];
-  if(!tick)keys[2]=heading(0);
-  loss.enemy.assist(keys,255);
-  assert.deepEqual(keys,[0,0,tick?0:heading(0),0,0,0,0,0]);
-  loss.step(keys);
-  loss.enemy.update(loss);
-}
+const loss=start(1);
+loss.enemy.state.hull=1;
+loss.enemy.startAttack();
+for(let i=0;i<600;i++)loss.freeStep(0,2);
 assert.equal(loss.enemy.state.phase,'lost');
-console.log('All five reflections, off-target blocks, arm misses, range, precision, occupied seats, victory and defeat OK.');
+console.log('Beam reflection, blast escape, coordinated jump, trip, full victory and defeat OK.');
