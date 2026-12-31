@@ -18,7 +18,7 @@ export const ARMS = [
   { who: 'crasher', name: "Uninvited", type: "Scattergun", holds: 8, rate: 2, burst: 1, pellets: 5, reload: 2.12, colours: [0x40202a, 0x5a2021, 0xd7bf91, 0xefd7b4, 0xef6656] },
   { who: 'caterer', name: "À la Flamme", type: "Auto rifle", holds: 48, rate: 12, burst: 1, pellets: 1, reload: 1.71, colours: [0x241b28, 0x80361b, 0x635363, 0xf37b29, 0xff6e15] },
   { who: 'ex', name: "Parting Gift", type: "Burst carbine", holds: 24, rate: 15, burst: 2, pellets: 1, reload: 1.38, colours: [0x22162a, 0x47364e, 0x989aae, 0xdb4152, 0xff2436] },
-  { who: 'ring', name: "Perfect Orbit", type: "Pulse rifle", holds: 36, rate: 16, burst: 3, pellets: 1, reload: 1.56, colours: [0x091a48, 0x183988, 0x7fd9fb, 0xcec3aa, 0x25caff] },
+  { who: 'ring', name: "Sting Operation", type: "Pulse rifle", holds: 36, rate: 16, burst: 3, pellets: 1, reload: 1.56, colours: [0x1e1e27, 0x2f5f2c, 0xd8f0ff, 0xb9c8d8, 0x4dbcff] },
   { who: 'bartender', name: "Last Call", type: "Hand cannon", holds: 6, rate: 2.6, burst: 1, pellets: 1, reload: 2.21, colours: [0x3a1e21, 0x784133, 0x936047, 0xe9b775, 0xff7942] },
   { who: 'photo', name: "Long Exposure", type: "Precision rifle", holds: 7, rate: 1.6, burst: 1, pellets: 1, reload: 2.08, colours: [0x241236, 0x4b3060, 0xe4dbbb, 0xffd182, 0xe598ff] },
   { who: 'dj', name: "Floor Filler", type: "Auto rifle", holds: 54, rate: 14, burst: 1, pellets: 1, reload: 1.48, colours: [0x063043, 0x087881, 0xddb569, 0xfac858, 0x1effcc] },

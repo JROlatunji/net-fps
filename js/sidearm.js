@@ -3,6 +3,7 @@
 // them: that had keys and targets of its own, and this has you, and what the host says you've fired.
 import * as THREE from 'three';
 import { build } from './arsenal.js';
+import { PAINTS, plated } from './ringpaint.js';
 import { forged } from './forge.js';
 import { ARMS, KNEELER_AT, along, fan, faceOf, stepTrigger } from './guns.js';
 import { rayWall } from './geo.js';
@@ -40,11 +41,11 @@ export function makeArm(game, i) {
     const moments = [[{}, 0, 0, 0, 1], [{ kick: 1 }, 0.37, 0.6, 1, 1], [{ ads: 1 }, 1.9, 0, 2, 1], ...[0, 1, 2].flatMap((combo) => [0.06, 0.15, 0.22, 0.3, 0.45, 0.6].map((age) => [{ age, combo }, 2, 0, 2, 1])), ...Array.from({ length: 40 }, (_, n) => [{}, 0.1 * n, 0, 3, n / 40])];
     const all = under([it.root]);
     const m = movers([it.root], moments, ([o, ...q]) => set(still(o), ...q));
-    parts.set(i, { which: all.map((o) => m.has(o)), geometry: join([it.root], all.filter((o) => m.has(o))).geometry });
+    parts.set(i, { which: all.map((o) => m.has(o)), geometry: plated(join([it.root], all.filter((o) => m.has(o))).geometry, ARMS[i].who) });
   }
   const { which, geometry } = parts.get(i);
   const nodes = [it.root, ...under([it.root]).filter((_, n) => which[n])];
-  const mesh = drawn({ geometry, nodes }, forged(game, ARMS[i].colours));
+  const mesh = drawn({ geometry, nodes }, forged(game, ARMS[i].colours, PAINTS[ARMS[i].who]?.gun));
   mesh.material.emissive.setScalar(2.1); // (there's not much light out there)
   mesh.userData.shared = true;
   return { ...it, mesh, geometry, nodes, set: (...a) => { const palm = set(...a); mesh.pose(); return palm; } };
@@ -61,12 +62,12 @@ export function heldArm(game, i) {
     it.root.traverse((o) => !o.visible && gone.push(o));
     for (const o of gone) o.removeFromParent();
     it.root.position.set(0, 0, 0), it.root.rotation.set(0, 0, 0), it.root.updateMatrixWorld(true);
-    const { geometry } = join([it.root], []);
+    const geometry = plated(join([it.root], []).geometry, ARMS[i].who);
     geometry.deleteAttribute('skinIndex'), geometry.deleteAttribute('skinWeight');
     still.set(i, [geometry.rotateY(-PI / 2).scale(0.16, 0.16, 0.16), it.L * 0.16]);
   }
   const [geometry, long] = still.get(i);
-  const mesh = new THREE.Mesh(geometry, forged(game, ARMS[i].colours));
+  const mesh = new THREE.Mesh(geometry, forged(game, ARMS[i].colours, PAINTS[ARMS[i].who]?.gun));
   (mesh.userData.shared = mesh.userData.suit = true), (mesh.userData.tip = -long - 0.01);
   return mesh;
 }

@@ -51,10 +51,11 @@ const PAINT = {
 };
 const SHINES = { [GLOW]: 1, [CORE]: 1, [CRYSTAL]: 0.62, [GOLD]: 0.4, [FOIL]: 0.45, [TRIM]: 0.4, [SHIRT]: 0.36 };
 const made = new Map();
-function pictures(colours) {
-  const key = String(colours);
+// own: somebody's own squares, over the top of those (ringpaint.js)
+function pictures(colours, own) {
+  const key = String(colours) + (own?.key ?? '');
   if (made.has(key)) return made.get(key);
-  const how = paint(colours);
+  const how = { ...paint(colours), ...own };
   made.set(key, [false, true].map((lit) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = ALL;
@@ -62,7 +63,7 @@ function pictures(colours) {
     const d = c.createImageData(ALL, ALL);
     for (let y = 0; y < ALL; y++) for (let x = 0; x < ALL; x++) {
       const n = Math.floor(x / CELL) + 4 * Math.floor(y / CELL);
-      const k = lit ? SHINES[n] ?? 0.3 : 1;
+      const k = lit ? how[n].lit?.(x % CELL, y % CELL) ?? SHINES[n] ?? 0.3 : 1;
       d.data.set([...rgb(how[n](x % CELL, y % CELL)).map((v) => v * k), 255], (y * ALL + x) * 4);
     }
     c.putImageData(d, 0, 0);
@@ -72,8 +73,8 @@ function pictures(colours) {
   }));
   return made.get(key);
 }
-export function forged(game, colours) {
-  const [map, emissiveMap] = pictures(colours);
+export function forged(game, colours, own) {
+  const [map, emissiveMap] = pictures(colours, own);
   return game.lambert({ map, emissiveMap, emissive: 0xffffff, side: THREE.DoubleSide });
 }
 

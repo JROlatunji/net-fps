@@ -30,7 +30,7 @@ Nobody's smoke is white (that's what's about to hit you), pale blue (the cult's)
 | **Wedding DJ** | ALL ABOUT THAT SPACE, round a record | Purple, with the levels lit up all round | **Magenta** |
 | **Maid of Honour** | MAID IN SPACE, on a big bow | Pink satin, with a sash | **Hot pink** |
 | **Florist** | ROSEWELL, and a little green man who's a flower | Leaf green, roses all over | **Peach** |
-| **Ring Bearer** | PUT A RING ON IT, under Saturn | Beaten gold, with green trim, for the elf | **Molten gold** |
+| **Ring Bearer** | PUT A RING ON IT, under a big gold ring with fire round it | Frodo, in what he set out in (his, Dec 31; the pictures above are from before): a gold waistcoat, cream sleeves, brown breeches, bare feet, and a cloak's green and its silver leaf | **Molten gold** |
 | **Bartender** | A big key that says SPACE, over one that says BAR | A keyboard: teal keys all over | **Teal** |
 | **Ex-Girlfriend** | I NEED SPACE, and a broken heart | Red and black, stitched up, with mascara running down it | **Red** |
 | **Mother of the Groom** | THE MOTHERSHIP, and a flying saucer | Her good tweed, in lilac, with the pearls | **Lilac** |
