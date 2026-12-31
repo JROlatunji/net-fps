@@ -53,7 +53,7 @@ export class Drill extends Brawl {
     inputs[mine]=input;
     const partners=!(this.boss && this.down);
     if(this.boss && (input===0 || input>=16)){
-      if(partners && !this.enemy?.state.boss)assistLegs(inputs,1<<mine);
+      if(partners)assistLegs(inputs,1<<mine);
     }else if(partners && (mine===3 || mine===4)){
       followKnee(inputs,1<<mine,mine,this.paired);
     }else if(partners && mine>=6){
@@ -68,7 +68,7 @@ export class Drill extends Brawl {
     if(this.boss && !this.down && !this.recovery)clearSword(inputs,1<<mine);
     this.inputs=inputs;
     if(this.boss)standUp(this,inputs,1<<mine);
-    this.step(this.enemy?.state.boss?manoeuvre(this,inputs,1<<mine):inputs,1<<mine);
+    this.step(this.enemy?.state.special?manoeuvre(this,inputs,1<<mine):inputs,1<<mine);
     this.enemy?.update(this);
   }
   tick(){

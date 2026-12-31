@@ -33,6 +33,14 @@ for(const [seat,body] of [[6,7],[3,8],[7,10],[4,11]]){
     sim.freeStep(0,seat);
     assert.ok(sim.inputs.every(v=>v===0));
   }
+  // Run with the encounter attached. The HUD can report a stick angle
+  // even if the boss controller discards it before the motors see it.
+  const fight=start();
+  const angle=seat>=6?-45:-135;
+  for(let i=0;i<90;i++)fight.freeStep(aim(seat,angle),seat);
+  assert.equal(fight.enemy.state.special,'beam');
+  assert.ok(Math.cos(fight.parts[body].getAngle()-(angle+90)*Math.PI/180)>.99,
+    'Leg seat '+seat+' did not move in combat');
   const steps=new Drill(true);
   for(let i=0;i<360;i++){
     const lift=seat>=6?-45:-135;
@@ -90,7 +98,6 @@ const hands=Array(8).fill(0);
 hands[3]=heading(90);
 manoeuvre(shared,hands,(1<<3)|(1<<6));
 assert.equal(shared.enemy.state.queued,false);
-hands[3]=0; // The first pilot already released.
 hands[6]=heading(90);
 manoeuvre(shared,hands,(1<<3)|(1<<6));
 assert.equal(shared.enemy.state.queued,true);
@@ -102,23 +109,20 @@ const target={cx:point.x,cy:point.y,angle};
 assert(preciseHit(blade,target));
 assert(!preciseHit(blade,{...target,angle:angle+.4}));
 assert(!preciseHit(blade,{...target,cy:point.y+1}));
-// One direction throughout the advance, or leave the walking to bots.
-for(const seat of [6,2]){
-  const team=start(),s=team.enemy.state;
-  for(let tick=0;tick<90*90 && s.phase!=='won';tick++){
-    const right=!tick || s.special==='blast' || (seat===2?s.special==='beam':s.phase==='open');
-    const mask=right?heading(0):s.special==='whip' && s.left<1.4 && s.left>1.25?heading(90):0;
-    const before=s.broken;
-    team.freeStep(mask,seat);
-    assert.ok(Math.abs(team.parts[1].getAngle()-team.parts[2].getAngle())<.02,"straight sword elbow");
-    if(s.broken!==before)assert.ok(team.torso.getPosition().x>s.origin+1.95);
-    assert.equal(team.inputs[seat],mask);
-    assert.equal(team.down,0);
-  }
-  assert.equal(s.phase,'won');
-  assert.equal(s.broken,31);
-  assert.equal(s.hull,6);
+const team=start(),s=team.enemy.state;
+for(let tick=0;tick<90*120 && s.phase!=='won';tick++){
+  const walk=s.phase==='open' && team.torso.getPosition().x<s.lane-1.6;
+  // The right hip steps by alternating down-right and down.
+  const mask=tick===0?aim(6,-90):
+    s.special==='blast' && s.left>0?heading(0):
+    s.special==='whip' && s.left<1 && s.left>0?heading(90):walk?aim(6,Math.floor(s.age*90/20)%2?-90:-45):0;
+  const before=s.broken;
+  team.freeStep(mask,6);
+  assert.ok(Math.abs(team.parts[1].getAngle()-team.parts[2].getAngle())<.02,"straight sword elbow");
+  if(s.broken!==before)assert.ok(team.torso.getPosition().x>s.origin+1.95);
+  assert.equal(team.inputs[6],mask);
 }
+assert.equal(s.phase,'won');
 // Both feet go out from under the mech. It stays down until the crew
 // swings the arms around, braces the weapons and drives the legs.
 const fallen=new Drill(true),torso=fallen.torso;
@@ -138,7 +142,8 @@ hold(720);
 assert.equal(fallen.torso,torso);
 assert.equal(fallen.down,0);
 assert.ok(torso.getPosition().y>10.8 && fallen.footContacts().every(Boolean));
-
+assert.equal(s.broken,31);
+assert.equal(s.hull,6);
 const loss=start(1);
 loss.enemy.state.hull=1;
 loss.enemy.startAttack();

@@ -530,3 +530,4 @@ errors, real frame rate.
 - Dec 31: **Stable player sword aim**. The wrist brakes against blade rotation and compensates for weight. A vacant shoulder gives it clearance. Tested eight headings, reversals, independent arm movement, offline controls and recovery.
 - Dec 31: **Three Yog attacks**. Eye beam to the fork hand, fixed ground blast and low tail whip replace the old rotation. All three use shared countdowns and open a sword window on success. Verified counters, misses, a full victory and offline controls.
 - Dec 31: **Shared walking controls**. Hold a direction to step during blasts and advances, tap up during the whip cue. Vacant legs walk into sword range. Tested keyboard, touch, full fights from hip and shield, and fall recovery.
+- Dec 31: **Restored direct leg control**. Reverted shared walking while keeping arm-assisted recovery and all three attacks. Checked actual thigh and shin angles in combat and 16 recoveries.

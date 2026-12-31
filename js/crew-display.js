@@ -4,10 +4,6 @@ import {IS_TOUCH} from './touch.js';
 function action(i,mask){
   if(mask>=16){
     const deg=mask-16;
-    if(i>=3 && i!==5 && document.body.classList.contains('boss-game')){
-      if(deg>40 && deg<140)return '↑';
-      return Math.abs(Math.cos(deg*Math.PI/180))>.6?(deg<90 || deg>270?'→':'←'):'Stop';
-    }
     return (deg>180?deg-360:deg)+'°';
   }
   if(document.body.classList.contains('boss-game')){
@@ -83,8 +79,7 @@ export function crewDisplay(hud,room=false){
     mode.textContent=leg && !boss?(paired?'Legs together':'Alternating legs'):seats[mine];
 
     if(boss){
-      legend.innerHTML=leg?'<span><b>← →</b>Walk</span><span><b>↑</b>Jump on cue</span>':
-        '<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · Aim '+seats[mine]+'</span>';
+      legend.innerHTML='<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · Aim '+(leg?(mine>=6?'thigh':'shin'):seats[mine])+'</span>';
       return;
     }
     const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
