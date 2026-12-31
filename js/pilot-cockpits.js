@@ -32,6 +32,8 @@ function aim(o,name,x,y,z){
 
 export function pilotCockpits(pilots,{ruby}){
   const cabs=[];
+  const kLamp=new T.MeshBasicMaterial({color:0xff1752});
+  const idleLamp=new T.MeshLambertMaterial({color:0x67243c});
   for(const u of pilots){
     if(!u.pilot||!u.rider)continue;
     const [shade,paint,bright,foil,beam]=u.colors;
@@ -105,47 +107,33 @@ export function pilotCockpits(pilots,{ruby}){
       put(g,new T.SphereGeometry(.036,8,5,0,Math.PI*2,0,Math.PI/2),steel,0,.0,0);
       put(g,new T.CylinderGeometry(.012,.012,.015,6),glow.ruby,0,.035,.012);
       box(g,.014,.045,.02,trim,0,-.05,.035,.3);
-      const stem=put(g,new T.CylinderGeometry(.012,.012,1,6).translate(0,-.5,0),steel,0,-.14,0);
+      put(g,new T.CylinderGeometry(.012,.012,.51,6),steel,0,-.395,0);
+      const sleeve=put(cab,new T.CylinderGeometry(.023,.023,.44,6),ink,0,FLOOR+.22,0);
+      live.push(sleeve);
       live.push(g);
-      return {g,stem,s};
+      return {g,sleeve,s};
     });
     // lamps that flash red when she's hit
     const warn=[-1,1].map(s=>{
       const m=put(cab,new T.OctahedronGeometry(.03),glow.ruby,s*.3,.25,.45);
-      m.visible=false;
+      m.material=idleLamp;
       live.push(m);
       return m;
     });
-    // Preserve the cabin silhouette and pilot when the camera pulls out.
-    // The close-up switches, leads and animated displays are subpixel here.
-    const outer=new T.Group();
-    u.rider.add(outer);
-    for(const m of cab.children){
-      if(m.isMesh && (m.material===armour || m.material===lining || m.geometry===rim))
-        outer.add(m.clone());
-    }
-    box(outer,1.2,.06,1.0,ink,0,FLOOR,-.08);
-    box(outer,.44,.64,.08,pad,0,HIP.y+.27,-.3,-.1);
-    const beacon=box(outer,.72,.07,.04,trim,0,.23,.5);
-    outer.position.z=.22;
-    outer.scale.setScalar(u.size);
     k.finish();
-    cab.visible=false;
+    cab.scale.setScalar(u.size);
     cab.position.z=.22;
     const tank=tankFold(u);
     u.collar.visible=false;
     for(const {m} of u.jets)m.visible=false;
-    cabs.push({u,cab,outer,sticks,warn,tank,beacon,trim,glow});
+    cabs.push({u,cab,sticks,warn,tank});
   }
 
   function pose(t,time,enemy){
     const alarm=!!ALARM[enemy?.phase];
-    for(const {u,cab,outer,sticks,warn,tank,beacon,trim,glow} of cabs){
+    for(const {u,cab,sticks,warn,tank} of cabs){
       const o=u.pilot,f=o.f.root,n=u.n;
       tank(t);
-      cab.visible=t<3.8;
-      outer.visible=!cab.visible;
-      cab.scale.setScalar(u.size);
       // sitting, the whole of them, and looking about
       const look=.35*Math.sin(time*.6+n*1.7)*Math.sin(time*.23+n);
       const flinch=alarm?.25*Math.max(0,Math.sin(time*9+n)):0;
@@ -169,19 +157,15 @@ export function pilotCockpits(pilots,{ruby}){
       _w.copy(u.rider.worldToLocal(cab.localToWorld(_w.copy(HIP)))).sub(hips);
       f.position.copy(_w);
       f.updateMatrixWorld(true);
-      if(!cab.visible){
-        beacon.material=alarm&&Math.sin(time*9+n)>0?glow.ruby:trim;
-        continue;
-      }
       // each stick goes where that hand is, standing on a stem from the floor
-      for(const {g,stem,s} of sticks){
+      for(const {g,sleeve,s} of sticks){
         const hand=o.bones[s<0?'HandR':'HandL']?.b;
         if(!hand)continue;
         cab.worldToLocal(hand.getWorldPosition(_v));
         g.position.copy(_v);
-        stem.scale.y=Math.max(.05,_v.y-FLOOR-.14);
+        sleeve.position.set(_v.x,FLOOR+.22,_v.z);
       }
-      warn.forEach((m,i)=>m.visible=alarm&&Math.sin(time*9+i+n)>0);
+      warn.forEach((m,i)=>m.material=alarm&&Math.sin(time*9+i+n)>0?kLamp:idleLamp);
     }
   }
   return {pose};

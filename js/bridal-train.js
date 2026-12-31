@@ -37,14 +37,16 @@ export function bridalTrain(core,pilots,build){
   return (t,time)=>{
     const open=ease(t,9.48,10.94);
     const split=ease(t,11.38,12.76);
-    root.visible=open>0;
+
     for(const {side,i,section,thigh} of panels){
       const f=ease(open,0,.72+i*.048);
-      section.scale.set(1,.015+.985*f,.19+.81*f);
+      // Stow behind the torso like overlapping fan leaves, then swing
+      // the full-length panels outwards in sequence around the waist.
+      const stowed=(2.36-.39*i)*(1-f);
       const sweep=split*Math.max(0,1-i/5);
       const stride=Math.max(0,-thigh.travel.rotation.x+core.travel.rotation.x);
-      section.rotation.y=side*(sweep*(.78+.14*stride)+.022*Math.sin(2*time-.4*i));
-      section.rotation.x=.08*Math.sin(2.5*time-.6*i)*sweep+.28*(1-f);
+      section.rotation.y=side*(stowed+sweep*(.78+.14*stride)+.022*Math.sin(2*time-.4*i));
+      section.rotation.x=.08*Math.sin(2.5*time-.6*i)*sweep+.94*(1-f);
       section.rotation.z=side*(.035*Math.sin(2*time-i)+.09*sweep);
     }
   };

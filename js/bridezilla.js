@@ -50,6 +50,7 @@ export function bridezilla(core,pilots,rig){
     return m;
   }
   const heart=group(core.travel,0,.55,1.92);
+  heart.scale.setScalar(1.18);
   const grace=graceFigure(heart);
   grace.root.position.z=-.2;
   // Bridezilla's helmet, open at the front so she's seen at the controls in
@@ -98,11 +99,7 @@ export function bridezilla(core,pilots,rig){
   // and each of the eight in a cockpit of their own (pilot-cockpits.js)
   const cabins=pilotCockpits(pilots,{ruby});
   // (the eight still draw their beams in from round her, from where she is)
-  const sockets=pilots.map(u=>{
-    const m=mesh(heart,gem,new T.MeshBasicMaterial({color:u.colors[1]}));
-    m.visible=false;
-    return m;
-  });
+  const sockets=pilots.map(()=>group(heart));
   // A jewelled tiara and a pair of pearl sprays.
   const crown=group(heart,0,1.25,.02);
   for(let i=-3;i<=3;i++){
@@ -123,14 +120,15 @@ export function bridezilla(core,pilots,rig){
   // Two cheek plates frame the open cockpit. A pair of luminous slits
   // gives the helmet an expression even in the distant gameplay view.
   const mandibles=[-1,1].map(side=>{
-    const m=group(helm,0,0,.9);
+    const pivot=group(helm,side*.97,-.14,.79);
+    const m=group(pivot,-side*.97,.14,.11);
     rig.build(m,b=>{
       b.plate(0xfff4db,0xffad32,0,.16,[[0,-.94],[.94,-.48],[1.18,.34],[.76,.06],[0,-.35]],side);
       b.plate(0x171432,0x914335,.17,.08,[[.08,-.51],[.95,-.14],[1.09,.31],[.14,-.23]],side);
       b.plate(0xd50e49,0x700d29,.16,.12,[[0,-.97],[.28,-.6],[0,-.34]],side);
     });
     rig.build(m,b=>b.plate(0x60ffff,0x2a89ce,.26,.04,[[.15,-.41],[.88,-.11],[.99,.17],[.27,-.2]],side),true);
-    return {m,side};
+    return {pivot,side};
   });
   // Batch the satin petals and pearl centres of each spray into one draw.
   function garland(parent,flowers){
@@ -186,18 +184,13 @@ export function bridezilla(core,pilots,rig){
   const pos=cloth.attributes.position;
   function pose(t,time,enemy){
     const stage=ease(t,4.64,6.06);
-    core.frame.scale.setScalar(Math.max(.001,stage));
-    heart.visible=t>=3.8;
     const turn=ease(t,13.25,15);
-    heart.position.y=.55+3.15*stage;
-    heart.position.z=1.92-stage*1.35+turn*.45;
-    heart.scale.setScalar(1+.18*stage);
+    heart.position.y=3.33+.37*stage;
+    heart.position.z=.89-stage*.32+turn*.45;
     heart.rotation.y=-core.travel.rotation.y*.32;
-    if(heart.visible){
-      const [clips,mood]=act(t,time,enemy);
-      grace.pose(clips,mood);
-      pit.update(time,enemy?.phase);
-    }
+    const [clips,mood]=act(t,time,enemy);
+    grace.pose(clips,mood);
+    pit.update(time,enemy?.phase);
     cabins.pose(t,time,enemy);
     sockets.forEach((m,i)=>{
       const u=pilots[i],beam=beams[i];
@@ -215,7 +208,6 @@ export function bridezilla(core,pilots,rig){
         beam.quaternion.setFromUnitVectors(up,delta.normalize());
         beam.material.opacity=phase*(.48+.28*Math.sin(10*t+i))*(1-u.dock);
       }
-      m.scale.set(.2,.105,.14).multiplyScalar(1+1.4*Math.exp(-9*Math.abs(t-pilots[i].lockTime)));
     });
     petals.visible=t>10.98 && t<14.95;
     if(petals.visible){
@@ -231,43 +223,42 @@ export function bridezilla(core,pilots,rig){
       petals.instanceMatrix.needsUpdate=true;
     }
     const latch=ease(t,8.92,10.06);
-    for(const {m,side} of mandibles){
-      m.rotation.y=side*1.06*(1-latch);
-      m.position.x=side*.88*(1-latch);
-      m.position.y=-.74*(1-latch);
-      m.visible=latch>0;
+    for(const {pivot,side} of mandibles){
+      pivot.rotation.y=-side*1.62*(1-latch);
     }
-    crown.scale.set(1,.035+.965*ease(t,9.85,10.92),1);
-    crown.visible=t>9.85;
+    crown.rotation.x=-1.44*(1-ease(t,9.61,10.75));
     train(t,time);
-    flowers.scale.setScalar(.001+.999*ease(t,9.35,10.2));
-    const spread=ease(t,9.9,11.6);
+    const spread=ease(t,9.4,11.6);
     veil.position.z=-.39+turn*.33;
-    veil.visible=spread>0;
-    if(!veil.visible)return;
     for(let j=0;j<=18;j++)for(let i=0;i<=24;i++){
       const v=j/18,u=i/12-1;
       const x=u*(.97+Math.sqrt(v)*(3.3+2.8*(1-turn)));
       const y=-v*(13.9+.69*Math.cos(u*4*Math.PI))+v*(2.3*u*u+.65*Math.sin(time*2+u*4+v*7));
       const z=-v*(11.6+1.4*Math.sin(v*5+time*2))+(.27+v*.55)*Math.cos(u*7*Math.PI);
-      pos.setXYZ(j*25+i,x*(.2+.8*spread),y*spread,z*spread);
-      if(i===0||j===18||i===24)hem.setXYZ(i===0?j:j===18?18+i:60-j,x*(.2+.8*spread),y*spread,z*spread);
+      // Feed the pleats out of an accordion fold behind the crown.
+      const f=ease(spread,0,.32+.68*v);
+      const X=u*.92*(1-f)+x*f;
+      const Y=(-v*1.35-.035*Math.cos(i*Math.PI))*(1-f)+y*f;
+      const Z=(-(j%2)*.94-.3-.036*(i%2))*(1-f)+z*f;
+      pos.setXYZ(j*25+i,X,Y,Z);
+      if(i===0||j===18||i===24)hem.setXYZ(i===0?j:j===18?18+i:60-j,X,Y,Z);
     }
     pos.needsUpdate=hem.needsUpdate=true;
   }
   const center=new T.Vector3();
   function shot(t,camera,title,target,focus){
     if(!title && t<3.8){
-      const expand=ease(t,1.14,3.43);
+      const expand=ease(t,.78,3.24);
       const side=-Math.sign(focus.depth);
       focus.rider.getWorldPosition(center);
-      center.y+=T.MathUtils.lerp(-.86,focus.forearm?-2.94:focus.blade?1.55:focus.end?-1.46:-.92,expand);
-      center.y+=.66*Math.sin(Math.PI*expand);
-      center.z+=.67*(1-expand);
-      const fit=focus.forearm?18.25:focus.tool?16.5:focus.end?11.8:10.5;
-      const dist=T.MathUtils.lerp(8.8,fit,expand)*Math.max(1,1.24/camera.aspect);
-      const yaw=-side*(.89-1.29*ease(t,.23,3.14)+.46*ease(t,3.14,3.8));
-      camera.position.setFromSphericalCoords(dist,Math.PI/2-.28+.32*expand,yaw).add(center);
+      const arm=!!focus.forearm;
+      center.y+=T.MathUtils.lerp(arm?-2.47:-1.18,arm?-3.1:focus.blade?1.45:focus.end?-1.48:-.68,expand);
+      center.z+=(arm?1.45:focus.tool?0:1.18)*(1-expand);
+      const fit=arm?19.4:focus.tool?17.2:focus.end?12.65:11.68;
+      const clearance=(arm?2.35:1.45)*Math.sin(Math.PI*ease(t,.61,2.84));
+      const dist=(T.MathUtils.lerp(arm?14.9:14.4,fit,expand)+clearance)*Math.max(1,1.24/camera.aspect);
+      const yaw=side*(.86+.37*ease(t,.24,1.67)-1.44*ease(t,1.67,3.72));
+      camera.position.setFromSphericalCoords(dist,Math.PI/2-.19+.26*expand,yaw).add(center);
       target.copy(center);
       camera.lookAt(target);
     }
@@ -281,7 +272,7 @@ export function bridezilla(core,pilots,rig){
     if(t>=3.8 && t<6.44){
       const pull=ease(t,5.35,6.44);
       heart.getWorldPosition(center);
-      camera.position.lerp(center.clone().add(new T.Vector3(.54*Math.sin(4.72-t),.04,3.13)),1-pull);
+      camera.position.lerp(center.clone().add(new T.Vector3(.63*Math.sin(4.72-t),.04,3.68)),1-pull);
       // Blend back into the formation shot by the first docking run.
       const destination=center.clone().lerp(target,pull);
       camera.lookAt(destination);

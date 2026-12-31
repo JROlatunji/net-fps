@@ -188,6 +188,6 @@ export function saurian(u){
     guns.forEach(g=>g.scale.multiplyScalar([1,.78,.74,.86,.51,.42,.56,.8][id]));
     root.scale.setScalar(1-k*(u.tool ? .48 : .28));
   };
-  move.parts={root,head,jaw,treads,hull,tail,neck,guns,jets,shadow};
+  move.parts={root,head,jaw,treads,hull,tail,neck,guns,jets,shadow,hatch,crest};
   return move;
 }

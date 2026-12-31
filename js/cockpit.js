@@ -365,7 +365,6 @@ export function cockpit(parent,{armour,gold,ruby}){
   const warn=[];
   for(const [x,y,z] of [[-.5,.6,.38],[.5,.6,.38],[0,.72,.6],[-.3,F+.27,.53],[.3,F+.27,.53]]){
     const m=put(root,new T.OctahedronGeometry(.035),glow.ruby,x,y,z);
-    m.visible=false;
     warn.push(m);
   }
   // the bars on the big screen behind her left shoulder go up and down
@@ -383,14 +382,16 @@ export function cockpit(parent,{armour,gold,ruby}){
   finish();
 
   const ALARM={hurt:1,strike:1,lost:1,wind:1};
+  const off=new T.MeshBasicMaterial({color:0x4d1733});
+  blinks.forEach(m=>m.userData.lit=m.material);
   function update(time,phase){
     for(const m of live)if(m.userData.spin)m.rotation.z=-time*m.userData.spin;
     for(const m of blinks){
       const [rate,at]=m.userData.blink;
-      m.visible=Math.sin(time*rate+at)>-.2;
+      m.material=Math.sin(time*rate+at)>-.2?m.userData.lit:off;
     }
     const alarm=!!ALARM[phase];
-    warn.forEach((m,i)=>m.visible=alarm&&Math.sin(time*9+i)>0);
+    warn.forEach((m,i)=>m.material=alarm&&Math.sin(time*9+i)>0?glow.ruby:off);
     meter.forEach((m,i)=>m.scale.y=.3+.7*Math.abs(Math.sin(time*(1.3+i*.37)+i)));
   }
   return {root,update};

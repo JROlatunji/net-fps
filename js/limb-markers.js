@@ -34,7 +34,7 @@ export function limbMarkers(hud,arena){
     const gap=24*size;
     for(const m of markers){
       const u=m.unit;
-      const [x,y]=u.blade?project(u.blade,2.6):u.tool?project(u.face):project(u.travel);
+      const [x,y]=u.blade?project(u.blade,2.6,u.tip?.38:0):u.tool?project(u.face):project(u.travel);
       m.anchor=[x,y];
       m.x=x;
       m.y=y;
@@ -65,7 +65,7 @@ export function limbMarkers(hud,arena){
       // and each weapon along its actual attack or guard direction.
       if(u.forearm)path+='L'+project(u.forearm)+'L'+project(u.hand);
       else if(u.end)path+='L'+project(u.end);
-      else if(u.blade)path+='L'+project(u.blade,5.48);
+      else if(u.blade)path+='L'+(u.tip?project(u.tip,2.68,-.3):project(u.blade,5.48));
       else if(u.tool){
         const [tx,ty]=project(u.frame,0,4.7);
         const angle=Math.atan2(ty-anchor[1],tx-anchor[0]);

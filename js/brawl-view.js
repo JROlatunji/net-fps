@@ -1,3 +1,4 @@
+import {unfoldLimb} from './bridal-fold.js';
 import {bridezilla} from './bridezilla.js';
 import {limbCamera} from './limb-camera.js';
 import {bossCamera,bossView} from './yog-view.js';
@@ -43,7 +44,7 @@ export class Arena {
     const turn=title ? .35 : fade(link,13.25,LINK)*halfTurn;
     const [x,y,a]=parts[0];
     const core=this.core;
-    const solo=link>=.71 && link<3.72;
+    const solo=!this.bride && link>=.71 && link<3.72;
     this.hills.visible=core.travel.visible=!solo;
     // Hold the whole assembly in the air until the last pair is seated.
     // Bend both knees over planted feet. The two segments have different
@@ -58,13 +59,13 @@ export class Arena {
     const hover=6*(1-fade(link,10.14,11.04))-sink;
     core.travel.position.set(x,y+hover,0);
     core.travel.rotation.set(-a,turn,0,'YXZ');
-    core.frame.scale.setScalar(Math.max(.001,fade(link,1.9,3.6)));
+    if(!this.bride)core.frame.scale.setScalar(Math.max(.001,fade(link,1.9,3.6)));
     for (const u of this.pilots) {
       const {travel,frame,body,seat,rider,depth}=u;
       const [bx,by,angle]=parts[body];
       const side=-Math.sign(depth);
       const mine=u===focus;
-      travel.visible=mine || (this.bride ? link>=3.8 : !solo);
+      travel.visible=mine || !solo;
       // All cameras converge on the same exploded formation. The two
       // sides lock a fraction of a beat apart, hips first, equipment last.
       const t=link;
@@ -72,7 +73,7 @@ export class Arena {
       const lock=(u.tool ? 9.91 : u.forearm ? 9.06 : u.end ? 8.21 : 7.36)+.12*side;
       const dock=this.bride ? .92*fade(t,lock-.84,lock-.15)+.08*fade(t,lock-.15,lock)
         : fade(t,lock-.84,lock);
-      const stage=fade(t,3.62,5.12);
+      const stage=this.bride ? fade(t,3.85,5.55) : fade(t,3.62,5.12);
       u.dock=dock;
       u.lockTime=lock;
       const flight=Math.sin(Math.PI*dock);
@@ -86,7 +87,7 @@ export class Arena {
       travel.position.set(x+(bx-x)*Math.sin(turn)-depth*Math.cos(turn),by,depth*Math.sin(turn));
       // Spread the arms for the front view, carrying the grip along the
       // same arc until the side view hands control back to the solver.
-      const salute=this.bride ? .17*fade(t,10.08,10.8)-.14*impact+.086*fade(t,11.45,12.03) : 0;
+      const salute=this.bride ? .17*fade(t,10.08,10.8)+.26*impact+.086*fade(t,11.45,12.03) : 0;
       const spread=side*(.26+salute)*(title ? 1 : 1-turn/halfTurn);
       if (u.forearm) travel.rotation.z+=spread*dock;
       if (u.tool && spread) {
@@ -95,65 +96,69 @@ export class Arena {
         travel.position.y+=reach*(1-Math.cos(spread));
         travel.position.z-=reach*Math.sin(spread)*Math.sin(turn);
       }
-      frame.visible=grow>0;
-      frame.scale.set(Math.max(.001,grow),Math.max(.001,grow*(.49+.51*extend)),Math.max(.001,grow));
-      if (u.tool) {
-        // Socket angles are solved in the side plane. Present the blade
-        // broadside and cant the shield so the team can see its pitch.
-        const sword=u.tool==='sword';
-        if (sword) {
-          const start=(.32+.71*dock-(this.bride ? .91*fade(t,11.41,12.18) : 0))*fade(t,2.5,3.87);
-          travel.position.z+=.52*dock*(title ? 1 : 1-turn/halfTurn);
-          travel.rotation.set(0,travel.rotation.y*(1-dock),
-            mix(start,angle-halfTurn,title ? 0 : turn/halfTurn),'YXZ');
-          u.blade.scale.y=Math.max(.002,fade(t,2.52,3.87));
-          seat.rotation.z=-travel.rotation.z;
-        } else {
-          u.face.rotation.y=-.68*turn/halfTurn;
-          u.aim.visible=mine && !title && link>=LINK;
-        }
-        u.fins.forEach((fin,i)=>{
-          const folded=1-fade(t,2.17+i*.16,3.28+i*.16);
-          if (sword) fin.rotation.z=(i?1:-1)*1.38*folded;
-          else fin.rotation.y=(i?1:-1)*1.54*folded;
+      if(this.bride){
+        unfoldLimb(u,t,parts,turn,title,mine);
+      }else{
+        frame.visible=grow>0;
+        frame.scale.set(Math.max(.001,grow),Math.max(.001,grow*(.49+.51*extend)),Math.max(.001,grow));
+        if (u.tool) {
+          // Socket angles are solved in the side plane. Present the blade
+          // broadside and cant the shield so the team can see its pitch.
+          const sword=u.tool==='sword';
+          if (sword) {
+            const start=(.32+.71*dock)*fade(t,2.5,3.87);
+            travel.position.z+=.52*dock*(title ? 1 : 1-turn/halfTurn);
+            travel.rotation.set(0,travel.rotation.y*(1-dock),
+              mix(start,angle-halfTurn,title ? 0 : turn/halfTurn),'YXZ');
+            u.blade.scale.y=Math.max(.002,fade(t,2.52,3.87));
+            seat.rotation.z=-travel.rotation.z;
+          } else {
+            u.face.rotation.y=-.68*turn/halfTurn;
+            u.aim.visible=mine && !title && link>=LINK;
+          }
+          u.fins.forEach((fin,i)=>{
+            const folded=1-fade(t,2.17+i*.16,3.28+i*.16);
+            if (sword) fin.rotation.z=(i?1:-1)*1.38*folded;
+            else fin.rotation.y=(i?1:-1)*1.54*folded;
+          });
+          rider.position.copy(travel.worldToLocal(seat.getWorldPosition(point)));
+          rider.rotation.set(0,u.face.rotation.y,seat.rotation.z,'YXZ');
+        } else rider.position.copy(seat.position).multiply(frame.scale);
+        u.plates.forEach((p,i)=>{
+          const open=1-fade(t,2.72+i*.16,3.42+i*.16);
+          p.rotation.z=(i?1:-1)*1.64*open;
+          p.rotation.y=(i?1:-1)*.7*open;
         });
-        rider.position.copy(travel.worldToLocal(seat.getWorldPosition(point)));
-        rider.rotation.set(0,u.face.rotation.y,seat.rotation.z,'YXZ');
-      } else rider.position.copy(seat.position).multiply(frame.scale);
-      u.plates.forEach((p,i)=>{
-        const open=1-fade(t,2.72+i*.16,3.42+i*.16);
-        p.rotation.z=this.bride ? side*(-1.2*open-.42*fade(t,9.07,10.26)) : (i?1:-1)*1.64*open;
-        p.rotation.y=(i?1:-1)*.7*open;
-      });
-      u.guards.forEach((p,i)=>{
-        const gap=1-fade(t,1.94,2.57);
-        p.position.x=(i?1:-1)*gap*.97;
-        p.rotation.y=(i?1:-1)*gap*1.28;
-      });
-      if (u.axle) u.axle.scale.x=.12+.88*fade(t,3.12,3.66);
-      if (u.forearm) {
-        u.forearm.rotation.x=angle-parts[body+1][2]-1.45*(1-extend);
-        u.forearm.scale.setScalar(Math.max(.001,fade(t,2.35,3.41)));
-        u.hand.rotation.x=parts[body+1][2]-parts[body+2][2];
+        u.guards.forEach((p,i)=>{
+          const gap=1-fade(t,1.94,2.57);
+          p.position.x=(i?1:-1)*gap*.97;
+          p.rotation.y=(i?1:-1)*gap*1.28;
+        });
+        if (u.axle) u.axle.scale.x=.12+.88*fade(t,3.12,3.66);
+        if (u.forearm) {
+          u.forearm.rotation.x=angle-parts[body+1][2]-1.45*(1-extend);
+          u.forearm.scale.setScalar(Math.max(.001,fade(t,2.35,3.41)));
+          u.hand.rotation.x=parts[body+1][2]-parts[body+2][2];
+        }
+        if (u.end) {
+          u.end.rotation.x=angle-parts[body+1][2]-1.48*(1-extend);
+          u.end.scale.setScalar(Math.max(.001,fade(t,2.45,3.45)));
+        }
+        // Roll the folded pilot through a full revolution as the suit
+        // unfolds. The rider stays attached to the moving armour socket.
+        if (mine && t>1.19 && t<2.55) {
+          travel.rotation.y+=side*Math.PI*2*fade(t,1.19,2.55);
+        }
+        if (u.forearm) {
+          u.forearm.position.x=side*2.85*(1-fade(t,2.38,3.46));
+          u.hand.position.z=2.1*(1-fade(t,2.73,3.56));
+        }
+        if (u.end) u.end.position.z=2.5*(1-fade(t,2.47,3.44));
+        if (u.fins) u.fins.forEach((fin,i)=>{
+          const gap=1-fade(t,2.3+i*.13,3.26+i*.13);
+          fin.position.x=(i?1:-1)*((u.blade ? .42 : .06)+gap*(u.blade?2.1:1.45));
+        });
       }
-      if (u.end) {
-        u.end.rotation.x=angle-parts[body+1][2]-1.48*(1-extend);
-        u.end.scale.setScalar(Math.max(.001,fade(t,2.45,3.45)));
-      }
-      // Roll the folded pilot through a full revolution as the suit
-      // unfolds. The rider stays attached to the moving armour socket.
-      if (!this.bride && mine && t>1.19 && t<2.55) {
-        travel.rotation.y+=side*Math.PI*2*fade(t,1.19,2.55);
-      }
-      if (u.forearm) {
-        u.forearm.position.x=side*(this.bride ? .45 : 2.85)*(1-fade(t,2.38,3.46));
-        u.hand.position.z=(this.bride ? .1 : 2.1)*(1-fade(t,2.73,3.56));
-      }
-      if (u.end) u.end.position.z=(this.bride ? .12 : 2.5)*(1-fade(t,2.47,3.44));
-      if (u.fins) u.fins.forEach((fin,i)=>{
-        const gap=1-fade(t,2.3+i*.13,3.26+i*.13);
-        fin.position.x=(i?1:-1)*((u.blade ? .42 : .06)+gap*(u.blade?2.1:1.45));
-      });
       if (stance && !u.tool && !u.forearm) {
         if (u.end) {
           const outward=side*legSpan[0]*Math.sin(stance);
@@ -169,12 +174,13 @@ export class Arena {
       }
       travel.position.y+=hover;
       if (dock<1) {
-        const sx=side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
+        const sx=this.bride ? side*(mine?22:6+3.3*u.station) : side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
         const lift=u.forearm ? 7.8 : 2.82;
-        const sy=this.bride ? 2.15+(.13*Math.sin(4*t)+lift)*fade(t,.38,2.94)
+        const runway=u.forearm?5.33:u.end?2.84:u.blade?2.33:u.tool?3.64:2.72;
+        const sy=this.bride ? runway+(.13*Math.sin(4*t)+(u.forearm?6.6:4.1))*fade(t,.43,2.78)
           : ground(sx)+1.95+.13*Math.sin(4*t)+lift*fade(t,.52,2.94);
         seat.getWorldPosition(point);
-        goal.set(sx,sy,mine ? 5 : -3);
+        goal.set(sx,sy,this.bride ? (mine?16:-16-u.station*5) : mine ? 5 : -3);
         // Leave daylight around every silhouette, including the two
         // small thigh sockets. Keep the blade clear of the right arm.
         const wide=u.tool ? 15.1 : u.forearm ? 8.45 : u.end ? 5.9 : 3.65;
@@ -276,10 +282,12 @@ export class Arena {
     }
     this.lights(t);
     // Cockpit framing changes the distance after the arena camera is placed.
-    this.crown(t,camera,target,this.bride?camera.position.distanceTo(target):dist,focus,this.pilots);
+    // Keep the runway and the silhouette visible during the mechanical fold.
+    this.crown(this.bride && t<5?0:t,camera,target,dist,focus,this.pilots);
     this.shadows(this.show.rig,fade(t,1.6,3.2),s);
     const hit=[.71,2.45,3.72,7.36,8.21,9.06,9.91,11.04].reduce((v,mark)=>v+Math.exp(-14*Math.abs(t-mark)),0);
-    ps1.setFlash(hit*.23,hit*.18,hit*.105);
+    const strength=this.bride && t<5 ? 0 : hit;
+    ps1.setFlash(strength*.23,strength*.18,strength*.105);
     ps1.begin();
     renderer.render(scene,camera);
     ps1.end();

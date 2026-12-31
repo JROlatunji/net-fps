@@ -105,20 +105,37 @@ function gear(u,sword,group,build){
       for(let i=0;i<9;i++)b.hull(gold,[-1.75+.31*i,.24,.24],[-1.67+.31*i,.24,.24]);
       b.plate(wine,gold,0,.38,[[0,.34],[1.11,1.41],[0,2.48],[-1.11,1.41]]);
     });
-    u.blade=group(face,0,1.72);
+    // Both blade halves close around the handle like a folding ruler.
+    // Offset pivot pins leave clearance for the spines when stowed.
+    u.blade=group(face,0,1.72,-.38);
+    u.tip=group(u.blade,0,2.8,.68);
     build(u.blade,b=>{
-      b.hull(blue,[0,.48,.18],[.83,.74,.2,0,0,gold],[4.43,.36,.11,0,0,lilac],[5.48,.001,.001,0,0,satin]);
+      b.hull(blue,[0,.48,.18,0,.38],[.83,.74,.2,0,.38,gold],[2.8,.53,.15,0,.38,lilac]);
       for(const s of sides){
-        b.plate(0xbeffff,blue,.19,.055,[[0,.5],[.57,.91],[.28,4.21],[0,5.36]],s);
-        b.plate(satin,gold,.24,.07,[[0,.04],[.96,1.11],[.41,.96],[0,1.88]],s);
+        b.plate(0xbeffff,blue,.57,.055,[[0,.5],[.57,.91],[.43,2.8],[0,2.8]],s);
+        b.plate(satin,gold,.62,.07,[[0,.04],[.96,1.11],[.41,.96],[0,1.88]],s);
       }
-      stone(b,0,.79,.31,.32,.51);
+      stone(b,0,.79,.69,.32,.51);
     });
-    build(u.blade,b=>b.plate(cyan,light,.263,.04,[[0,1.74],[.14,2.1],[0,4.93],[-.14,2.1]]),true);
+    build(u.tip,b=>{
+      b.hull(lilac,[0,.53,.15,0,-.3],[1.63,.36,.11,0,-.3],[2.68,.001,.001,0,-.3,satin]);
+      for(const s of sides)b.plate(0xbeffff,blue,-.11,.055,[[0,0],[.43,0],[.28,1.41],[0,2.56]],s);
+    });
+    build(u.blade,b=>b.plate(cyan,light,.643,.04,[[0,1.74],[.14,2.1],[.1,2.8],[-.1,2.8],[-.14,2.1]]),true);
+    build(u.tip,b=>b.plate(cyan,light,-.037,.04,[[.1,0],[0,2.13],[-.1,0]]),true);
+    for(const base of [u.blade,u.tip]){
+      // Hinge cheeks bridge the offset between the pin and the cutting edge.
+      build(base,b=>{
+        for(const s of sides)b.hull(steel,[-.1,.1,.26,s*.32,base===u.tip?-.15:.19],
+          [.16,.1,.26,s*.32,base===u.tip?-.15:.19]);
+      });
+      const pin=group(base);
+      pin.rotation.z=Math.PI/2;
+      build(pin,b=>b.hull(gold,[-.59,.17,.17],[.59,.17,.17]));
+    }
   }else{
-    const shaft=group(u.frame);
-    shaft.rotation.x=Math.PI/2;
-    build(shaft,b=>b.hull(steel,[-1.85,.22,.22],[1.67,.24,.24],[shieldOffset,.64,.64,0,0,gold]));
+    const shaft=u.shaft=group(u.frame,0,0,shieldOffset);
+    build(shaft,b=>b.hull(steel,[-1.85-shieldOffset,.22,.22],[-.38,.24,.24],[0,.64,.64,0,0,gold]));
     u.aim=group(u.frame,0,0,shieldOffset+1.85);
     u.aim.rotation.y=-Math.PI/2;
     build(u.aim,b=>{
@@ -133,7 +150,7 @@ function gear(u,sword,group,build){
     });
   }
   u.fins=sides.map(s=>{
-    const wing=group(face);
+    const wing=group(face,s*(sword?.42:.06),sword?1.26:0,0);
     build(wing,b=>{
       if(sword){
         b.plate(gold,brass,-.36,.64,[[-.31,-.33],[1.84,-.02],[2.47,1.07],[.71,.47],[-.19,.77]],s);
@@ -179,6 +196,21 @@ export function bridalRig({root,units,unit,group,build}){
       build(u.frame,b=>shoulder(b,s));
       u.forearm=group(u.frame,0,-armSpan[0]);
       build(u.forearm,b=>lower(b,true));
+      // Opposed knuckles carry the offset elbow pin. They meet at
+      // exactly the same axis for every value of the fold angle.
+      for(const base of [u.frame,u.forearm]){
+        const upper=base===u.frame;
+        const knuckle=group(base,0,upper?-armSpan[0]:0,-1.13);
+        build(knuckle,b=>{
+          for(const d of sides)
+            b.hull(steel,[-.32,.14,.63,d*(upper?.43:.72),.49],[.32,.14,.63,d*(upper?.43:.72),.49]);
+        });
+        if(upper){
+          const pin=group(knuckle);
+          pin.rotation.z=Math.PI/2;
+          build(pin,b=>b.hull(gold,[-.96,.28,.28],[.96,.28,.28]));
+        }
+      }
       u.hand=group(u.forearm,0,-armSpan[1]);
       build(u.hand,b=>fist(b,s));
     }else if(station>=6){
