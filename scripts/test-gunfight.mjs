@@ -217,7 +217,7 @@ const TESTS = {
     const make = (what, stage = 0) => { (L.do = 'go'), (L.cd = 0), (L.stage = stage), (g.V.f.waves = []); for (let n = 0; n < 900 && L.do !== what; n++) { (L.do = 'go'), (L.cd = 0), (L.last = ''), (g.h.x[i()] = 0), (g.h.z[i()] = Z(12)), (g.h.yaw[i()] = Math.PI), (c.hp = 150), (c.down = 0), g.run(1 / 60); } assert.equal(L.do, what); (g.h.x[i()] = 0), (g.h.z[i()] = Z(12)); };
     // everything he does, he shows you first; and it hurts, if you're there; and it doesn't, if you're not
     for (const [what, at, off, long] of [['wind', [0, 3], [9, 11], 2.6], ['raise', [0, 6], [22, 3], 1.4], ['sweep', [0, 7.5], [0, 1.5], 1], ['rend', [0, 3], [24, 12], 1.6]]) for (const there of [true, false]) {
-      g.at(0, ...[at[0], 0, at[1]]), make(what), assert.ok(g.what('warn').at(-1).w === what && g.what('warn').at(-1).t > 0.5, 'a warning');
+      g.at(0, ...[at[0], 0, at[1]]), make(what), assert.ok(g.what('warn').at(-1).w === what && g.what('warn').at(-1).long > 0.5 && g.what('warn').at(-1).long < 2, 'a warning');
       if (what === 'wind') g.run(0.8);
       if (!there) g.at(0, off[0], 0, off[1]);
       c.hp = 150; const at0 = c.hp;
@@ -245,7 +245,7 @@ const TESTS = {
     g.at(1, 20, 0, 5), g.at(0, 0, 4, 55), g.run(1), assert.equal(g.V.leg, 'plug');
     g.at(0, PLUG.x, 4, 63.4), g.run(0.1), assert.equal(g.V.leg, 'hill');
     const { V } = g;
-    assert.equal(V.boss?.what, 'ghrill'), assert.equal(g.what('overture').length, 1), assert.equal(g.what('muster').at(-1).n, 2, 'and there they all are, behind you');
+    assert.equal(V.boss?.what, 'ghrill'), assert.equal(g.what('overture').length, 1), assert.equal(g.what('overture')[0].long, C.intro), assert.equal(g.what('muster').at(-1).n, 2, 'and there they all are, behind you');
     const clear = () => { for (const f of [...V.f.all.values()]) if (f.kind !== WATCHER) V.f.all.delete(f.id); for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.id[i] !== V.boss?.id) (g.h.on[i] = 0), g.h.alive--; V.con.over = true, (V.orbs = []); };
     clear(), g.at(0, HILL.x, 4, 60.5), g.run(1);
     const was = V.charge;
@@ -364,7 +364,7 @@ const TESTS = {
       const inside = [0, 1, 2, 3].map((k) => g.put(USHER, x + (k - 1.5) * 1.4, 0, z + 3.2, { hid: o.id }));
       let t = 1.25; g.run(t, 30), assert.equal(o.dome, 1);
       for (; t < 40 && o.dome; t += 0.25) g.at(0, px, 0, 2), g.run(0.25, 30);
-      assert.ok(!o.dome, `${spot}: open`), assert.ok(t > U.come[4] + U.tear.none - 0.5 && t < 32, `after a bit: ${t}`), assert.ok(g.what('marked').length >= 1, 'and he shows you which');
+      assert.ok(!o.dome, `${spot}: open`), assert.ok(t > U.come[4] + U.tear.none - 0.5 && t < 32, `after a bit: ${t}`), assert.ok(g.what('marked').length >= 1 && g.what('marked').every((e) => e.long < 4), 'and he shows you which');
       g.run(0.1), assert.ok(inside.every((f) => !f.hid && f.do === 'reel'), 'they stagger'), g.run(1.6), assert.ok(inside.some((f) => f.do !== 'reel'), 'and then they do not');
     }
     const g = game(['groom'], 'futlong');

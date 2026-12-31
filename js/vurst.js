@@ -119,7 +119,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   if (L.do === 'charge') return charge(world, V, L, i, dt, s, hit, all);
   if (L.do === 'raise') {
     if (L.t > 0.3) face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 1.8, dt);
-    if (L.t <= 0) { const at = ring(); under(at, U.slam.under, U.slam.dmg); if (world.rand() < U.slam.twice[s]) doing(L, 'again', U.slam.again), say(world, 'warn', { id: L.id, w: 'again', t: U.slam.again, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) }); else after(U.slam.after); }
+    if (L.t <= 0) { const at = ring(); under(at, U.slam.under, U.slam.dmg); if (world.rand() < U.slam.twice[s]) doing(L, 'again', U.slam.again), say(world, 'warn', { id: L.id, w: 'again', long: U.slam.again, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) }); else after(U.slam.after); }
     return;
   }
   // (sometimes that's only the first of them: the Groom, Dec 29)
@@ -159,12 +159,12 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   const orb = L.tear <= 0 ? nearestOrb(V, h.x[i], h.z[i]) : null;
   L.orb = null;
   if (orb) {
-    (L.tear = U.tear.again), (L.queue = 0), (L.sure = 1), say(world, 'marked', { id: orb.id, t: U.tear.wind });
+    (L.tear = U.tear.again), (L.queue = 0), (L.sure = 1), say(world, 'marked', { id: orb.id, long: U.tear.wind });
     const [x, z] = [orb.at[0], orb.at[2]];
     const far = Math.hypot(x - h.x[i], z - h.z[i]);
-    if (far > 3 && clearLine(h.x[i], 1.9, h.z[i], x, 1.9, z)) return (L.orb = orb), (L.last = 'wind'), doing(L, 'wind', U.tear.wind), say(world, 'warn', { id: L.id, w: 'wind', t: U.tear.wind, lock: U.charge.lock, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) });
+    if (far > 3 && clearLine(h.x[i], 1.9, h.z[i], x, 1.9, z)) return (L.orb = orb), (L.last = 'wind'), doing(L, 'wind', U.tear.wind), say(world, 'warn', { id: L.id, w: 'wind', long: U.tear.wind, lock: U.charge.lock, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) });
     (L.last = 'leap'), (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [Math.max(IN[0], Math.min(IN[1], x)), Math.max(Z(21.5), Math.min(Z(IN[2]), z))]), (h.yaw[i] = Math.atan2(-(x - h.x[i]), -(z - h.z[i])));
-    return doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
+    return doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', long: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
   // (anybody he can see: not always the same one)
   const pick = [];
@@ -174,7 +174,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   else add('wind', 3), add('rend', 2), s > 0 && q.d > U.leap.from && add('leap', 3);
   const what = pick[Math.floor(world.rand() * pick.length)] ?? 'raise';
   (L.last = what), (L.queue = !L.queue && s === 2 && world.rand() < 0.55 ? 1 : 0);
-  const say_ = (w, long, more) => { doing(L, w, long * quick), say(world, 'warn', { id: L.id, w, t: r2(long * quick), x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]), ...more }); };
+  const say_ = (w, long, more) => { doing(L, w, long * quick), say(world, 'warn', { id: L.id, w, long: r2(long * quick), x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]), ...more }); };
   if (what === 'wind') say_('wind', U.charge.wind, { lock: U.charge.lock });
   if (what === 'raise') say_('raise', U.slam.wind);
   if (what === 'sweep') say_('sweep', U.sweep.wind);
@@ -190,7 +190,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const p = up[Math.floor(world.rand() * up.length)];
     L.from_ = [h.x[i], h.z[i]], (L.to_ = [Math.max(IN[0], Math.min(IN[1], p.m.x + (p.m.vx ?? 0) * 0.4)), Math.max(Z(21.5), Math.min(Z(IN[2]), p.m.z + (p.m.vz ?? 0) * 0.4))]);
     h.yaw[i] = Math.atan2(-(L.to_[0] - h.x[i]), -(L.to_[1] - h.z[i]));
-    doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
+    doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', long: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
 }
 function tearAt(world, V, x, z) {
@@ -228,7 +228,7 @@ function charge(world, V, L, i, dt, s, hit, all) {
   eachBox(at[0] - 0.5, at[1] - 0.5, at[0] + 0.5, at[1] + 0.5, (b) => (!b.people && b.max.y > 1.6 && b.min.y < 1 && b.kind !== 'deckstep' && !WALK_GATES.includes(b.gate) && !COLUMN_GATES.includes(b.gate) ? ((into = 'jam'), true) : false));
   if (at[1] < Z(TIERS[0][3] - 0.4) || (at[1] < Z(TIERS[0][3] - 4.4) && FLIGHTS.some(([a, b, n]) => !n && at[0] > a - 0.6 && at[0] < b + 0.6))) into = 'jam';
   // (something in the way of what he's after: over the top of it, then)
-  if (into === 'jam' && L.sure && L.orb) return (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [L.orb.at[0], L.orb.at[2]]), (L.orb = null), doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
+  if (into === 'jam' && L.sure && L.orb) return (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [L.orb.at[0], L.orb.at[2]]), (L.orb = null), doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', long: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   if (into === 'jam') return (L.jammed = 1), say(world, 'jam', { id: L.id }), broken(world, V, L, U.jammed);
   if (x < IN[0] || x > IN[1] || z > Z(IN[2])) return doing(L, 'after', 0.8);
   (h.x[i] = x), (h.z[i] = z);

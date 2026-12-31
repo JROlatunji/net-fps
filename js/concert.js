@@ -31,7 +31,7 @@ const singers = (V) => [...V.f.all.values()].filter((f) => f.kind === SINGER && 
 
 export function openConcert(world, V, many) {
   V.con = { t0: world.time + C.intro, n: C.many[Math.min(8, many)], e: -1, gone: 0 };
-  say(world, 'overture', { t: C.intro });
+  say(world, 'overture', { long: C.intro });
   summon(world, V);
 }
 function summon(world, V) {

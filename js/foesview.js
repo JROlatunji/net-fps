@@ -450,8 +450,8 @@ export class FoesView {
       case 'trip': this.hear('knocked', 0.5, 0, 1.4, at), this.hear('sdLand', 0.4, 0.2, 1.6, at); return true;
       case 'hat': this.hear('bell', 0.5, 0, 1.9, at); return true;
       case 'tug': { const f = { x: PLUG.x, z: PLUG.z }; this.hear('sdSlurp', 0.8, 0, 1.4, f), this.hear('sour', 0.8, 0, 0.7, f), this.crumble(V(PLUG.x, PLUG.y + 1.4, PLUG.z + 0.6), [0xff8a3a, 0xffffff], 14, 5, 0.12); return true; }
-      case 'marked': this.orbs.mark(e.id, e.t), this.hear('sour', 0.9, 0, 0.6, at), this.hear('bell', 0.6, 0, 0.4, at); return true;
-      case 'overture': this.song.overture(e.t), this.hear('thunder', 1, 0, 0.4), this.hear('organ', 0.9, 0.4, 0.5); return true;
+      case 'marked': this.orbs.mark(e.id, e.long), this.hear('sour', 0.9, 0, 0.6, at), this.hear('bell', 0.6, 0, 0.4, at); return true;
+      case 'overture': this.song.overture(e.long), this.hear('thunder', 1, 0, 0.4), this.hear('organ', 0.9, 0.4, 0.5); return true;
       case 'phrase': this.song.phrase(e); return true;
       case 'summon': this.hear('organ', 1, 0, 0.7), this.hear('sdRoar', 0.7, 0, 1.1, at), at && this.crumble(at.setY(at.y + 4), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
       case 'muster': this.hear('sdRumble', 1.3, 0, 0.6), this.hear('thunder', 0.7, 0.1, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.4)); return true;

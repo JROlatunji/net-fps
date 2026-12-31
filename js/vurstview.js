@@ -41,6 +41,7 @@ export class VurstView {
   update(b, g, o, dt, time) {
     this.t += dt;
     const { foes } = this;
+    if (b?.what !== 'vurst') this.warn.clear(); // (he's gone, or it's a new go)
     this.warn.update(dt, time);
     this.later = this.later.filter((q) => (q.t -= dt) > 0 || q.go());
     const here = b?.what === 'vurst' && g && o;
@@ -115,7 +116,7 @@ export class VurstView {
   // Before any of it lands
   telegraph(e, at, g) {
     const { foes, warn } = this;
-    const base = { x: e.x, y: e.y, z: e.z, a: e.a, long: e.t };
+    const base = { x: e.x, y: e.y, z: e.z, a: e.a, long: e.long };
     const follow = (out = 0) => () => { const q = foes.game.dogs.get(e.id); return q ? [q.x - Math.sin(q.yaw) * out, q.z - Math.cos(q.yaw) * out, q.yaw] : null; };
     if (e.w === 'wind') warn.add('lane', { ...base, far: U.charge.long, wide: U.charge.wide, follow: follow(), lock: e.lock }), foes.hear('sdRoar', 1, 0, 0.8, g), foes.hear('sdRumble', 0.8, 0.45, 1.2, g);
     if (e.w === 'raise') warn.add('disc', { ...base, far: U.slam.under + 0.2, follow: follow(1.7), lock: 0.3 }), foes.hear('sdRumble', 0.9, 0, 0.8, g), foes.hear('organ', 0.35, 0, 1.4, g);

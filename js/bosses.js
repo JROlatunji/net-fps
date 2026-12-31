@@ -147,7 +147,7 @@ function futlong(world, V, L, i, dt, q, up) {
   kick();
   if (L.cd > 0) return;
   L.orb = (L.looks = (L.looks ?? 0) + 1) % 2 === 0 ? nearestOrb(V, h.x[i], h.z[i]) : null;
-  if (L.orb) say(world, 'marked', { id: L.orb.id, t: C.wind + 1.7 });
+  if (L.orb) say(world, 'marked', { id: L.orb.id, long: C.wind + 1.7 });
   doing(L, 'wind', C.wind), say(world, 'windup', { id: L.id });
 }
 

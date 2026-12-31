@@ -38,6 +38,7 @@ export const ELEMENT = { caterer: 'mustard', bartender: 'goo', bestman: 'cork' }
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// (how long something takes is `long`, never `t`: sim.js flushEvents writes the world's own clock over that)
 export const say = (world, what, more = {}) => world.events.push({ k: 'deck', what, ...more });
 export const rnd = (w, [a, b]) => a + (b - a) * w.rand();
 // Where somebody is in the horde. (There can be two hundred of them, and it's asked for each of them, every tick: so it remembers where they were)
