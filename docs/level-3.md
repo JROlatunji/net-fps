@@ -636,7 +636,8 @@ It takes the place of everything above about who comes when in the last fight. W
 
 His (Dec 29): “changing the number of enemies and health of bosses to achieve a win rate that is challenging but winnable after about 4-5 tries across the playcounts”. `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8): how many in the open and how many in bubbles, for the bottom, the middle and the end; and the three bosses. Every time you lose, there's a bit less of all of it, down to `EASE.least`. `scripts/balance.mjs` plays it over and over with the bots (`check`, `tune`).
 
-- With six bubbles, Dec 30: goes it takes on average, for 1 to 8 of you: 4.6, 4.7, 4.8, 4.5, 4.3, 4.4, 4.5, 4.7 (16 to 24 fights at each of the first six goes, for each). Hardly anybody wins before the third. The bots you play with take a few more than that.
+- Since he's been eating them, Dec 31: goes it takes a whole party on average, for 1 to 8 of you: 4.7, 4.1, 3.5, 4.6, about 5, about 4.7, 3.8, 4.7 (14 to 18 parties each, so give or take half a go). Nobody's wiped before Vurst's down. Four who shoot whatever's nearest beat him 0 times in 24; four who play it properly, 20.
+- Vurst's never to be made hard by how long he takes to shoot (`SPONGE` in `scripts/balance.mjs`): with more of you he takes shorter breathers, and there are more in the two bubbles he eats.
 - The bots are of “ordinary” skill. They're not his guests: play it, and say which way it's wrong.
 
 ## To decide

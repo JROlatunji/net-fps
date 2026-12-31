@@ -623,7 +623,7 @@ const TESTS = {
     let t = 0;
     let goes = 1;
     let seq = 0;
-    for (; t < 1100 && w.dir.stage !== 'demo'; t += 1 / 30) {
+    for (; t < 2400 && w.dir.stage !== 'demo'; t += 1 / 30) {
       team.step(1 / 60), team.step(1 / 60), tickWorld(w, 1 / 30);
       for (const e of w.log) if (e.seq > seq) { seq = e.seq; if (e.k === 'restart') goes++; }
       if (Math.round(t * 30) % 20 === 0) { const sent = JSON.stringify(worldEntities(w)['d:0'].dk ?? {}); assert.ok(!/null|NaN/.test(sent), sent.slice(0, 400)); }
