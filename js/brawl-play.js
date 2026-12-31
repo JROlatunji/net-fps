@@ -1,4 +1,3 @@
-import {kneePad} from './knee-pad.js';
 import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {YogFight} from './yog-fight.js';
@@ -63,9 +62,8 @@ export function playFight(view) {
     el:$('touch'), base:panel.querySelector('.stick-base'), knob:panel.querySelector('.stick-knob'),
     move:{x:0,y:0},stickId:null,lookIds:new Map(),held:{},
   });
-  stick.bindStick(panel.querySelector('.touch-move'));
-  const pad=view.boss?kneePad($('touch'),stick):null;
-  const clear=()=>{ keys.clear(); stick.release(); pad?.clear(); if (room.guest) room.input(0); };
+  stick.bindStick(panel.querySelector('.touch-move'),()=>view.boss && (room.mine===3 || room.mine===4));
+  const clear=()=>{ keys.clear(); stick.release(); if (room.guest) room.input(0); };
   for (const n of order) {
     const char=view.show.people.crew[n].char;
     const pad=document.createElement('div');
@@ -127,8 +125,7 @@ export function playFight(view) {
   function input() {
     if (guestPause || phase!=='fight' || room.mine<0) return 0;
     const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
-    const move=pad?.read()??stick.move;
-    return pilotMovement(room.mine,move.y+key('W','Up')-key('S','Down'),move.x+key('D','Right')-key('A','Left'),false,view.boss);
+    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'),false,view.boss);
   }
   function begin(skip=false) {
     clear();
@@ -189,7 +186,6 @@ export function playFight(view) {
       $('roster').hidden=title || phase==='link';
       panel.querySelector('header').hidden=phase==='link';
       $('touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
-      pad?.select(room.mine);
       pauseButton.hidden=!IS_TOUCH;
       action('quit').hidden=!(lobby || guestPause || phase==='paused');
       action('play').hidden=!lobby || room.guest;
@@ -199,7 +195,7 @@ export function playFight(view) {
       const count=order.filter(i=>room.occupied & (1<<i)).length;
       if (!title) $('status').textContent=phase==='link' ? '' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
       if (!room.code && phase==='fight') {
-        $('status').textContent=seats[room.mine]+' · '+(view.boss && !legSeats.includes(room.mine)?'Point to aim':hints[room.mine])+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
+        $('status').textContent=seats[room.mine]+' · '+(view.boss && !legSeats.includes(room.mine)?'Point to aim':view.boss && IS_TOUCH && [3,4].includes(room.mine)?'↑ Lift · ↓ Plant':hints[room.mine])+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
       }
       if (!room.code && phase==='paused') {
         $('status').textContent=seats[room.mine]+(IS_TOUCH ? ' · Swipe to switch' : ' · ← → switch role');

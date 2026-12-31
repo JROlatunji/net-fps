@@ -82,7 +82,7 @@ export function crewDisplay(hud,room=false){
       return;
     }
     const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];
-    const actions=mine>=6?['Forward','Back']:
+    const actions=boss && IS_TOUCH && leg && mine<6?['Lift','Plant']:mine>=6?['Forward','Back']:
       leg?(paired?['Crouch','Push','Ankle']:['Lift','Plant','Ankle']):
       mine===0||mine===5?['Raise','Lower','Elbow']:['Tilt up','Tilt down','Reach'];
     legend.innerHTML=actions.map((s,i)=>'<span><b>'+key[i]+'</b>'+s+'</span>').join('');

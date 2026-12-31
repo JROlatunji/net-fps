@@ -97,7 +97,7 @@ export class TouchControls {
     g.pitch = Math.max(-1.56, Math.min(1.56, g.pitch - dy * fine));
   }
 
-  bindStick(zone) {
+  bindStick(zone,verticalOnly) {
     // Invert the portrait fallback rotation before measuring stick travel.
     let ox = 0;
     let oy = 0;
@@ -115,7 +115,8 @@ export class TouchControls {
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.stickId) return;
       const [x,y]=stickPoint(e);
-      let dx=x-ox,dy=y-oy;
+      // Project before clamping so sideways drift cannot reduce the lift.
+      let dx=verticalOnly?.()?0:x-ox,dy=y-oy;
       const len = Math.hypot(dx, dy);
       if (len > STICK_RADIUS) {
         dx *= STICK_RADIUS / len;
