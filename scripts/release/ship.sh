@@ -25,6 +25,7 @@ echo "$O" | tail -4; echo "$O" | grep -q "^bad \[\]" || { echo "page errors: not
 [ -z "$DRY" ] || { echo "dry run: nothing published"; exit 0; }
 # (main first, all or nothing: if another agent's got there since we looked, it's refused, and nothing of ours goes live without theirs)
 cd "$R"; git push --atomic origin HEAD:$(git branch --show-current) HEAD:main HEAD:master 2>&1 | tail -3 || { echo "main has moved on: merge origin/main, test it again, and ship again. Nothing published"; exit 1; }
-cd "$W/pages"; git add -A; git commit -qm "Deploy: $1"; git push origin HEAD:gh-pages 2>&1 | tail -1 || { echo "main is pushed, but NOT live: somebody else was publishing. Fetch, merge origin/main and ship again"; exit 1; }
+# (--allow-empty: the same game again, if GitHub lost the last one before it was live, as it did on Dec 30)
+cd "$W/pages"; git add -A; git commit --allow-empty -qm "Deploy: $1"; git push origin HEAD:gh-pages 2>&1 | tail -1 || { echo "main is pushed, but NOT live: somebody else was publishing. Fetch, merge origin/main and ship again"; exit 1; }
 for i in $(seq 30); do [ "$(curl -s "$U/version.json?$RANDOM")" = "$V" ] && break; sleep 4; done
 echo "wanted $V, live $(curl -s "$U/version.json?$RANDOM")"
