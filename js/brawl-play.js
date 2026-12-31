@@ -1,3 +1,4 @@
+import {kneePad} from './knee-pad.js';
 import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {YogFight} from './yog-fight.js';
@@ -63,7 +64,8 @@ export function playFight(view) {
     move:{x:0,y:0},stickId:null,lookIds:new Map(),held:{},
   });
   stick.bindStick(panel.querySelector('.touch-move'));
-  const clear=()=>{ keys.clear(); stick.release(); if (room.guest) room.input(0); };
+  const pad=view.boss?kneePad($('touch'),stick):null;
+  const clear=()=>{ keys.clear(); stick.release(); pad?.clear(); if (room.guest) room.input(0); };
   for (const n of order) {
     const char=view.show.people.crew[n].char;
     const pad=document.createElement('div');
@@ -125,7 +127,8 @@ export function playFight(view) {
   function input() {
     if (guestPause || phase!=='fight' || room.mine<0) return 0;
     const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
-    return pilotMovement(room.mine,stick.move.y+key('W','Up')-key('S','Down'),stick.move.x+key('D','Right')-key('A','Left'),false,view.boss);
+    const move=pad?.read()??stick.move;
+    return pilotMovement(room.mine,move.y+key('W','Up')-key('S','Down'),move.x+key('D','Right')-key('A','Left'),false,view.boss);
   }
   function begin(skip=false) {
     clear();
@@ -186,6 +189,7 @@ export function playFight(view) {
       $('roster').hidden=title || phase==='link';
       panel.querySelector('header').hidden=phase==='link';
       $('touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
+      pad?.select(room.mine);
       pauseButton.hidden=!IS_TOUCH;
       action('quit').hidden=!(lobby || guestPause || phase==='paused');
       action('play').hidden=!lobby || room.guest;

@@ -23,7 +23,7 @@ for(const [seat,motor] of [[6,6],[3,7],[7,9],[4,10]]){
   const hip=seat>=6;
   const input=(up,side=0)=>pilotMovement(seat,up,side,false,true);
   assert.deepEqual([input(1),input(-1),input(0,-1),input(0,1),input(0)],
-    hip?[2,1,4,8,0]:[9,2,4,8,0]);
+    hip?[2,1,4,8,0]:[1,2,4,8,0]);
   for(const round of [0,1,2]){
     const sim=start(round);
     const joint=sim.motors[motor].j;

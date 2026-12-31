@@ -534,3 +534,4 @@ errors, real frame rate.
 - Dec 31: **Original leg controls from the uploaded Bridezilla**. Restored hip swing, knee lift and plant, ankle tilt and partner steps while retaining arm-assisted recovery. Verified keyboard, touch, all three counters and five individual eye strikes.
 - Dec 31: **Bridezilla mode menu**. Replay the combine animation, practice walking and jumping without an opponent, or enter the fight directly. Tested offline navigation, keyboard and touch, five tutorial cadences and boss counters.
 - Dec 31: **Leg control refinement**. Brace briefly after release with a boot down and count staggered jump taps during the whip cue. Verified 20 stops, recovery and a continuous left-knee victory with full hull.
+- Dec 31: **Separate knee and ankle buttons on mobile**. Lift and Plant use the left thumb. Optional toe controls use the right. Boot clearance remains automatic. Verified two-finger input, walking, jumps, recovery and a full boss victory.

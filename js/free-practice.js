@@ -1,3 +1,4 @@
+import {kneePad} from './knee-pad.js';
 import {YogFight} from './yog-fight.js';
 import {Sentinels} from './sentinels.js';
 import {Drill} from './drill.js';
@@ -19,6 +20,7 @@ export function freePractice(boss=false){
     move:{x:0,y:0},stickId:null,lookIds:new Map(),held:{},
   });
   stick.bindStick(hud.querySelector('.touch-move'));
+  const pad=boss && kneePad(hud,stick);
   const keys=new Set();
   const axis=(code,arrow)=>Number(keys.has('Key'+code)||keys.has('Arrow'+arrow));
   addEventListener('keydown',e=>{if(hud.hidden)return;if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
@@ -33,6 +35,7 @@ export function freePractice(boss=false){
     mine=seat;
     keys.clear();
     stick.release();
+    if(pad)pad.select(mine);
     document.title=(boss?'Bridezilla':'The Covenant')+' · '+seats[mine];
     display(sim.inputs,sim.footContacts(),mine,sim.paired);
   }
@@ -58,8 +61,9 @@ export function freePractice(boss=false){
   },get mine(){return mine;},update(now){
     acc+=Math.min(.15,(now-(last??now))/1000);
     last=now;
-    const input=pilotMovement(mine,stick.move.y+axis('W','Up')-axis('S','Down'),
-      stick.move.x+axis('D','Right')-axis('A','Left'),sim.paired,boss);
+    const move=pad && acc>=STEP?pad.read():stick.move;
+    const input=pilotMovement(mine,move.y+axis('W','Up')-axis('S','Down'),
+      move.x+axis('D','Right')-axis('A','Left'),sim.paired,boss);
     while(acc>=STEP){
       sim.freeStep(input,mine);
       acc-=STEP;

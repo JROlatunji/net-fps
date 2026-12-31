@@ -179,6 +179,12 @@ export class Brawl {
           }
         }
         if(k===2 && kneeAim)goals[k]=clamp(-wrap(j.getBodyA().getAngle()),low,high);
+        // Clear the long toe on a lifted boot without sending an ankle
+        // command. Explicit toe controls take priority over clearance.
+        if(k===2 && legAim && !kneeAim && (occupied & (1<<lower)) && y<0){
+          if(!z)goals[k]=.11+.69;
+          else if(z>0)goals[k]=high;
+        }
         // A toe-down extension drives this knee harder. There is no check
         // for the other pilot, ground contact or a particular arena.
         const extend=i>=2 && k===1 && y>0 && z<0;

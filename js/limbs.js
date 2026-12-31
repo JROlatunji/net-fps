@@ -40,7 +40,7 @@ export const radians=code=>(code-16)*Math.PI/180;
 export function pilotMovement(seat,forward,side,paired=false,boss=false){
   if(boss && aims(seat))
     return Math.hypot(forward,side)<.2?0:heading(Math.atan2(forward,side)*180/Math.PI);
-  if((seat===3 || seat===4) && Math.abs(side)<=.2){
+  if(!boss && (seat===3 || seat===4) && Math.abs(side)<=.2){
     if(forward>.2)side=1;
     else if(paired && forward<-.2)side=-1;
   }

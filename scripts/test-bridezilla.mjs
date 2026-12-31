@@ -97,8 +97,33 @@ try {
     assert.equal(await page.locator('.crew-panel .pilot b').textContent(),seat>=6?'Back':'Extend');
     await page.keyboard.up('s');
     await page.keyboard.up('d');
-    await drag('touchStart',110,264);
-    await drag('touchMove',55,209);
+    if(seat>=6){
+      await drag('touchStart',110,264);
+      await drag('touchMove',55,209);
+    }else{
+      const center=async selector=>{
+        const b=await page.locator(selector).boundingBox();
+        return {x:b.x+b.width/2,y:b.y+b.height/2};
+      };
+      const lift=await center('[data-axis=y] [data-value="1"]');
+      const toe=await center('[data-axis=x] [data-value="-1"]');
+      const send=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+      await send('touchStart',[{...lift,id:1}]);
+      await send('touchMove',[{x:lift.x+100,y:lift.y,id:1}]);
+      await frame();
+      assert.equal(await page.locator('.knee-pad .down').count(),1);
+      assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'Bend');
+      await send('touchStart',[{...lift,id:1},{...toe,id:2}]);
+      await frame();
+      assert.equal(await page.locator('.knee-pad .down').count(),2);
+      await send('touchEnd',[]);
+      await frame();
+      await drag('touchStart',toe.x,toe.y);
+      await frame();
+      assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'Toe down');
+      await drag('touchEnd');
+      await drag('touchStart',lift.x,lift.y);
+    }
     await frame();
     assert.equal(await page.locator('.crew-panel .pilot b').textContent(),seat>=6?'Forward':'Bend');
     await drag('touchEnd');

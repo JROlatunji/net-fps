@@ -3,6 +3,7 @@ import {freePractice} from './free-practice.js';
 import {limbMarkers} from './limb-markers.js';
 import {YogFight} from './yog-fight.js';
 import {bossCamera} from './yog-view.js';
+import {IS_TOUCH} from './touch.js';
 import {order} from './limbs.js';
 
 // Reuse the fight's jump and boot clearance without spawning an opponent.
@@ -126,8 +127,8 @@ export function brideModes(view){
       const knee=practice.mine===3||practice.mine===4;
       tip.textContent=sim.down||sim.recovery?'Getting up…':phase==='done'?'Jump cleared!':
         !knee && practice.mine<6?'Select a knee or hip':
-        phase==='walk'?'1 / 2   Walk · Alternate ↑ and ↓':
-        phase==='release'?'2 / 2   Release to plant':'2 / 2   Jump · Tap ↑';
+        phase==='walk'?(knee && IS_TOUCH?'1 / 2   Walk · Lift then Plant':'1 / 2   Walk · Alternate ↑ and ↓'):
+        phase==='release'?'2 / 2   Release to plant':knee && IS_TOUCH?'2 / 2   Jump · Tap Lift':'2 / 2   Jump · Tap ↑';
     }
     if(!home){
       markers(sim.inputs,practice.mine);
