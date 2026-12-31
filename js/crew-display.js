@@ -6,7 +6,10 @@ function action(i,mask){
     const deg=mask-16;
     return (deg>180?deg-360:deg)+'°';
   }
-  if(!mask && document.body.classList.contains('boss-game'))return 'Rest';
+  if(document.body.classList.contains('boss-game')){
+    if(!mask)return 'Rest';
+    if(i>=6)return mask===1?'Tuck':'Drive';
+  }
   const a=axis(mask),b=axis(mask,2);
   if(i>=6)return a>0?'Forward':a<0?'Back':'Center';
   if(i===3||i===4){
@@ -48,14 +51,18 @@ export function crewDisplay(hud,room=false){
   if(!room)layer.append(mode,legend);
   hud.append(layer);
   let last='';
-  return (inputs,contacts,mine,paired)=>{
-    const state=[...inputs??[],...contacts??[],mine,paired].join('/');
+  return (inputs,contacts,mine,paired,occupied=1<<mine)=>{
+    const state=[...inputs??[],...contacts??[],mine,paired,occupied].join('/');
     if(last===state)return;
     last=state;
     rows.forEach((row,i)=>{
       const mask=inputs?.[i]??0;
       row.classList.toggle('pilot',i===mine);
       row.classList.toggle('active',!!mask);
+      if(document.body.classList.contains('boss-game')){
+        row.classList.toggle('bot-move',!!mask && !(occupied & (1<<i)));
+        row.classList.toggle('teammate',i!==mine && !!(occupied & (1<<i)));
+      }
       const status=row.lastElementChild;
       status.textContent=action(i,mask);
       if(aims(i) && mask>=16)status.style.setProperty('--heading',(16-mask)+'deg');

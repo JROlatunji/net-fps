@@ -183,11 +183,11 @@ export function bossView(scene,sound){
     name.textContent=win?'Yog-Sausoth slain':loss?'Mech down':'Yog-Sausoth';
     const bars=patterns.map((_,i)=>'<i class="'+((s.broken>>i)&1?'out':i===index?'current':'')+'"></i>').join('');
     if(health.dataset.value!==String(s.broken*5+index)){health.innerHTML=bars;health.dataset.value=String(s.broken*5+index);}
-    label.textContent=win?'Victory':loss?'Defeat':s.down?'Grounded':open?(s.ready?'Eye exposed':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':phase==='deflect'?'Blocked · Target missed':
+    label.textContent=win?'Victory':loss?'Defeat':s.recovery?'Bots · '+s.recovery:s.down?'Grounded':open?(s.ready?'Eye exposed':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':phase==='deflect'?'Blocked · Target missed':
       pattern.name+' · '+(dir>0?'High':dir<0?'Low':'Center');
     label.style.color=open? '#ffdb75':show&&aligned?'#6bffdf':'#fff';
     const aim=!s.braced?'Arm off mark':!aligned?'Guard off line':
       s.locked?'Reflection locked':'Aim '+(s.trim>0?'↑ ':'↓ ')+Math.round(Math.abs(s.trim)*180/Math.PI)+'°';
-    hull.textContent=(show&&!s.down?aim+' · ':'')+'Hull '+s.hull+'/6';
+    hull.textContent=(show&&!s.down&&!s.recovery?aim+' · ':'')+'Hull '+s.hull+'/6';
   };
 }

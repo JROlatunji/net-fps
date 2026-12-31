@@ -93,6 +93,7 @@ export class YogFight{
       for(const key of ['origin','lane','cx','tx','gx','x'])if(Number.isFinite(s[key]))s[key]-=delta;
     }
     s.down=sim.down;
+    s.recovery=sim.recovery?.phase;
     s.time=sim.t;
     s.age=s.time-(this.since??0);
     const {x,y}=sim.torso.getPosition();

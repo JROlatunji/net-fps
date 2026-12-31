@@ -1,3 +1,4 @@
+import {standUp} from './stand-up.js';
 import {YogFight} from './yog-fight.js';
 import {Sentinels} from './sentinels.js';
 import {limbMarkers} from './limb-markers.js';
@@ -249,6 +250,7 @@ export function playFight(view) {
             }
           }
           sim.enemy.assist(inputs,room.occupied);
+          if(view.boss)standUp(sim,inputs,room.occupied);
           sim.step(inputs);
           sim.enemy.update(sim);
           acc-=STEP;
@@ -258,12 +260,12 @@ export function playFight(view) {
       if (now-sent>33 && room.members.size) {room.publish(state);sent=now;}
     }
     ui(state);
-    if(phase==='fight')crew(state.inputs,state.feet,room.mine,false);
+    if(phase==='fight')crew(state.inputs,state.feet,room.mine,false,room.occupied);
     const title=phase==='title'||phase==='lobby';
     const canvas=view.renderer.domElement;
     const draw=[title,state.link,state.t,room.mine,canvas.width,canvas.height];
     if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
-    if(phase==='fight')markers(state.inputs,room.mine);
+    if(phase==='fight')markers(state.inputs,room.mine,room.occupied);
     lastDraw=draw;
   }
   if (params.has('practice') || params.has('fight')) begin(true);

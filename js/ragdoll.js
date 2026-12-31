@@ -144,6 +144,12 @@ export class Brawl {
       }
       for (let k=0;k<3;k++) {
         const {j,torque,low,high}=this.motors[3*i+k];
+        // A face-down get-up folds the bot knees the opposite way.
+        // The pilot's own motors and limits stay under manual control.
+        const mirror=legAim && this.recovery?.mirrorLegs &&
+          !(this.recovery.occupied & (1<<(k===0?upper:lower)));
+        if(mirror)goals[k]*=-1;
+        if(mirror && k===1)j.enableLimit(false);
         if(legAim && k<2){
           // Each pointer aims its own hanging segment in the arena plane.
           // Counter the parent motion so pointing the thigh cannot steer
@@ -162,7 +168,7 @@ export class Brawl {
           // Re-engage the normal stops only once the joint is in range.
           const turn=Math.round((local-goals[k])/(2*Math.PI))*2*Math.PI;
           goals[k]+=turn;
-          if(!j.isLimitEnabled() && local>=turn+low && local<=turn+high){
+          if(!mirror && !j.isLimitEnabled() && local>=turn+low && local<=turn+high){
             j.setLimits(turn+low,turn+high);
             j.enableLimit(true);
           }
@@ -192,7 +198,7 @@ export class Brawl {
     this.drive(inputs);
     // Free leg swings can load a planted hand as well as the boots.
     const aiming=this.straightArms && (inputs[6]>=16||inputs[7]>=16||inputs[3]>=16||inputs[4]>=16);
-    if(aiming){
+    if(aiming || this.recovery){
       this.world.step(STEP/2,18,8);
       this.world.step(STEP/2,18,8);
     }else this.world.step(STEP,18,8);

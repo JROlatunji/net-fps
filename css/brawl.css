@@ -149,7 +149,9 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
   box-shadow:0 0 3px #102139;
 }
 .boss-game .crew-panel b[style*="--heading"]::before {
-  content:'→';display:inline-block;margin-right:.35em;transform:rotate(var(--heading));
+  content:'';display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.32em;
+  background:currentColor;transform:rotate(var(--heading));
+  clip-path:polygon(0 40%,55% 40%,55% 10%,100% 50%,55% 90%,55% 60%,0 60%);
 }
 
 .bride-title {
@@ -163,3 +165,14 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 .bride-title.reveal {bottom:2.4%;font-size:8.8vmin;letter-spacing:.025em;text-indent:.025em;animation:bride-impact .38s ease-out}
 
 @keyframes bride-impact {from{transform:translateX(-50%) scale(1.8);opacity:0}to{transform:translateX(-50%);opacity:1}}
+
+/* Gold is local, mint is a teammate, lilac is an assisting bot. */
+.limb-map .bot-move,.crew-panel .bot-move {--seat:#e2baff;--badge:#331659}
+.limb-map polygon {fill:var(--seat);stroke:#10172e;stroke-width:1.6;stroke-linejoin:round}
+.limb-map path.motion {stroke-width:5;filter:drop-shadow(0 0 2px #10172e)}
+.limb-map path:is(.driving,.bot-move,.own):not(.motion) {stroke-width:3;opacity:1}
+.boss-game .crew-panel div.active:not(.pilot) {background:#51ffe21a;color:var(--seat)}
+.boss-game .crew-panel div.bot-move {background:#bd79ff26;color:var(--seat)}
+.boss-game .crew-panel .bot-move b {color:var(--seat)}
+.boss-game .crew-panel .bot-move span:after {content:' BOT';font-size:.7em;font-weight:800}
+.boss-game .crew-panel .teammate span:after {content:' P';font-size:.7em;font-weight:800}
