@@ -7,7 +7,7 @@ import {pilotMovement,seats,soloSeat} from './limbs.js';
 import {TouchControls} from './touch.js';
 
 export function freePractice(boss=false){
-  const preferred=soloSeat(new URLSearchParams(location.search).get('seat'));
+  const preferred=soloSeat(new URLSearchParams(location.search).get('seat') ?? document.documentElement.dataset.startSeat);
   let mine=preferred<0?(boss?2:4):preferred;
   const hud=document.createElement('main');
   hud.id='brawl';

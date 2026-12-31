@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {Vec2} from 'planck';
 import {Drill} from '../js/drill.js';
 import {YogFight,patterns,preciseHit} from '../js/yog-fight.js';
-import {heading,pilotMovement} from '../js/limbs.js';
+import {assistLegs,heading,pilotMovement} from '../js/limbs.js';
 
 function start(index=0){
   const sim=new Drill(true);
@@ -11,14 +11,50 @@ function start(index=0){
   sim.enemy.update(sim);
   return sim;
 }
-// Exercise the actual arm pilot mapping with the shield bot aiming independently.
+// Exercise the same mapping for all eight seats with the shield bot aiming independently.
 function aim(seat,degrees){
   const angle=degrees*Math.PI/180;
   return pilotMovement(seat,Math.sin(angle),Math.cos(angle),false,true);
 }
-for(const seat of [0,1,2,5]){
+for(const seat of [0,1,2,3,4,5,6,7]){
   for(const deg of [0,32,90,180,-90,-127])assert.equal(aim(seat,deg),heading(deg));
 }
+// Verify physical headings on the actual thigh and shin, not just HUD labels.
+for(const [seat,body] of [[6,7],[3,8],[7,10],[4,11]]){
+  assert.equal(pilotMovement(seat,.06,.06,false,true),0);
+  for(const deg of [-135,-90,-45,0,45,90,135,180]){
+    const sim=new Drill(true);
+    const mask=aim(seat,deg);
+    for(let tick=0;tick<200;tick++)sim.freeStep(mask,seat);
+    assert.equal(sim.inputs[seat],mask);
+    const error=sim.parts[body].getAngle()-(deg+90)*Math.PI/180;
+    assert.ok(Math.cos(error)>.998,'Failed to point '+seat+' at '+deg);
+    sim.freeStep(0,seat);
+    assert.ok(sim.inputs.every(v=>v===0));
+  }
+  const steps=new Drill(true);
+  for(let i=0;i<360;i++){
+    const lift=seat>=6?-45:-135;
+    steps.freeStep(aim(seat,Math.floor(i/30)%2?-90:lift),seat);
+    assert.equal(steps.down,0);
+  }
+  assert.ok(steps.torso.getPosition().x>2);
+}
+// A human knee must be free to hold an independent angle or to rest,
+// even when the hip on the same leg is swinging.
+const crew=new Drill(true),pair=Array(8).fill(0);
+pair[6]=heading(-20);
+for(const knee of [0,heading(-150)]){
+  pair[3]=knee;
+  const expected=pair.slice();
+  assistLegs(pair,(1<<6)|(1<<3));
+  assert.deepEqual(pair,expected);
+}
+for(let i=0;i<140;i++)crew.step(pair);
+for(const [body,target] of [[7,-20],[8,-150]]){
+  assert.ok(Math.abs(crew.parts[body].getAngle()*180/Math.PI-90-target)<1);
+}
+console.log('Full-circle thigh and shin aim, neutral release, independent seats and walking OK.');
 const poses=[[37],[-46],[-13],[9],[37,-46]];
 for(const [index,sequence] of poses.entries()){
   const sim=start(index),s=sim.enemy.state;
@@ -65,13 +101,13 @@ assert(!preciseHit(blade,{...target,cy:point.y+1}));
 const team=start(),s=team.enemy.state;
 for(let tick=0;tick<90*120 && s.phase!=='won';tick++){
   const walk=s.phase==='open' && team.torso.getPosition().x<s.lane-1.6;
-  const stride=s.index===4?17:30;
-  const mask=tick===0?1:walk?(Math.floor(s.age*90/stride)%2?2:9):0;
+  // The right hip steps by alternating down-right and down.
+  const mask=tick===0?aim(6,-90):walk?aim(6,Math.floor(s.age*90/20)%2?-90:-45):0;
   const before=s.broken;
-  team.freeStep(mask,4);
+  team.freeStep(mask,6);
   assert.ok(Math.abs(team.parts[1].getAngle()-team.parts[2].getAngle())<.02,"straight sword elbow");
   if(s.broken!==before)assert.ok(team.torso.getPosition().x>s.origin+1.95);
-  assert.equal(team.inputs[4],mask);
+  assert.equal(team.inputs[6],mask);
 }
 assert.equal(s.phase,'won');
 // Both feet go out from under the mech. It stays down until the crew

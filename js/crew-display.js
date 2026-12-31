@@ -2,17 +2,17 @@ import {aims,axis,seats,order} from './limbs.js';
 import {IS_TOUCH} from './touch.js';
 
 function action(i,mask){
+  if(mask>=16){
+    const deg=mask-16;
+    return (deg>180?deg-360:deg)+'°';
+  }
+  if(!mask && document.body.classList.contains('boss-game'))return 'Rest';
   const a=axis(mask),b=axis(mask,2);
   if(i>=6)return a>0?'Forward':a<0?'Back':'Center';
   if(i===3||i===4){
     if(a<0)return 'Bend';
     if(a>0)return b<0?'Push':'Extend';
     return b>0?'Toe up':b<0?'Toe down':'Rest';
-  }
-  if(aims(i) && document.body.classList.contains('boss-game')){
-    if(!mask)return 'Rest';
-    const deg=mask-16;
-    return (deg>180?deg-360:deg)+'°';
   }
   if(i===0||i===5)return a>0?'Raise':a<0?'Lower':b>0?'Curl':b<0?'Extend':'Rest';
   return a>0?'Tilt up':a<0?'Tilt down':b>0?'Reach':b<0?'Retract':'Hold';
@@ -68,10 +68,11 @@ export function crewDisplay(hud,room=false){
     });
     if(room)return;
     const leg=mine>=3 && mine!==5;
-    mode.textContent=leg?(paired?'Legs together':'Alternating legs'):seats[mine];
+    const boss=document.body.classList.contains('boss-game');
+    mode.textContent=leg && !boss?(paired?'Legs together':'Alternating legs'):seats[mine];
 
-    if(!leg && document.body.classList.contains('boss-game')){
-      legend.innerHTML='<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · '+seats[mine]+'</span>';
+    if(boss){
+      legend.innerHTML='<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · Aim '+(leg?(mine>=6?'thigh':'shin'):seats[mine])+'</span>';
       return;
     }
     const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];

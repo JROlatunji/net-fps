@@ -48,6 +48,28 @@ try {
   await drag('touchEnd');
   await page.evaluate(()=>window.frame(16300));
   assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'Rest');
+  let time=16300;
+  const frame=()=>page.evaluate(t=>window.frame(t),time+=80);
+  for(const seat of [6,3,7,4]){
+    const row=await page.locator('.crew-panel [data-seat="'+seat+'"]').boundingBox();
+    await page.touchscreen.tap(row.x+5,row.y+5);
+    await frame();
+    assert.match(await page.locator('.limb-camera').innerText(),seat>=6?/hip/i:/knee/i);
+    assert.match(await page.locator('.knee-keys').innerText(),seat>=6?/thigh/i:/shin/i);
+    await page.keyboard.down('s');
+    await page.keyboard.down('d');
+    await frame();
+    assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'-45°');
+    await page.keyboard.up('s');
+    await page.keyboard.up('d');
+    await drag('touchStart',110,264);
+    await drag('touchMove',55,209);
+    await frame();
+    assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'135°');
+    await drag('touchEnd');
+    await frame();
+    assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'Rest');
+  }
   assert.deepEqual(errors,[]);
   console.log('Offline Grace (her model) reveal, Bridezilla assembly, full hull, seat switching, keyboard and touch aim OK.');
 }finally{

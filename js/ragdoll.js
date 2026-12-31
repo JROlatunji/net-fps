@@ -53,7 +53,7 @@ export class Brawl {
         enableLimit:true, lowerAngle:low, upperAngle:high,
         enableMotor:true, maxMotorTorque:torque
       },a,b,b.getPosition()));
-      this.motors.push({j,torque});
+      this.motors.push({j,torque,low,high});
     };
     const y=this.floorHeight(x)+standingHeight;
     const torso=this.torso=part('body',Vec2(x,y),2.65,5.2,0,0.23,1.65);
@@ -108,9 +108,12 @@ export class Brawl {
     const limp=this.down && (!this.straightArms || !inputs.some(Boolean));
     for (let i=0;i<4;i++) {
       const [upper,lower]=chains[i];
-      const x=axis(inputs[upper]);
-      const y=i<2 ? axis(inputs[upper],2) : axis(inputs[lower]);
-      const z=axis(inputs[lower],2);
+      const legAim=this.straightArms && i>=2;
+      const hipAim=legAim && inputs[upper]>=16;
+      const kneeAim=legAim && inputs[lower]>=16;
+      const x=hipAim?0:axis(inputs[upper]);
+      const y=i<2 ? axis(inputs[upper],2) : kneeAim?0:axis(inputs[lower]);
+      const z=kneeAim?0:axis(inputs[lower],2);
       // Both boss arms swing from the shoulder with locked elbows.
       const joint=this.motors[3*i].j;
       const shoulder=inputs[upper]>=16 ? radians(inputs[upper])+Math.PI/2-a : i===0 ? -.42 : .55;
@@ -140,7 +143,31 @@ export class Brawl {
         slide.setMotorSpeed(clamp(7*(reach-slide.getJointTranslation()),-3.6,3.6));
       }
       for (let k=0;k<3;k++) {
-        const {j,torque}=this.motors[3*i+k];
+        const {j,torque,low,high}=this.motors[3*i+k];
+        if(legAim && k<2){
+          // Each pointer aims its own hanging segment in the arena plane.
+          // Counter the parent motion so pointing the thigh cannot steer
+          // a separately piloted shin. Ground contact can still resist it.
+          const local=j.getJointAngle();
+          if(k===0?hipAim:kneeAim){
+            j.enableLimit(false);
+            const angle=radians(inputs[k===0?upper:lower])+Math.PI/2;
+            const error=wrap(angle-j.getBodyB().getAngle());
+            const speed=6.4*error-j.getBodyA().getAngularVelocity();
+            j.setMaxMotorTorque(torque);
+            j.setMotorSpeed(clamp(speed,-3.2,3.2));
+            continue;
+          }
+          // After a full revolution return through the nearest rest pose.
+          // Re-engage the normal stops only once the joint is in range.
+          const turn=Math.round((local-goals[k])/(2*Math.PI))*2*Math.PI;
+          goals[k]+=turn;
+          if(!j.isLimitEnabled() && local>=turn+low && local<=turn+high){
+            j.setLimits(turn+low,turn+high);
+            j.enableLimit(true);
+          }
+        }
+        if(k===2 && kneeAim)goals[k]=clamp(-wrap(j.getBodyA().getAngle()),low,high);
         // A toe-down extension drives this knee harder. There is no check
         // for the other pilot, ground contact or a particular arena.
         const extend=i>=2 && k===1 && y>0 && z<0;
@@ -163,7 +190,12 @@ export class Brawl {
       this.down=2.1;
     }
     this.drive(inputs);
-    this.world.step(STEP,18,8);
+    // Free leg swings can load a planted hand as well as the boots.
+    const aiming=this.straightArms && (inputs[6]>=16||inputs[7]>=16||inputs[3]>=16||inputs[4]>=16);
+    if(aiming){
+      this.world.step(STEP/2,18,8);
+      this.world.step(STEP/2,18,8);
+    }else this.world.step(STEP,18,8);
   }
   footContacts(){
     return [9,12].map(i=>{
