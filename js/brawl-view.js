@@ -7,7 +7,7 @@ import {sentinelView} from './sentinel-view.js';
 import { Group } from 'three';
 import { ascension, assemblyLights } from './ascension.js';
 import { V, mix, soft, clamp } from './doomkit.js';
-import { armSpan } from './limbs.js';
+import { armSpan, legSpan } from './limbs.js';
 import { ground } from './hills.js';
 import { footfalls } from './footfalls.js';
 import { practiceGround } from './practice-ground.js';
@@ -46,7 +46,16 @@ export class Arena {
     const solo=link>=.71 && link<3.72;
     this.hills.visible=core.travel.visible=!solo;
     // Hold the whole assembly in the air until the last pair is seated.
-    const hover=6*(1-fade(link,10.14,11.04));
+    // Bend both knees over planted feet. The two segments have different
+    // lengths, so solve the second pitch to cancel the first one's reach.
+    const impact=this.bride ? fade(link,10.97,11.2)*(1-fade(link,11.2,11.88)) : 0;
+    const stance=this.bride ? .195*fade(link,8.4,10.22)*(1-fade(link,13.25,14.95)) : 0;
+    const bend=.6*impact;
+    const thighLength=legSpan[0]*Math.cos(stance);
+    const shin=Math.asin(thighLength*Math.sin(bend)/legSpan[1]);
+    const kneeLift=legSpan[0]-thighLength*Math.cos(bend);
+    const sink=kneeLift+legSpan[1]*(1-Math.cos(shin));
+    const hover=6*(1-fade(link,10.14,11.04))-sink;
     core.travel.position.set(x,y+hover,0);
     core.travel.rotation.set(-a,turn,0,'YXZ');
     core.frame.scale.setScalar(Math.max(.001,fade(link,1.9,3.6)));
@@ -55,13 +64,14 @@ export class Arena {
       const [bx,by,angle]=parts[body];
       const side=-Math.sign(depth);
       const mine=u===focus;
-      travel.visible=mine || !solo;
+      travel.visible=mine || (this.bride ? link>=3.8 : !solo);
       // All cameras converge on the same exploded formation. The two
       // sides lock a fraction of a beat apart, hips first, equipment last.
       const t=link;
       const fold=clamp((t-1.14)/2.73);
       const lock=(u.tool ? 9.91 : u.forearm ? 9.06 : u.end ? 8.21 : 7.36)+.12*side;
-      const dock=fade(t,lock-.84,lock);
+      const dock=this.bride ? .92*fade(t,lock-.84,lock-.15)+.08*fade(t,lock-.15,lock)
+        : fade(t,lock-.84,lock);
       const stage=fade(t,3.62,5.12);
       u.dock=dock;
       u.lockTime=lock;
@@ -76,7 +86,8 @@ export class Arena {
       travel.position.set(x+(bx-x)*Math.sin(turn)-depth*Math.cos(turn),by,depth*Math.sin(turn));
       // Spread the arms for the front view, carrying the grip along the
       // same arc until the side view hands control back to the solver.
-      const spread=side*.26*(title ? 1 : 1-turn/halfTurn);
+      const salute=this.bride ? .17*fade(t,10.08,10.8)-.14*impact+.086*fade(t,11.45,12.03) : 0;
+      const spread=side*(.26+salute)*(title ? 1 : 1-turn/halfTurn);
       if (u.forearm) travel.rotation.z+=spread*dock;
       if (u.tool && spread) {
         const reach=armSpan[0]+armSpan[1]+.67;
@@ -91,7 +102,7 @@ export class Arena {
         // broadside and cant the shield so the team can see its pitch.
         const sword=u.tool==='sword';
         if (sword) {
-          const start=(.32+.71*dock)*fade(t,2.5,3.87);
+          const start=(.32+.71*dock-(this.bride ? .91*fade(t,11.41,12.18) : 0))*fade(t,2.5,3.87);
           travel.position.z+=.52*dock*(title ? 1 : 1-turn/halfTurn);
           travel.rotation.set(0,travel.rotation.y*(1-dock),
             mix(start,angle-halfTurn,title ? 0 : turn/halfTurn),'YXZ');
@@ -111,7 +122,7 @@ export class Arena {
       } else rider.position.copy(seat.position).multiply(frame.scale);
       u.plates.forEach((p,i)=>{
         const open=1-fade(t,2.72+i*.16,3.42+i*.16);
-        p.rotation.z=(i?1:-1)*1.64*open;
+        p.rotation.z=this.bride ? side*(-1.2*open-.42*fade(t,9.07,10.26)) : (i?1:-1)*1.64*open;
         p.rotation.y=(i?1:-1)*.7*open;
       });
       u.guards.forEach((p,i)=>{
@@ -131,23 +142,37 @@ export class Arena {
       }
       // Roll the folded pilot through a full revolution as the suit
       // unfolds. The rider stays attached to the moving armour socket.
-      if (mine && t>1.19 && t<2.55) {
+      if (!this.bride && mine && t>1.19 && t<2.55) {
         travel.rotation.y+=side*Math.PI*2*fade(t,1.19,2.55);
       }
       if (u.forearm) {
-        u.forearm.position.x=side*2.85*(1-fade(t,2.38,3.46));
-        u.hand.position.z=2.1*(1-fade(t,2.73,3.56));
+        u.forearm.position.x=side*(this.bride ? .45 : 2.85)*(1-fade(t,2.38,3.46));
+        u.hand.position.z=(this.bride ? .1 : 2.1)*(1-fade(t,2.73,3.56));
       }
-      if (u.end) u.end.position.z=2.5*(1-fade(t,2.47,3.44));
+      if (u.end) u.end.position.z=(this.bride ? .12 : 2.5)*(1-fade(t,2.47,3.44));
       if (u.fins) u.fins.forEach((fin,i)=>{
         const gap=1-fade(t,2.3+i*.13,3.26+i*.13);
         fin.position.x=(i?1:-1)*((u.blade ? .42 : .06)+gap*(u.blade?2.1:1.45));
       });
+      if (stance && !u.tool && !u.forearm) {
+        if (u.end) {
+          const outward=side*legSpan[0]*Math.sin(stance);
+          travel.position.x+=outward*Math.cos(turn);
+          travel.position.y+=kneeLift;
+          travel.position.z+=thighLength*Math.sin(bend)-outward*Math.sin(turn);
+          travel.rotation.x+=shin;
+          u.end.rotation.x-=shin;
+        } else {
+          travel.rotation.z+=side*stance;
+          travel.rotation.x-=bend;
+        }
+      }
       travel.position.y+=hover;
       if (dock<1) {
         const sx=side*(mine ? 13 : u.end || u.tool ? 4 : 1.4);
         const lift=u.forearm ? 7.8 : 2.82;
-        const sy=ground(sx)+1.95+.13*Math.sin(4*t)+lift*fade(t,.52,2.94);
+        const sy=this.bride ? 2.15+(.13*Math.sin(4*t)+lift)*fade(t,.38,2.94)
+          : ground(sx)+1.95+.13*Math.sin(4*t)+lift*fade(t,.52,2.94);
         seat.getWorldPosition(point);
         goal.set(sx,sy,mine ? 5 : -3);
         // Leave daylight around every silhouette, including the two
@@ -161,7 +186,7 @@ export class Arena {
         travel.position.y+=flight*(u.tool ? 2.1 : .65);
         travel.position.z+=flight*1.5;
       }
-      if (!u.locked || fold<1) this.show.fold(u,t,fold);
+      if (!this.bride && (!u.locked || fold<1)) this.show.fold(u,t,fold);
       u.locked=fold===1 && dock===1;
       const age=t-lock;
       u.burst.visible=!solo && age>=0 && age<.48;
@@ -217,7 +242,7 @@ export class Arena {
     // Crane up before a rising foreground ridge can obscure the feet.
     const rise=Math.max(0,ground(this.track+8)-ground(this.track-2));
     const slope=fade(rise,.1,2.8);
-    const centre=ground(this.track)+7.22+.36*slope+aloft*(4.75+1.34*gather);
+    const centre=(this.bride ? 8.74-.75*fade(t,10.63,11.64) : ground(this.track)+7.22)+.36*slope+aloft*(4.75+1.34*gather);
     kick+=t>11.04 ? 2.9*Math.sin(36*(t-11.04))*Math.exp(-6*(t-11.04)) : 0;
     target.lerp(goal.set(this.track+(title ? 0 : 2.05*turn),centre,0),pull);
     const swivel=sign*(.36-.42*fade(t,.05,1.35)-.62*fade(t,2.37,3.76)+.8*aim);
@@ -226,7 +251,7 @@ export class Arena {
     const fit=sword ? 15.7 : focus.forearm ? 17.2 : focus.tool ? 14.6 : focus.end ? 10.75 : 7.7;
     const close=mix(4.05,fit,grow)+1.26*aim-.66*Math.sin(Math.PI*fade(t,.12,1.21));
     // Widen the lens through the reveal, descending to spectator height.
-    const wide=title ? 23.9 : 21.5+1.1*turn+1.8*slope+7.7*display+1.25*aloft;
+    const wide=title ? 23.9 : (this.bride ? 24.4 : 21.5)+1.1*turn+1.8*slope+7.7*display+1.25*aloft;
     if(s.enemy)target.set(this.track+5.4,ground(this.track)+10.2,0);
     camera.fov=mix(39,52,pull);
     camera.updateProjectionMatrix();
@@ -238,7 +263,7 @@ export class Arena {
     target.y+=.14*kick;
     camera.lookAt(target);
     if(s.enemy?.boss)bossCamera(camera,x);
-    this.bride?.shot(t,camera,title,target);
+    this.bride?.shot(t,camera,title,target,focus);
     if(this.bride && !title && !s.enemy && t>13.5){
       const k=fade(t,13.5,LINK);
       const start=camera.position.clone();
@@ -250,7 +275,8 @@ export class Arena {
       camera.lookAt(goal.set(x+10,11,0).lerp(target,1-k));
     }
     this.lights(t);
-    this.crown(t,camera,target,dist,focus,this.pilots);
+    // Cockpit framing changes the distance after the arena camera is placed.
+    this.crown(t,camera,target,this.bride?camera.position.distanceTo(target):dist,focus,this.pilots);
     this.shadows(this.show.rig,fade(t,1.6,3.2),s);
     const hit=[.71,2.45,3.72,7.36,8.21,9.06,9.91,11.04].reduce((v,mark)=>v+Math.exp(-14*Math.abs(t-mark)),0);
     ps1.setFlash(hit*.23,hit*.18,hit*.105);

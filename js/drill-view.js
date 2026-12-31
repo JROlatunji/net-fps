@@ -30,6 +30,7 @@ export function playDrill(view,interactive=false){
   const bolt=new T.Mesh(new T.SphereGeometry(.78,16,12),new T.MeshBasicMaterial({color:0xff4511}));
   const trail=bar(0,0,0,4,.42,.42,0xff9a18);
   scene.add(bolt);
+  if(view.boss)post.visible=stand.visible=bolt.visible=trail.visible=false;
   const aim=new T.Vector3(),dir=new T.Vector3();
   const markers=interactive && limbMarkers(document.getElementById('brawl'),arena);
   let start,previous=0,link=0,last;
@@ -52,8 +53,10 @@ export function playDrill(view,interactive=false){
     arena.enemy(bots.enemy?.state);
     const state=bots.snapshot();
     state.link=LINK;
+    if(view.boss)state.enemy=bots.enemy.state;
     arena.time=state.t;
-    arena.pose(state,false,arena.pilots[0]);
+    const focus=view.boss ? arena.pilots.find(u=>u.station===practice.mine) : arena.pilots[0];
+    arena.pose(state,false,focus);
     arena.lights(LINK);
     arena.shadows(arena.show.rig,1,state);
     const [x]=state.parts[0], t=bots.t-bots.launch;

@@ -4,7 +4,15 @@
 
 Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a 15-second transformation sequence of their own powered suit folding into a limb, sword or shield. After the personal crest, all eight pieces hover apart around the suspended chassis. The thighs, boots, arms and equipment lock in pairs before the machine lands. Tap or press a key as the offline sequence starts to enable sound. The TV camera follows the Groom into the right shoulder.
 
-In the boss build (`combine.html?boss`), Grace is in Bridezilla's heart socket as her own rigged model (`models/level-4/Grace.glb`): she stands in it, calls the pilots in and folds in as they do, her head left full size. It goes on moving, and her face changes with the fight.
+### Bridezilla
+
+Open `combine.html?boss` for solo play or `combine.html?lan&boss` for a room. Grace sits in the helmet and calls in eight tank pilots. Each dinosaur head and pair of tracks travels with its cockpit into the finished machine. The knees absorb the landing, the skirt panels open and the camera turns into the fight. In solo play you start on shield. Tap a seat or a numbered badge to change roles. Use WASD, the arrow keys or the movement stick on the left.
+
+`js/bridal-rig.js` builds the rigid shells in joint space. `js/bridal-fold.js` moves tank parts onto the arm, leg and weapon mounts. `js/bridal-train.js` articulates the skirt. The boss keeps the existing physics, seat mapping and weapon reach. `js/brawl-view.js` blends the landing and salute back to the simulated pose before control starts at 15 seconds.
+
+Build the portable version with `node scripts/build-practice.mjs boss Bridezilla.html`. Run `node scripts/test-bridal-rig.mjs` to check pivots, boot contact and reach, then `node scripts/test-bridezilla.mjs Bridezilla.html` for the offline reveal, touch and keyboard controls.
+
+### Walking practice
 
 The white practice arena has a flat starting circle, rolling hills in both directions and markers ten metres apart. The counter tracks signed displacement from the start. There are no enemies, damage or time limits.
 

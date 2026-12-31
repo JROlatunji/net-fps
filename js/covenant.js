@@ -1,3 +1,4 @@
+import { bridalRig } from './bridal-rig.js';
 // The Covenant. All dimensions are in metres. Each shell is one flat-shaded
 // mesh, built in its joint's space. +Z faces the camera, Y is up.
 import * as THREE from 'three';
@@ -116,6 +117,7 @@ export function covenant(crew, lambert, split = false, bridal = false) {
     if (!u.pilot) build(mount, b => b.plate(ice, gold, 0.14, 0.26, [[0,0.47],[0.34,0],[0,-0.33],[-0.34,0]]), true);
   }
 
+  if (bridal && split) return bridalRig({root, units, unit, group, build});
   const core = unit('Heart', 0, 3.03, 0.84);
   if(bridal)core.colors=[0x621738,0xfff7df,0xffe4f3,0xffb433,0xff4681];
   const [dark, enamel, pale, trim, lamp] = core.colors;

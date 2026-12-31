@@ -154,7 +154,7 @@ export function saurian(u){
   part(jaw,cube,paint,0,-.21,1.08,1.29,.21,1.65);
   if(!herb)for(let i=-2;i<=2;i++)part(head,spike,white,i*.24,-.2,1.99,.22,.33,.22,Math.PI);
   const shadow=part(root,drum,0x687792,0,.015,0,4.74,.02,5.43);
-  return (time,k,boarded,air)=>{
+  const move=(time,k,boarded,air)=>{
     shadow.visible=air===0;
     jets.forEach((jet,i)=>{
       jet.visible=air>0 && k<.72;
@@ -188,5 +188,6 @@ export function saurian(u){
     guns.forEach(g=>g.scale.multiplyScalar([1,.78,.74,.86,.51,.42,.56,.8][id]));
     root.scale.setScalar(1-k*(u.tool ? .48 : .28));
   };
+  move.parts={root,head,jaw,treads,hull,tail,neck,guns,jets,shadow};
+  return move;
 }
-

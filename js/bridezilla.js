@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {bridalTrain} from './bridal-train.js';
 import {group} from './covenant.js';
 import {graceFigure} from './grace-figure.js';
 import {cockpit} from './cockpit.js';
@@ -12,7 +13,7 @@ const tau=2*Math.PI;
 // them in from there, steers, points the way, flinches and cheers, and her
 // face goes with the fight. Each clip is [name, seconds in, weight]; all of
 // hers are played sitting (scripts/guests/grace/moves.py).
-const SUMMON=4.69,ANCHOR=6.69,REVEAL=11.0,BACK=13.5;
+const SUMMON=4.04,ANCHOR=6.04,REVEAL=11.0,BACK=13.5;
 const FIGHT={
   strike:['Brace','shocked'],hurt:['Brace','angry'],open:['Command','determined'],reel:['Cheer','relieved'],
   miss:['Anchor','angry'],deflect:['Anchor','determined'],won:['Cheer','relieved'],lost:['Brace','panicked'],
@@ -35,32 +36,24 @@ function act(t,time,enemy){
   return [[['Anchor',time,1-weight],[clip,lost?Math.min(age,.25):age,weight]],mood];
 }
 
-// Grace occupies the heart socket. All eight control stations stay playable.
+// Grace pilots from inside the helmet. All eight control stations stay playable.
 export function bridezilla(core,pilots,rig){
   const gold=new T.MeshLambertMaterial({color:0xffb43b,emissive:0x723800});
   const pearl=new T.MeshLambertMaterial({color:0xfff5e4,flatShading:true,side:T.DoubleSide});
   const ruby=new T.MeshLambertMaterial({color:0xe21953,emissive:0x720024});
-  const lining=new T.MeshLambertMaterial({color:0xffc6db,side:T.DoubleSide});
-  const shine=new T.MeshBasicMaterial({color:0xffeb9b});
   const gem=new T.OctahedronGeometry();
-  const bead=new T.IcosahedronGeometry(1,1);
+  const bead=new T.IcosahedronGeometry(1,0);
   function mesh(parent,geo,material,x=0,y=0,z=0){
     const m=new T.Mesh(geo,material);
     parent.add(m);
     m.position.set(x,y,z);
     return m;
   }
-  function ring(parent,r,t,mat,z=0){
-    return mesh(parent,new T.TorusGeometry(r,t,8,56),mat,0,0,z);
-  }
-  rig.jewel.visible=false;
-  rig.rings.forEach(r=>r.visible=false);
   const heart=group(core.travel,0,.55,1.92);
   const grace=graceFigure(heart);
   grace.root.position.z=-.2;
   // Bridezilla's helmet, open at the front so she's seen at the controls in
-  // it. A dome
-  // and a back sweeping down to a gorget, a gold brow, a V of gold blades and
+  // it. A dome and a back sweeping down to a gorget, a gold brow, a V of gold blades and
   // a pearl crest, swept guards at her cheeks and a gold jaw under her chin.
   const helm=group(heart,0,0,0);
   const armour=new T.MeshLambertMaterial({color:0xfff7ec,flatShading:true,side:T.DoubleSide});
@@ -126,84 +119,19 @@ export function bridezilla(core,pilots,rig){
     }
     mesh(crown,bead,gold,side*1.09,0,.27).scale.setScalar(.16);
   }
-  // Form the neckline around the pilot, with an articulated train below it.
-  // Only the old helmet is hidden. Grace stays attached to the torso pivot.
-  core.seat.visible=false;
-  const satin=new T.MeshLambertMaterial({color:0xfaf5ff,emissive:0x322a3d,side:T.DoubleSide});
-  const corset=group(core.frame,0,0,.05);
-  const shape=new T.Shape();
-  shape.moveTo(0,-.78);
-  shape.bezierCurveTo(-.5,-.29,-1.08,.21,-.67,.66);
-  shape.bezierCurveTo(-.42,.88,-.09,.72,0,.48);
-  shape.bezierCurveTo(.09,.72,.42,.88,.67,.66);
-  shape.bezierCurveTo(1.08,.21,.5,-.29,0,-.78);
-  const heartCut=new T.ExtrudeGeometry(shape,{depth:.2,bevelSize:.1,bevelThickness:.12,bevelSegments:1,curveSegments:7});
-  for(const side of [-1,1]){
-    const cup=mesh(corset,bead,satin,side*.97,.99,.86);
-    cup.scale.set(1.38,1.22,.97);
-    cup.rotation.z=side*.38;
-    const loop=mesh(corset,bead,ruby,side*.98,-1.34,-1.71);
-    loop.scale.set(1.78,.83,.56);
-    loop.rotation.z=side*.23;
-  }
-  mesh(corset,heartCut,gold,0,.47,1.81);
-  mesh(corset,heartCut,ruby,0,.47,2.07).scale.setScalar(.79);
-  const belt=mesh(corset,new T.CylinderGeometry(1.57,1.77,.63,36),ruby,0,-1.33,0);
-  belt.scale.z=.82;
-  mesh(corset,gem,gold,0,-1.33,1.48).scale.set(.5,.5,.21);
-  // Gathered satin with two tiers of scalloped flounces. The front opens
-  // in side view as a high-low hem so the boot contact is still visible.
-  const skirt=group(core.frame,0,-1.4,0);
-  const rows=[
-    [0,.94,satin],[.91,.98,pearl],[.975,1,gold],[.78,.808,lining],
-    [0,.58,pearl],[.57,.63,lining],[.62,.643,gold],[.635,.70,satin]
-  ];
-  const pleats=96;
-  const skirts=rows.map(([top,bottom,mat],i)=>{
-    const slices=i===0||i===4?10:2;
-    const geo=new T.PlaneGeometry(1,1,pleats,slices);
-    mesh(skirt,geo,mat).frustumCulled=false;
-    return {geo,mat,top,bottom,slices,tier:i>=4,offset:(i%4)*.042};
+  const train=bridalTrain(core,pilots,rig.build);
+  // Two cheek plates frame the open cockpit. A pair of luminous slits
+  // gives the helmet an expression even in the distant gameplay view.
+  const mandibles=[-1,1].map(side=>{
+    const m=group(helm,0,0,.9);
+    rig.build(m,b=>{
+      b.plate(0xfff4db,0xffad32,0,.16,[[0,-.94],[.94,-.48],[1.18,.34],[.76,.06],[0,-.35]],side);
+      b.plate(0x171432,0x914335,.17,.08,[[.08,-.51],[.95,-.14],[1.09,.31],[.14,-.23]],side);
+      b.plate(0xd50e49,0x700d29,.16,.12,[[0,-.97],[.28,-.6],[0,-.34]],side);
+    });
+    rig.build(m,b=>b.plate(0x60ffff,0x2a89ce,.26,.04,[[.15,-.41],[.88,-.11],[.99,.17],[.27,-.2]],side),true);
+    return {m,side};
   });
-  const trim=new T.InstancedMesh(bead,pearl,pleats);
-  trim.frustumCulled=false;
-  skirt.add(trim);
-  const trimMatrix=new T.Matrix4();
-  let lastCut=-1;
-  // high: how far the front's taken up into a short hem, long at the back,
-  // so the pilots in her thighs show (it rises as she comes together)
-  function tailor(cut,high=0){
-    if(lastCut===cut+high*7)return;
-    lastCut=cut+high*7;
-    for(const {geo,mat,top,bottom,slices,tier,offset} of skirts){
-      const attr=geo.attributes.position;
-      for(let i=0;i<=pleats;i++){
-        const a=i*tau/pleats;
-        const front=(1+Math.cos(a))/2;
-        const folds=Math.cos(16*a),scallop=.5+.5*Math.cos(8*a);
-        const length=8.8-1.25*front-Math.max(cut*5.05,high*6.55)*Math.min(1,front*1.65);
-        for(let j=0;j<=slices;j++){
-          const v=top+(bottom-top)*j/slices;
-          const width=1.51+(4.65-1.26*cut*front)*Math.pow(v,.69);
-          const r=width+(.08+.24*v)*folds+offset+(tier ? .18+.64*v:0);
-          const y=-length*v+v*v*(tier?1.42:.63)*scallop;
-          attr.setXYZ(j*(pleats+1)+i,Math.sin(a)*r,y,.83*Math.cos(a)*r-cut*v*.56);
-        }
-      }
-      if(mat===lining && !tier){
-        for(let i=0;i<pleats;i++){
-          const k=pleats+1+i;
-          const radius=i%4===0 ? .12 : .073;
-          trimMatrix.makeScale(radius,radius,radius);
-          trimMatrix.setPosition(attr.getX(k)*1.012,attr.getY(k),attr.getZ(k)*1.012);
-          trim.setMatrixAt(i,trimMatrix);
-        }
-        trim.instanceMatrix.needsUpdate=true;
-      }
-      attr.needsUpdate=true;
-      geo.computeVertexNormals();
-    }
-  }
   // Batch the satin petals and pearl centres of each spray into one draw.
   function garland(parent,flowers){
     const buds=new T.InstancedMesh(bead,new T.MeshLambertMaterial(),flowers.length*11);
@@ -223,20 +151,16 @@ export function bridezilla(core,pilots,rig){
     parent.add(buds);
   }
   const blossoms=[0xff628b,0xfff9f1,0xcf1648,0xffcedb];
-  garland(corset,Array.from({length:9},(_,i)=>{
-    const a=(i-4)*.41;
-    return [1.68*Math.sin(a),-1.37+.19*Math.abs(Math.sin(a)),1.45*Math.cos(a),i===4 ? .43 : .27,blossoms[(i+2)%4]];
-  }));
-  const flowers=group(pilots.find(u=>u.tool==='shield').face,0,0,.57);
-  garland(flowers,Array.from({length:15},(_,i)=>{
-    const a=tau*i/15;
-    return [1.92*Math.sin(a),1.74*Math.cos(a)+.43,.12,i%2 ? .48:.6,blossoms[i%4]];
+  const flowers=group(pilots.find(u=>u.tool==='shield').face,0,0,.86);
+  garland(flowers,Array.from({length:12},(_,i)=>{
+    const a=tau*i/12;
+    return [1.18*Math.sin(a),1.13*Math.cos(a)+.05,.08,i%2?.25:.34,blossoms[i%4]];
   }));
   // The pleated veil streams behind the helmet, with scallops and gold
   // edging sewn into the same animated surface.
   const veil=group(core.frame,0,4.72,-.26);
   const cloth=new T.PlaneGeometry(1,1,24,18);
-  const lace=new T.MeshBasicMaterial({color:0xfff9ec,transparent:true,opacity:.66,depthWrite:false,side:T.DoubleSide});
+  const lace=new T.MeshBasicMaterial({color:0xfff9ec,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide});
   mesh(veil,cloth,lace).frustumCulled=false;
   const edge=new T.BufferGeometry();
   const hem=new T.BufferAttribute(new Float32Array(61*3),3);
@@ -266,9 +190,9 @@ export function bridezilla(core,pilots,rig){
     heart.visible=t>=3.8;
     const turn=ease(t,13.25,15);
     heart.position.y=.55+3.15*stage;
-    heart.position.z=1.92-stage*1.16+turn*1.02;
+    heart.position.z=1.92-stage*1.35+turn*.45;
     heart.scale.setScalar(1+.18*stage);
-    heart.rotation.y=-core.travel.rotation.y*.84;
+    heart.rotation.y=-core.travel.rotation.y*.32;
     if(heart.visible){
       const [clips,mood]=act(t,time,enemy);
       grace.pose(clips,mood);
@@ -306,30 +230,47 @@ export function bridezilla(core,pilots,rig){
       }
       petals.instanceMatrix.needsUpdate=true;
     }
-    crown.scale.setScalar(.01+.99*ease(t,9.75,10.92));
-    const gown=ease(t,9.5,11.22);
-    skirt.visible=flowers.visible=gown>0;
-    flowers.scale.setScalar(gown);
-    skirt.scale.set(gown,gown,gown);
-    skirt.rotation.z=.023*Math.sin(time*2.5);
-    if(skirt.visible)tailor(turn,ease(t,10.7,12.6));
+    const latch=ease(t,8.92,10.06);
+    for(const {m,side} of mandibles){
+      m.rotation.y=side*1.06*(1-latch);
+      m.position.x=side*.88*(1-latch);
+      m.position.y=-.74*(1-latch);
+      m.visible=latch>0;
+    }
+    crown.scale.set(1,.035+.965*ease(t,9.85,10.92),1);
+    crown.visible=t>9.85;
+    train(t,time);
+    flowers.scale.setScalar(.001+.999*ease(t,9.35,10.2));
     const spread=ease(t,9.9,11.6);
-    veil.position.z=-.26+turn*1.18;
+    veil.position.z=-.39+turn*.33;
     veil.visible=spread>0;
     if(!veil.visible)return;
     for(let j=0;j<=18;j++)for(let i=0;i<=24;i++){
       const v=j/18,u=i/12-1;
-      const x=u*(.97+Math.sqrt(v)*(6.4+4.7*(1-turn)));
+      const x=u*(.97+Math.sqrt(v)*(3.3+2.8*(1-turn)));
       const y=-v*(13.9+.69*Math.cos(u*4*Math.PI))+v*(2.3*u*u+.65*Math.sin(time*2+u*4+v*7));
       const z=-v*(11.6+1.4*Math.sin(v*5+time*2))+(.27+v*.55)*Math.cos(u*7*Math.PI);
-      pos.setXYZ(j*25+i,x,y*spread,z*spread);
-      if(i===0||j===18||i===24)hem.setXYZ(i===0?j:j===18?18+i:60-j,x,y*spread,z*spread);
+      pos.setXYZ(j*25+i,x*(.2+.8*spread),y*spread,z*spread);
+      if(i===0||j===18||i===24)hem.setXYZ(i===0?j:j===18?18+i:60-j,x*(.2+.8*spread),y*spread,z*spread);
     }
     pos.needsUpdate=hem.needsUpdate=true;
   }
   const center=new T.Vector3();
-  function shot(t,camera,title,target){
-    if(!title)cabins.shot(t,camera,target);
+  function shot(t,camera,title,target,focus){
+    if(!title && t<3.8){
+      const expand=ease(t,1.14,3.43);
+      const side=-Math.sign(focus.depth);
+      focus.rider.getWorldPosition(center);
+      center.y+=T.MathUtils.lerp(-.86,focus.forearm?-2.94:focus.blade?1.55:focus.end?-1.46:-.92,expand);
+      center.y+=.66*Math.sin(Math.PI*expand);
+      center.z+=.67*(1-expand);
+      const fit=focus.forearm?18.25:focus.tool?16.5:focus.end?11.8:10.5;
+      const dist=T.MathUtils.lerp(8.8,fit,expand)*Math.max(1,1.24/camera.aspect);
+      const yaw=-side*(.89-1.29*ease(t,.23,3.14)+.46*ease(t,3.14,3.8));
+      camera.position.setFromSphericalCoords(dist,Math.PI/2-.28+.32*expand,yaw).add(center);
+      target.copy(center);
+      camera.lookAt(target);
+    }
     const grace=t>=3.8 && t<5.52;
     const reveal=t>=11.08 && t<13.88;
     caption.hidden=title||!(grace||reveal);
@@ -338,12 +279,13 @@ export function bridezilla(core,pilots,rig){
       caption.textContent=grace?'Grace':'Bridezilla';
     }
     if(t>=3.8 && t<6.44){
-      const pull=ease(t,4.94,6.44);
+      const pull=ease(t,5.35,6.44);
       heart.getWorldPosition(center);
-      camera.position.lerp(center.clone().add(new T.Vector3(.85*Math.sin(4.72-t),-.24,4.65)),1-pull);
+      camera.position.lerp(center.clone().add(new T.Vector3(.54*Math.sin(4.72-t),.04,3.13)),1-pull);
       // Blend back into the formation shot by the first docking run.
       const destination=center.clone().lerp(target,pull);
       camera.lookAt(destination);
+      target.copy(destination);
     }
   }
   return {pose,shot};

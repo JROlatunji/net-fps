@@ -35,8 +35,21 @@ try {
   await page.touchscreen.tap(row.x+5,row.y+5);
   await page.evaluate(()=>window.frame(16000));
   assert.match(await page.locator('.limb-camera').innerText(),/left arm/i);
+  await page.keyboard.down('w');
+  await page.evaluate(()=>window.frame(16100));
+  assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'90°');
+  await page.keyboard.up('w');
+  const touch=await page.context().newCDPSession(page);
+  const drag=(type,x,y)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]});
+  await drag('touchStart',110,264);
+  await drag('touchMove',165,209);
+  await page.evaluate(()=>window.frame(16200));
+  assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'45°');
+  await drag('touchEnd');
+  await page.evaluate(()=>window.frame(16300));
+  assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'Rest');
   assert.deepEqual(errors,[]);
-  console.log('Offline Grace (her model) reveal, Bridezilla assembly, full hull and seat switching OK.');
+  console.log('Offline Grace (her model) reveal, Bridezilla assembly, full hull, seat switching, keyboard and touch aim OK.');
 }finally{
   await browser.close();
 }

@@ -160,6 +160,6 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
   -webkit-text-stroke:.35vmin #381331;paint-order:stroke fill;
   text-shadow:0 .48vmin #ac2453,0 .9vmin #381331,0 1vmin 2vmin #33042980;
 }
-.bride-title.reveal {font-size:12vmin;letter-spacing:.025em;text-indent:.025em;animation:bride-impact .38s ease-out}
+.bride-title.reveal {bottom:2.4%;font-size:8.8vmin;letter-spacing:.025em;text-indent:.025em;animation:bride-impact .38s ease-out}
 
 @keyframes bride-impact {from{transform:translateX(-50%) scale(1.8);opacity:0}to{transform:translateX(-50%);opacity:1}}

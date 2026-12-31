@@ -195,11 +195,11 @@ export function cockpitKit(root,{armour,gold,ruby},seed=7,plain=false){
       statics.push(o);
     });
     for(const o of statics){
-      const g=o.geometry.index?o.geometry.clone():o.geometry.clone();
+      const g=o.geometry.clone();
       g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
       for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
       if(!lots.has(o.material))lots.set(o.material,[]);
-      lots.get(o.material).push(g.index?g:g.toNonIndexed());
+      lots.get(o.material).push(g);
       o.parent.remove(o);
     }
     for(const [mat,geos] of lots){

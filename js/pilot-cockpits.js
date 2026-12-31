@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {cockpitKit} from './cockpit.js';
-import {soft,clamp,mix} from './doomkit.js';
-import {saurian} from './saurian.js';
+
+import {tankFold} from './bridal-fold.js';
 
 // Bridezilla's eight pilots, each the whole of them, sitting in a cockpit of
 // their own where their head used to poke out of their part of her: a shell
@@ -9,9 +9,8 @@ import {saurian} from './saurian.js';
 // stick under each hand, and round them green and amber screens, banks of lit
 // buttons and switches, consoles, cables and a striped bar over the opening.
 // Theirs are working mech cockpits; only Grace's is dressed for the wedding
-// (cockpit.js). The cockpit closes round them as they fold in (combine.js),
-// and from then on they sit at the controls, look about, and flinch when
-// she's hit.
+// (cockpit.js). The pilots stay seated throughout, looking
+// about and flinching when the machine takes a hit.
 const SIT=.78;                       // how big they sit, against the suit
 const HIP=new T.Vector3(0,-.56,-.04);// where their hips go, in the cockpit
 const FLOOR=-.98;
@@ -19,9 +18,6 @@ const ALARM={hurt:1,strike:1,lost:1,wind:1};
 // Each comes in their dinotank (saurian.js, from dino-film.js), sitting in
 // its cockpit from the start, the tank then folding away round them as their
 // part of her unfolds.
-const HATCH=new T.Vector3(0,3.45,-.9);    // where they sit on the tank, its floor on the hull
-const TANK=.6;
-const fade=(t,a,b)=>soft((t-a)/(b-a));
 // sitting: [bone, x, y, z], as GotCake's spin() takes them
 const SEATED=[['Spine',.08,0,0],['Chest',.04,0,0],['Neck',0,0,0],['Head',-.05,0,0],
   ['ThighL',-1.45,0,.12],['ThighR',-1.45,0,-.12],['ShinL',1.5,0,0],['ShinR',1.5,0,0],
@@ -120,44 +116,36 @@ export function pilotCockpits(pilots,{ruby}){
       live.push(m);
       return m;
     });
+    // Preserve the cabin silhouette and pilot when the camera pulls out.
+    // The close-up switches, leads and animated displays are subpixel here.
+    const outer=new T.Group();
+    u.rider.add(outer);
+    for(const m of cab.children){
+      if(m.isMesh && (m.material===armour || m.material===lining || m.geometry===rim))
+        outer.add(m.clone());
+    }
+    box(outer,1.2,.06,1.0,ink,0,FLOOR,-.08);
+    box(outer,.44,.64,.08,pad,0,HIP.y+.27,-.3,-.1);
+    const beacon=box(outer,.72,.07,.04,trim,0,.23,.5);
+    outer.position.z=.22;
+    outer.scale.setScalar(u.size);
     k.finish();
     cab.visible=false;
     cab.position.z=.22;
-    const tank={move:saurian(u),root:u.travel.children.at(-1)};
-    cabs.push({u,cab,sticks,warn,tank});
+    const tank=tankFold(u);
+    u.collar.visible=false;
+    for(const {m} of u.jets)m.visible=false;
+    cabs.push({u,cab,outer,sticks,warn,tank,beacon,trim,glow});
   }
 
   function pose(t,time,enemy){
-    const k=clamp((t-1.14)/2.73);
-    const closing=soft((k-.32)/(.6-.32));
     const alarm=!!ALARM[enemy?.phase];
-    for(const {u,cab,sticks,warn,tank} of cabs){
+    for(const {u,cab,outer,sticks,warn,tank,beacon,trim,glow} of cabs){
       const o=u.pilot,f=o.f.root,n=u.n;
-      // in a tank, they're sat in the cockpit already; the tank folds away
-      // from round it as their part grows
-      const close=tank?1:closing;
-      if(tank){
-        const change=fade(t,1.38,3.2);
-        tank.root.visible=change<1;
-        for(const {m} of u.jets)m.visible=false;
-        if(tank.root.visible){
-          tank.move(.8,change,1,1-fade(t,0,.4));
-          // (smaller than in the short, so each player's camera, close on
-          // them at the start, sits outside their tank)
-          tank.root.scale.multiplyScalar(TANK);
-          // the tank's hatch is where they are
-          tank.root.position.set(0,0,0);
-          tank.root.updateMatrixWorld(true);
-          const at=u.travel.worldToLocal(tank.root.localToWorld(_v.copy(HATCH)));
-          tank.root.position.copy(u.rider.position).sub(at);
-        }
-      }
-      cab.visible=close>0;
-      // (the cockpit takes the place of the old socket: its gasket and collar,
-      // and the jaws that closed over the folded suit)
-      for(const g of u.seat.children)g.visible=close<.35;
-      if(!cab.visible)continue;
-      cab.scale.setScalar(u.size*mix(.3,1,soft(close*1.5)));
+      tank(t);
+      cab.visible=t<3.8;
+      outer.visible=!cab.visible;
+      cab.scale.setScalar(u.size);
       // sitting, the whole of them, and looking about
       const look=.35*Math.sin(time*.6+n*1.7)*Math.sin(time*.23+n);
       const flinch=alarm?.25*Math.max(0,Math.sin(time*9+n)):0;
@@ -167,21 +155,24 @@ export function pilotCockpits(pilots,{ruby}){
         else if(name.startsWith('Forearm'))q=aim(o,name,x+.12*Math.sin(time*1.3+n+(name.endsWith('L')?0:1.6)),y,z);
         else if(name==='Spine')q=aim(o,name,x+flinch*.3,y,z);
         else q=aim(o,name,x,y,z);
-        if(q)o.bones[name].b.quaternion.slerp(q,close<1?close:1);
+        if(q)o.bones[name].b.quaternion.copy(q);
       }
-      o.bones.Head.b.scale.setScalar(mix(o.bones.Head.b.scale.x,1,close));
+      o.bones.Head.b.scale.setScalar(1);
       // in their flying suit, not just their head
       o.kit?.show(true);
       o.kit?.move(time,0);
-      const from=f.position.clone();
-      f.scale.setScalar(mix(f.scale.x,SIT*u.size,close));
+      f.scale.setScalar(SIT*u.size);
       f.position.set(0,0,0);
       f.updateMatrixWorld(true);
       const hips=u.rider.worldToLocal((o.bones.Hips||o.bones.Spine).b.getWorldPosition(_v));
       cab.updateMatrixWorld(true);
       _w.copy(u.rider.worldToLocal(cab.localToWorld(_w.copy(HIP)))).sub(hips);
-      f.position.lerpVectors(from,_w,close);
+      f.position.copy(_w);
       f.updateMatrixWorld(true);
+      if(!cab.visible){
+        beacon.material=alarm&&Math.sin(time*9+n)>0?glow.ruby:trim;
+        continue;
+      }
       // each stick goes where that hand is, standing on a stem from the floor
       for(const {g,stem,s} of sticks){
         const hand=o.bones[s<0?'HandR':'HandL']?.b;
@@ -193,19 +184,5 @@ export function pilotCockpits(pilots,{ruby}){
       warn.forEach((m,i)=>m.visible=alarm&&Math.sin(time*9+i+n)>0);
     }
   }
-  // Each player's camera starts close on their own pilot (brawl-view.js),
-  // framed for a head. Pull it back and up over their tank till it's changed,
-  // so the tank fits and they're seen in its cockpit.
-  const look=new T.Vector3(),away=new T.Vector3();
-  function shot(t,camera,target){
-    const back=1-fade(t,2.2,3.6);
-    if(back<=0||!cabs.length)return;
-    away.copy(camera.position).sub(target).multiplyScalar(1+1.3*back);
-    away.y+=5.5*back;
-    look.copy(target);
-    look.y+=.75*back;
-    camera.position.copy(look).add(away);
-    camera.lookAt(look);
-  }
-  return {pose,shot};
+  return {pose};
 }
