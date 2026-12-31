@@ -533,3 +533,4 @@ errors, real frame rate.
 - Dec 31: **Restored direct leg control**. Reverted shared walking while keeping arm-assisted recovery and all three attacks. Checked actual thigh and shin angles in combat and 16 recoveries.
 - Dec 31: **Original leg controls from the uploaded Bridezilla**. Restored hip swing, knee lift and plant, ankle tilt and partner steps while retaining arm-assisted recovery. Verified keyboard, touch, all three counters and five individual eye strikes.
 - Dec 31: **Bridezilla mode menu**. Replay the combine animation, practice walking and jumping without an opponent, or enter the fight directly. Tested offline navigation, keyboard and touch, five tutorial cadences and boss counters.
+- Dec 31: **Leg control refinement**. Brace briefly after release with a boot down and count staggered jump taps during the whip cue. Verified 20 stops, recovery and a continuous left-knee victory with full hull.

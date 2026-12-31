@@ -231,9 +231,8 @@ export function playFight(view) {
       } else if (phase==='fight') {
         acc+=dt;
         while (acc>=STEP-1e-9) {
-          if (view.boss && sim.down) {
-            // The same input array may span several physics steps. Clear
-            // any bot commands left over from the step before the fall.
+          if (view.boss && (sim.down || sim.recovery || !legSeats.some(n=>(room.occupied & 1<<n) && inputs[n]))) {
+            // Release helper steps with the crew so the boots can plant.
             for(const n of order)if(!(room.occupied & (1<<n)))inputs[n]=0;
             beat=0;
           }else if (room.occupied!==255) {

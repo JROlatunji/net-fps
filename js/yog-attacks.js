@@ -28,8 +28,12 @@ export function manoeuvre(sim,inputs,occupied){
       pose[3]=heading(lift?-90-35*dir:-83);
     }
   }else if(s.left>0 && s.left<=jumpWindow && !s.jumped){
-    const up=s.legCrew?voters.every(i=>inputs[i] & (i>=6?2:1)):agrees(a=>Math.sin(a)>.7);
-    if(up)s.queued=true;
+    // A tap counts for this telegraph even if another pilot taps later.
+    for(const i of pilots){
+      const up=s.legCrew?inputs[i] & (i>=6?2:1):inputs[i]>=16 && Math.sin(radians(inputs[i]))>.7;
+      if(up)s.jumpVotes|=1<<i;
+    }
+    s.queued=!!pilots.length && pilots.every(i=>s.jumpVotes & (1<<i));
     if(s.queued && s.left<=.5 && sim.footContacts().some(Boolean)){
       for(const b of sim.parts)b.applyLinearImpulse(Vec2(0,b.getMass()*6.8),b.getWorldCenter(),true);
       s.jumped=true;

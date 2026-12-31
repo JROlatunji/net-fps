@@ -18,3 +18,23 @@ for(const stride of [12,17,22,30,40]){
   assert.ok(s.jumped && !sim.footContacts().some(Boolean));
 }
 console.log('Tutorial walk, plant and airborne jump passed at five stepping speeds.');
+
+// Four half-steps followed by a hands-off stop. Measure peak travel
+// after release, including the time after the brace has expired.
+for(const seat of [3,4,6,7]){
+  for(const stride of [12,17,22,30,40]){
+    const sim=new Drill(true);
+    for(let i=0;i<4*stride;i++){
+      const up=Math.floor(i/stride)%2?-1:1;
+      sim.freeStep(pilotMovement(seat,up,0,false,true),seat);
+    }
+    const x=sim.torso.getPosition().x;
+    assert.ok(x>.25);
+    for(let i=0;i<300;i++){
+      sim.freeStep(0,seat);
+      assert.equal(sim.down,0);
+      assert.ok(Math.abs(sim.torso.getPosition().x-x)<2.8);
+    }
+  }
+}
+console.log('All four leg seats stayed upright after release at five cadences.');

@@ -61,6 +61,7 @@ export class YogFight{
     s.left=warnings[s.special];
     s.mark=s.origin;
     s.legCrew=false;
+    s.jumpVotes=0;
     s.queued=s.jumped=s.guarding=s.aligned=s.locked=false;
     s.success=null;
     s.aim=heading(0);

@@ -102,8 +102,7 @@ export class Brawl {
   drive(inputs,occupied) {
     let swordTarget;
     const trunk=this.torso;
-    // Only ordinary practice has a reaction wheel. Boss balance comes
-    // from joint torques and the contact patch under the boots.
+    // Ordinary practice has continuous balance. Bridezilla braces on release.
     const a=trunk.getAngle();
     if (!this.straightArms && !this.down) trunk.applyTorque(clamp(-4000*a-1960*trunk.getAngularVelocity(),-1930,1930),true);
     const limp=this.down && (!this.straightArms || !inputs.some(Boolean));
@@ -206,6 +205,25 @@ export class Brawl {
     j.getBodyA().applyTorque(-effort,true);
   }
 
+  // Releasing the leg controls braces the torso over the supporting foot.
+  // Yield immediately to another step, a trip or an arm-assisted recovery.
+  plant(inputs,occupied){
+    const seats=[6,3,7,4];
+    if(this.down || this.recovery || (this.enemy?.state.phase==='strike' && this.enemy.state.success===false)){
+      this.braceUntil=0;
+      return;
+    }
+    if(seats.some(i=>(occupied & (1<<i)) && (inputs[i]&15))){
+      this.braceUntil=this.t+2;
+      return;
+    }
+    if(!this.braceUntil || this.t>=this.braceUntil || seats.some(i=>inputs[i]) || !this.footContacts().some(Boolean))return;
+    const body=this.torso;
+    const tilt=wrap(body.getAngle());
+    body.applyTorque(clamp(-13500*tilt-3400*body.getAngularVelocity(),-4500,4500),true);
+    body.applyForceToCenter(Vec2(clamp(-750*body.getLinearVelocity().x,-2200,2200),0),true);
+  }
+
   step(inputs=[],occupied=0) {
     this.t+=STEP;
     const p=this.torso.getPosition();
@@ -217,6 +235,7 @@ export class Brawl {
     } else if (Math.abs(this.torso.getAngle())>1.39 || p.y-this.floorHeight(p.x)<2.95) {
       this.down=2.1;
     }
+    if(this.straightArms)this.plant(inputs,occupied);
     const target=this.drive(inputs,occupied);
     // Free leg swings can load a planted hand as well as the boots.
     const aiming=this.straightArms && (inputs[6]>=16||inputs[7]>=16||inputs[3]>=16||inputs[4]>=16);

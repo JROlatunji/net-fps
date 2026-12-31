@@ -69,6 +69,7 @@ const hands=Array(8).fill(0);
 hands[3]=9;
 manoeuvre(shared,hands,(1<<3)|(1<<6));
 assert.equal(shared.enemy.state.queued,false);
+hands[3]=0; // Knee pilot has already released before the hip pilot taps.
 hands[6]=2;
 manoeuvre(shared,hands,(1<<3)|(1<<6));
 assert.equal(shared.enemy.state.queued,true);
@@ -82,23 +83,25 @@ assert(!preciseHit(blade,{...target,angle:angle+.4}));
 assert(!preciseHit(blade,{...target,cy:point.y+1}));
 // Play through the three counters using only the original left knee.
 const crew=start(),state=crew.enemy.state;
-for(let tick=0;tick<4000 && !(state.round===3 && state.phase==='open');tick++){
+for(let tick=0;tick<10000 && state.phase!=='won';tick++){
   const advance=state.phase==='open' && state.distance>1.6;
   const dodge=state.special==='blast' && state.left>0 && state.position-state.mark<3.3;
   const jump=state.special==='whip' && state.left<.9 && state.left>.8;
-  const lift=Math.floor(state.age*90/(dodge?30:17))%2===0;
+  const cadence=dodge?(state.index===1?30:12):17;
+  const lift=Math.floor(state.age*90/cadence)%2===0;
+  if(state.round===3 && state.phase==='open')assert.ok(state.jumped);
   const up=!tick || jump?1:advance || dodge?(lift?1:-1):0;
   crew.freeStep(pilotMovement(4,up,0,false,true),4);
 }
-assert.equal(state.round,3);
-assert.equal(state.phase,'open');
-assert.equal(state.broken,3);
+assert.equal(state.round,5);
+assert.equal(state.phase,'won');
+assert.equal(state.broken,31);
 assert.equal(state.hull,6);
-assert.ok(state.jumped);
 
 // Start each eye from a level stance to test the strike independently
 // of momentum carried from the previous fall or jump.
-for(const [index,stride] of [17,17,17,12,13].entries()){
+const stride=17; // The same cadence now reaches all five eyes.
+for(let index=0;index<5;index++){
   const team=start(),s=team.enemy.state;
   s.index=index;
   s.broken=(1<<index)-1;

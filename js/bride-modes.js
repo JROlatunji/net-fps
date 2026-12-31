@@ -18,7 +18,7 @@ export class Lesson {
       if(this.lift && inputs[seat]&(up===2?1:2))this.plant=true;
     }else if(s.phase==='release' && !inputs[seat]){
       this.takeoff=null;
-      Object.assign(s,{phase:'jump',special:'whip',left:.5,jumped:false,queued:false});
+      Object.assign(s,{phase:'jump',special:'whip',left:.5,jumpVotes:0,jumped:false,queued:false});
     }
   }
   update(sim){
