@@ -1,0 +1,42 @@
+// node scripts/build-practice.mjs boss Bridezilla.html && node scripts/test-bridezilla.mjs
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--enable-unsafe-swiftshader']});
+try {
+  const page=await browser.newPage({offline:true,hasTouch:true,viewport:{width:780,height:390}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(/Grace could not be loaded/.test(m.text()))errors.push(m.text());}); // (her model: js/grace-figure.js)
+  page.on('request',r=>{if(!/^(blob|data):/.test(r.url()))errors.push(r.url());});
+  await page.evaluate(()=>{
+    let pending=[];
+    window.requestAnimationFrame=f=>pending.push(f);
+    window.frame=t=>{
+      const batch=pending;
+      pending=[];
+      for(const f of batch)f(t);
+    };
+  });
+  await page.setContent(readFileSync(process.argv[2]??'Bridezilla.html','utf8'));
+  await page.waitForFunction(()=>document.querySelector('.bride-title')!==null,null,{polling:100});
+  for(let i=0;i<=78;i++){
+    await page.evaluate(t=>window.frame(t),i*200);
+    if(i===22||i===61){
+      assert.equal(await page.locator('.bride-title').textContent(),i===22?'Grace':'Bridezilla');
+      assert.equal(await page.locator('#brawl').isVisible(),false);
+      assert.equal(await page.locator('.yog-status').isVisible(),false);
+    }
+  }
+  assert.equal(await page.locator('.bride-title').isVisible(),false);
+  assert.match(await page.locator('.yog-status').innerText(),/Hull 6\/6/i);
+  const row=await page.locator('.crew-panel [data-seat="5"]').boundingBox();
+  await page.touchscreen.tap(row.x+5,row.y+5);
+  await page.evaluate(()=>window.frame(16000));
+  assert.match(await page.locator('.limb-camera').innerText(),/left arm/i);
+  assert.deepEqual(errors,[]);
+  console.log('Offline Grace (her model) reveal, Bridezilla assembly, full hull and seat switching OK.');
+}finally{
+  await browser.close();
+}
