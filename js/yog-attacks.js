@@ -4,29 +4,58 @@ import {heading,radians} from './limbs.js';
 
 export const warnings={beam:5,blast:5,whip:4};
 export const radius=2.4;
-export const jumpWindow=1;
+export const jumpWindow=1.5;
 const legs=[6,7,3,4];
 
-// Read the leg crew's existing sticks. Without a leg pilot the other
-// seats can call the same manoeuvre for the bots.
+// Leg pilots steer a shared stride. Keep the raw stick inputs for the
+// crew display and drive the motors with a separate pose.
 export function manoeuvre(sim,inputs,occupied){
   const s=sim.enemy.state;
-  if(!['blast','whip'].includes(s.special) || sim.down || sim.recovery)return inputs;
+  if(sim.down || sim.recovery)return inputs;
   const voters=legs.filter(n=>occupied & (1<<n));
   s.legCrew=voters.length>0;
-  const pilots=voters.length?voters:inputs.map((_,i)=>i).filter(i=>occupied & (1<<i));
-  const agrees=test=>pilots.length && pilots.every(i=>inputs[i]>=16 && test(radians(inputs[i])));
-  const pose=voters.length?inputs.slice():Array(8).fill(0);
+  const open=s.phase==='open';
+  // Assist balance and brake through planted boots, never in midair.
+  if((open || s.special==='blast' || s.phase==='reel') && sim.footContacts().some(Boolean)){
+    const body=sim.torso;
+    const tilt=Math.atan2(Math.sin(body.getAngle()),Math.cos(body.getAngle()));
+    body.applyTorque(-8500*tilt-2250*body.getAngularVelocity(),true);
+    const speed=s.stride*2.8;
+    body.applyForceToCenter(Vec2(390*(speed-body.getLinearVelocity().x),0),true);
+  }
+  const dodge=s.special==='blast' || s.special==='whip';
+  const pilots=s.legCrew?voters:inputs.map((_,i)=>i).filter(i=>occupied & (1<<i));
+  const pose=dodge && !s.legCrew?Array(8).fill(0):inputs.slice();
   for(const i of legs)pose[i]=0;
-  if(s.special==='blast'){
-    const dir=agrees(a=>Math.cos(a)>.65)?1:agrees(a=>Math.cos(a)<-.65)?-1:0;
-    if(dir && s.left>0){
-      const lift=Math.floor(s.age*4.5)%2===0;
-      pose[6]=heading(lift?-90+45*dir:-90);
-      pose[3]=heading(lift?-90-35*dir:-83);
+  if(open || (s.special==='blast' && s.left>0)){
+    // Idle seats abstain. Opposite commands cancel. Plant automatically
+    // once safely outside the blast or at sword range.
+    let vote=0;
+    for(const i of pilots){
+      if(inputs[i]<16)continue;
+      const x=Math.cos(radians(inputs[i]));
+      if(Math.abs(x)>.6)vote+=Math.sign(x);
     }
-  }else if(s.left>0 && s.left<=jumpWindow && !s.jumped){
-    if(agrees(a=>Math.sin(a)>.7))s.queued=true;
+    const dir=open && !s.legCrew?Math.sign(s.distance):Math.sign(vote);
+    const walk=open?s.distance*dir>1.6:(s.position-s.mark)*dir<radius+.65;
+    if(dir && walk){
+      if(s.stride!==dir)s.stepStart=s.age;
+      s.stride=dir;
+      const cycle=(s.age-s.stepStart)*Math.PI*1.8;
+      for(const hip of [6,7]){
+        const phase=cycle+(hip===6?0:Math.PI);
+        const swing=-dir*9*Math.cos(phase);
+        const bend=7+18*Math.max(0,Math.sin(phase));
+        pose[hip]=heading(-90+swing+bend);
+        pose[hip-3]=heading(-90+swing-bend);
+      }
+    }else s.stride=0;
+  }else if(s.special==='whip' && s.left>0 && s.left<=jumpWindow && !s.jumped){
+    // Remember each tap so pilots can jump together across network delay.
+    for(const i of pilots){
+      if(inputs[i]>=16 && Math.sin(radians(inputs[i]))>.65)s.jumpVotes|=1<<i;
+    }
+    s.queued=!!pilots.length && pilots.every(i=>s.jumpVotes & (1<<i));
     if(s.queued && s.left<=.5 && sim.footContacts().some(Boolean)){
       for(const b of sim.parts)b.applyLinearImpulse(Vec2(0,b.getMass()*6.8),b.getWorldCenter(),true);
       s.jumped=true;

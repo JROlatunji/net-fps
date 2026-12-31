@@ -8,7 +8,7 @@ import { Brawl, STEP } from './ragdoll.js';
 import {crewDisplay} from './crew-display.js';
 import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
-import { beatTicks, helpers, pilotMovement, followKnee, assistLegs, clearSword, order, seats, soloSeat } from './limbs.js';
+import { beatTicks, helpers, pilotMovement, followKnee, clearSword, order, seats, soloSeat } from './limbs.js';
 import { IS_TOUCH, TouchControls, stickPoint } from './touch.js';
 
 const $=id=>document.getElementById(id);
@@ -195,7 +195,7 @@ export function playFight(view) {
       const count=order.filter(i=>room.occupied & (1<<i)).length;
       if (!title) $('status').textContent=phase==='link' ? '' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
       if (!room.code && phase==='fight') {
-        $('status').textContent=seats[room.mine]+' · '+(view.boss?'Point to aim':hints[room.mine])+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
+        $('status').textContent=seats[room.mine]+' · '+(view.boss?(legSeats.includes(room.mine)?'← → Walk · ↑ Jump on cue':'Point to aim'):hints[room.mine])+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
       }
       if (!room.code && phase==='paused') {
         $('status').textContent=seats[room.mine]+(IS_TOUCH ? ' · Swipe to switch' : ' · ← → switch role');
@@ -238,7 +238,6 @@ export function playFight(view) {
             beat=0;
           }else if(view.boss && room.occupied!==255){
             for(const n of order)if(!(room.occupied & (1<<n)))inputs[n]=0;
-            assistLegs(inputs,room.occupied);
           }else if (room.occupied!==255) {
             // Helpers wait for a person to move a leg. Give the team time
             // to pass through neutral between forward and back.

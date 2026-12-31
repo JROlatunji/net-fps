@@ -224,7 +224,7 @@ export function bossView(scene,sound){
     if(health.dataset.value!==String(s.broken*eyes.length+index)){health.innerHTML=bars;health.dataset.value=String(s.broken*eyes.length+index);}
     const count=Math.ceil(s.left||0);
     let cue=win?'Victory':loss?'Defeat':s.recovery?'Bots · '+s.recovery:s.down?'Grounded':
-      open?(s.ready?'Eye exposed · Strike':Math.abs(s.distance)<1?'Plant feet':(s.distance>0?'Advance ':'Back ')+Math.round(Math.abs(s.distance))+' m'):
+      open?(s.ready?'Eye exposed · Strike':Math.abs(s.distance)<=1.6?'Plant feet':!s.legCrew?'Bots advancing':s.distance>0?'Legs · Hold →':'Legs · Hold ←'):
       reel?'Eye shattered':phase==='hurt'?'Hull hit':phase==='miss'?'Eye closed':'Move to start';
     let detail='',color=gold;
     if(wind){
@@ -235,7 +235,7 @@ export function bossView(scene,sound){
       }else if(blast){
         cue='Ground blast · '+count;
         detail=(s.legCrew?'Legs':'All')+' · Hold ← or →';
-        if(Math.abs(s.mark-s.position)>radius){detail='Clear · Stay out';color=teal;}
+        if(Math.abs(s.mark-s.position)>radius){detail='Clear · Release';color=teal;}
       }else if(whip){
         cue='Tail whip · '+count;
         detail=s.jumped?'Airborne':s.queued?'Jump ready':s.left<=jumpWindow?'↑ JUMP NOW':(s.legCrew?'Legs':'All')+' · Prepare ↑';

@@ -51,6 +51,7 @@ export class YogFight{
   }
   change(phase){
     this.state.phase=phase;
+    this.state.stride=0;
     this.since=this.state.time;
     this.state.age=0;
   }
@@ -61,6 +62,7 @@ export class YogFight{
     s.left=warnings[s.special];
     s.mark=s.origin;
     s.legCrew=false;
+    s.jumpVotes=0;
     s.queued=s.jumped=s.guarding=s.aligned=s.locked=false;
     s.success=null;
     s.aim=heading(0);
