@@ -23,6 +23,7 @@ export const U = {
   blow: { up: 7.6, long: 0.7, side: 0.9 }, // (whatever he hits you with, you go flying: the Groom, Dec 29: “Vurst doesn't actually smack people off the platform, his attacks need more power”. m/s up; s till you can do anything about it, and then you've your jets; and how much of it's to whichever side's nearer)
   // He eats bubbles (the Groom, Dec 31: “can he eat them to gain shield? He'll then go for another bubble when his shield bursts”). share: how much of a shield one's worth, by how big it is; run: m/s, a bit less than you can; wide: m, of him, on the way
   share: (r) => (r - 2) / 3, run: 7.5, wide: 1.9, barge: 38, bite: 0.9,
+  press: 0.3, starved: 0.5, // (the more of you there are, the less of a breather he takes: that's how he's hard for eight of you, and not by taking all night to shoot. And with nothing left to eat, less again)
   stun: 3, jammed: 3.2, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -65,7 +66,7 @@ function eat(world, V, L, f) {
   burst(world, f, true);
   say(world, 'eaten', { id: L.id, x: r2(f.at[0]), y: r2(f.at[1]), z: r2(f.at[2]) }), say(world, 'shielded', { id: L.id });
 }
-const getup = (world, L) => (doing(L, 'getup', U.rise), say(world, 'getup', { id: L.id }));
+const getup = (world, L) => ((L.meal = null), doing(L, 'getup', U.rise), say(world, 'getup', { id: L.id }));
 
 export function stepVurst(world, V, L, i, dt, q, up) {
   const h = world.horde;
@@ -99,7 +100,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     if (L.t <= 0) (L.jammed = 0), doing(L, 'go'), (L.cd = 0.35);
     return;
   }
-  if (L.do === 'after') { if (L.t <= 0) doing(L, 'go'), (L.cd = L.queue ? 0.05 : U.rest[s]); return; }
+  if (L.do === 'after') { if (L.t <= 0) doing(L, 'go'), (L.cd = L.queue ? 0.05 : rest(V, L, up, s)); return; }
   if (!q) return;
   const hit = (p, dmg, shove, x = h.x[i], z = h.z[i]) => {
     if (!ouch(world, p, dmg, x, z, true) || p.c.down) return;
@@ -112,7 +113,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   const all = () => [...world.players.values()].filter((p) => !p.c.down);
   const ring = (more = 0) => { const [x, z] = fwd(); const at = [h.x[i] + x * 1.7, h.y[i], h.z[i] + z * 1.7]; (V.f.waves ??= []).push({ x: at[0], y: at[1], z: at[2], r: 0.4, hit: new Set(), ring: U.slam.ring, wait: more }); say(world, 'toll', { id: L.id, x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), far: U.slam.ring.far, v: U.slam.ring.v, wait: more }); return at; };
   const under = (at, r, dmg) => { for (const p of all()) if (Math.hypot(p.m.x - at[0], p.m.z - at[2]) < r && Math.abs(p.m.y - at[1]) < 2) hit(p, dmg, U.slam.shove, at[0], at[2]); };
-  const after = (t) => doing(L, 'after', t * quick);
+  const after = (t) => doing(L, 'after', (t * quick) / (1 + 0.06 * (Math.min(8, up.length) - 1)));
 
   if (L.do === 'wind') {
     const { m } = q;
@@ -201,6 +202,7 @@ const pillar = (world, L, at) => {
   if (n >= 0) (world.gates[COLUMN_GATES[n]] = 0), say(world, 'smash', { n: SMASHED + WALKS.length + n, id: L.id });
   return n >= 0;
 };
+const rest = (V, L, up, s) => (U.rest[s] / (1 + U.press * (Math.min(8, up.length) - 1))) * (L.shield <= 0 && !(V.orbs ?? []).some((f) => f.dome > 0) ? U.starved : 1);
 // After his next one: straight at it, through anything. Get it open before he's there, and he's got nothing: down he goes again
 function dash(world, V, L, i, dt, hit, all) {
   const h = world.horde;

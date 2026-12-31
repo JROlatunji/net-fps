@@ -20,16 +20,16 @@ const FED = ['C', 'D'];
 const SIZES = [1, 2, 4, 8];
 export const WHO = {
   A: { kneeler: [3, 4, 6, 9] }, F: { usher: [0, 2, 4, 6] }, B: { pall: [0, 1, 2, 3], usher: [0, 1, 2, 4] }, E: { candle: [1, 1, 2, 3], glutton: [1, 1, 2, 2], kneeler: [1, 2, 3, 5] },
-  C: { pall: [1, 1, 2, 3], kneeler: [1, 2, 4, 8], candle: [0, 1, 1, 2] }, D: { chap: [0, 1, 1, 2], wisher: [0, 1, 2, 4], usher: [0, 1, 3, 5] },
+  C: { pall: [1, 1, 2, 5], kneeler: [1, 2, 8, 20], candle: [0, 1, 2, 4] }, D: { chap: [0, 1, 1, 2], wisher: [0, 1, 3, 8], usher: [0, 1, 5, 11] },
 };
 // And who's loose: s in, and who, for four of you. Out through the wall, in front of you, one after another
 export const WAVES = [[2, { kneeler: 3, usher: 2 }], [20, { kneeler: 3, usher: 2 }], [35, { kneeler: 2, usher: 1, wisher: 1 }]];
 const between = (a, many) => { const m = Math.min(8, many); const k = Math.max(0, SIZES.findLastIndex((q) => q <= m)); return k >= 3 ? a[3] : a[k] + ((a[k + 1] - a[k]) * (m - SIZES[k])) / (SIZES[k + 1] - SIZES[k]); };
 const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-const whoIn = (key, many) => Object.fromEntries(Object.entries(WHO[key]).map(([k, v]) => [k, between(v, many)]));
+const whoIn = (key, many) => Object.fromEntries(Object.entries(WHO[key]).map(([k, v]) => [k, k === 'pall' ? Math.floor(between(v, many)) : between(v, many)])); // (never more lids than there are of you to get round them)
 // (what there'd be if nobody'd touched it: cakebalance.js says how many there are, and it's shared out like that)
 export const PLAN = (many) => [Math.round((14 * (many + 1)) / 5), Math.round(keysFor(0, 1, many).reduce((a, k) => a + total(whoIn(k, many)), 0))];
-const scaled = (o, by) => Object.entries(o).flatMap(([k, v]) => Array(Math.max(v >= 0.75 ? 1 : 0, Math.round(v * by))).fill(k));
+const scaled = (o, by) => Object.entries(o).flatMap(([k, v]) => Array(Math.max(v >= 0.75 ? 1 : 0, k === 'pall' ? Math.floor(v * by + 0.3) : Math.round(v * by))).fill(k));
 export const waves = (many, open) => WAVES.map(([at, o]) => [at, scaled(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v * (many + 1)) / 5])), open / PLAN(many)[0])]);
 // Where there's a roof to shoot from: the porch, the stacks, and the walkways; and the top table
 export const PERCHES = [
