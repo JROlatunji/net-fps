@@ -99,7 +99,8 @@ export class Brawl {
     }
   }
 
-  drive(inputs) {
+  drive(inputs,occupied) {
+    let swordTarget;
     const trunk=this.torso;
     // Only ordinary practice has a reaction wheel. Boss balance comes
     // from joint torques and the contact patch under the boots.
@@ -130,13 +131,18 @@ export class Brawl {
         // be pushed off target by a hard landing or a fast arm swing.
         const relativeSword=i===0 && !this.straightArms;
         const target=this.straightArms ? (inputs[lower]>=16 ? radians(inputs[lower]) : 0) : shieldPitch(pitch,z);
-        const angle=this.straightArms ? j.getJointAngle()+wrap(target-j.getBodyB().getAngle()) :
-          relativeSword ? -.22+1.02*pitch : target-j.getBodyA().getAngle();
-        j.setMaxMotorTorque(limp ? 0 : torque);
-        const limit=i===0 ? 3.3 : 5;
-        const speed=relativeSword ? 6*(angle-j.getJointAngle()) :
-          9*(angle-j.getJointAngle())-j.getBodyA().getAngularVelocity();
-        j.setMotorSpeed(clamp(speed,-limit,limit));
+        if(i===0 && this.straightArms && (occupied & 2) && (inputs[1]>=16 || (!this.down && !this.recovery))){
+          j.setMaxMotorTorque(0);
+          swordTarget=target;
+        }else{
+          const angle=this.straightArms ? j.getJointAngle()+wrap(target-j.getBodyB().getAngle()) :
+            relativeSword ? -.22+1.02*pitch : target-j.getBodyA().getAngle();
+          j.setMaxMotorTorque(limp ? 0 : torque);
+          const limit=i===0 ? 3.3 : 5;
+          const speed=relativeSword ? 6*(angle-j.getJointAngle()) :
+            9*(angle-j.getJointAngle())-j.getBodyA().getAngularVelocity();
+          j.setMotorSpeed(clamp(speed,-limit,limit));
+        }
         const slide=this.grips[i];
         slide.setMaxMotorForce(limp ? 0 : 195);
         const reach=this.straightArms ? (i===0?1.45:0) : z>0 ? 1.45 : z<0 ? -.4 : 0;
@@ -182,9 +188,25 @@ export class Brawl {
         j.setMotorSpeed(clamp((extend?16:6.4)*(goals[k]-j.getJointAngle()),-max,max));
       }
     }
+    return swordTarget;
   }
 
-  step(inputs=[]) {
+  // The long blade lags behind the lightweight grip. Feeding the previous
+  // hand speed into a relative motor amplifies that lag. Brake against the
+  // blade itself and apply the opposite torque to the hand at each substep.
+  aimSword(target){
+    const blade=this.parts[14];
+    const {j,torque}=this.motors[12];
+    const angle=blade.getAngle();
+    const speed=clamp(10*wrap(target-angle),-5,5);
+    const lever=blade.getLocalCenter().x+this.grips[0].getJointTranslation();
+    const gravity=-this.world.getGravity().y*blade.getMass()*lever*Math.cos(angle);
+    const effort=clamp(300*(speed-blade.getAngularVelocity())+gravity,-torque,torque);
+    blade.applyTorque(effort,true);
+    j.getBodyA().applyTorque(-effort,true);
+  }
+
+  step(inputs=[],occupied=0) {
     this.t+=STEP;
     const p=this.torso.getPosition();
     if(this.straightArms){
@@ -195,13 +217,14 @@ export class Brawl {
     } else if (Math.abs(this.torso.getAngle())>1.39 || p.y-this.floorHeight(p.x)<2.95) {
       this.down=2.1;
     }
-    this.drive(inputs);
+    const target=this.drive(inputs,occupied);
     // Free leg swings can load a planted hand as well as the boots.
     const aiming=this.straightArms && (inputs[6]>=16||inputs[7]>=16||inputs[3]>=16||inputs[4]>=16);
-    if(aiming || this.recovery){
-      this.world.step(STEP/2,18,8);
-      this.world.step(STEP/2,18,8);
-    }else this.world.step(STEP,18,8);
+    const substeps=aiming || this.recovery ? 2 : 1;
+    for(let n=0;n<substeps;n++){
+      if(target!==undefined)this.aimSword(target);
+      this.world.step(STEP/substeps,18,8);
+    }
   }
   footContacts(){
     return [9,12].map(i=>{

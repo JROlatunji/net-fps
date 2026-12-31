@@ -7,7 +7,7 @@ import { Brawl, STEP } from './ragdoll.js';
 import {crewDisplay} from './crew-display.js';
 import { Arena, LINK } from './brawl-view.js';
 import { Room } from './brawl-room.js';
-import { beatTicks, helpers, pilotMovement, followKnee, assistLegs, order, seats, soloSeat } from './limbs.js';
+import { beatTicks, helpers, pilotMovement, followKnee, assistLegs, clearSword, order, seats, soloSeat } from './limbs.js';
 import { IS_TOUCH, TouchControls, stickPoint } from './touch.js';
 
 const $=id=>document.getElementById(id);
@@ -250,8 +250,9 @@ export function playFight(view) {
             }
           }
           sim.enemy.assist(inputs,room.occupied);
+          if(view.boss && !sim.down && !sim.recovery)clearSword(inputs,room.occupied);
           if(view.boss)standUp(sim,inputs,room.occupied);
-          sim.step(inputs);
+          sim.step(inputs,room.occupied);
           sim.enemy.update(sim);
           acc-=STEP;
         }

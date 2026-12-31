@@ -31,6 +31,14 @@ try {
   }
   assert.equal(await page.locator('.bride-title').isVisible(),false);
   assert.match(await page.locator('.yog-status').innerText(),/Hull 6\/6/i);
+  const sword=await page.locator('.crew-panel [data-seat="1"]').boundingBox();
+  await page.touchscreen.tap(sword.x+5,sword.y+5);
+  await page.keyboard.down('w');
+  await page.evaluate(()=>window.frame(15700));
+  assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'90°');
+  assert.match(await page.locator('.limb-camera').innerText(),/sword/i);
+  await page.keyboard.up('w');
+  await page.evaluate(()=>window.frame(15800));
   const row=await page.locator('.crew-panel [data-seat="5"]').boundingBox();
   await page.touchscreen.tap(row.x+5,row.y+5);
   await page.evaluate(()=>window.frame(16000));

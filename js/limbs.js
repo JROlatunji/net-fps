@@ -77,3 +77,11 @@ export function assistLegs(inputs,occupied){
     }
   }
 }
+
+// Give the sword room to swing below horizontal. Preserve a human
+// shoulder, a bot's eye-strike pose, and the ground brace during recovery.
+export function clearSword(inputs,occupied){
+  if((occupied & 2) && !(occupied & 1) && inputs[1]>=16 && !inputs[0]){
+    inputs[0]=heading(0);
+  }
+}

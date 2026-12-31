@@ -1,6 +1,6 @@
 import {standUp} from './stand-up.js';
 import {Brawl,STEP} from './ragdoll.js';
-import {helpers,movement,followKnee,assistLegs} from './limbs.js';
+import {helpers,movement,followKnee,assistLegs,clearSword} from './limbs.js';
 import {Vec2,Box,Circle} from 'planck';
 function inContact(body){
   for(let edge=body.getContactList();edge;edge=edge.next)
@@ -64,9 +64,10 @@ export class Drill extends Brawl {
     }
     // Arm and equipment pilots start with the leg crew in a neutral stance.
     this.enemy?.assist(inputs,1<<mine);
+    if(this.boss && !this.down && !this.recovery)clearSword(inputs,1<<mine);
     this.inputs=inputs;
     if(this.boss)standUp(this,inputs,1<<mine);
-    this.step(inputs);
+    this.step(inputs,1<<mine);
     this.enemy?.update(this);
   }
   tick(){
