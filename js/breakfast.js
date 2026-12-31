@@ -1,6 +1,6 @@
 // The Ring Bearer's own paint for the last fight (the Groom, Dec 31: he's Frodo; the gun's Second Breakfast; “Don't remesh just a new texture”). So every shape's as it was, and only what's
-// drawn on it is his. On him: the dark lord's black iron, with fire in the cracks, the shirt of mail, the ring's own gold with the writing lit up on it, and a leaf-green cloak. On his gun: bacon, a cast-iron
-// pan with a yolk in it, and the three hoops that go round the barrel are bagels. What's on it is Claude's, NOT approved.
+// drawn on it is his. On him: the dark lord's black iron, with fire in the cracks, the shirt of mail, the ring's own gold with the writing lit up on it, and a leaf-green cloak. On his gun: the ring again, with the writing
+// burning down the side, dark wood, black iron, and the Eye. (It was bacon, bagels and a frying pan, and he wasn't sure about that.) What's on it is Claude's, NOT approved.
 // Each: the picture's square (forge.js) and what colour each of its 32 × 32 pixels is, from the top left; lit: how much of that shines by itself
 import { BLACK, CLOTH, CORE, CORK, CRYSTAL, DEEP, FOIL, GLOW, GOLD, PURPLE, RUBBER, SATIN, SHIRT, SILVER, TRIM, WEAVE } from './forge.js';
 
@@ -43,30 +43,30 @@ const ARMOUR = {
 };
 
 // --- On his gun ---
-// Rashers: wavy, streaked with fat, and crisp at the edges
-const bacon = (x, y) => {
-  const v = (y + 1.6 * Math.sin(x * 0.42) + 32) % 16;
-  return v < 1.2 ? 0x4a120c : v < 3 ? 0xf6cfa8 : v < 6.5 ? 0xc23a28 : v < 8 ? 0xffe2c0 : v < 9.6 ? 0xe58a68 : v < 14 ? 0xa82a1e : 0x74180f;
-};
-// The pan: black, a bit of a shine on it, and pitted
-const pan = edged(0x73737e, 0x050507, (x, y) => (some(x * 31 + y * 7, 5) < 0.1 ? 0x14141a : Math.abs(x + y * 0.7 - 24) < 2.6 ? 0x4d4d58 : 0x282830));
-// Bagels: brown on top, pale underneath, and seeds all over. And one with cream cheese on
-const seed = (x, y) => some((x >> 1) * 13 + (y >> 1) * 57, 7) < 0.11;
-const crust = (x, y) => (seed(x, y) ? (some((x >> 1) + (y >> 1) * 9, 4) < 0.3 ? 0x2a1a14 : 0xfff0c4) : y < 5 ? 0xf0b45c : y < 15 ? 0xd98a34 : y < 25 ? 0xb8651f : 0x8a4514);
-const cheese = (x, y) => { const drip = 17 + 4 * Math.sin(x * 0.6) + 2 * Math.sin(x * 1.7); return y < drip ? (some(x * 5 + y * 17, 6) < 0.06 ? 0x5f9a3e : y < 5 ? 0xffffff : 0xf3ead8) : y < drip + 1.5 ? 0xa8875c : crust(x, y); };
-const yolk = (x, y) => (Math.hypot(x - 10, y - 9) < 4 ? 0xfffbe0 : y < 20 ? 0xffd21c : 0xffa80c);
-const white = (x, y) => ((x + y) % 9 === 0 ? 0xffe9a0 : 0xfffaf0);
+// The ring itself, down the side of it: polished, and the writing burning, twice as tall as it is on him
+const tall = (x, y) => written(x, 13 + ((y - 9) >> 1), 13);
+const near = (x, y) => tall(x - 1, y) || tall(x + 1, y) || tall(x, y - 1) || tall(x, y + 1);
+const band = (x, y) => (tall(x, y) ? (y < 15 ? 0xfff6b8 : 0xffc84a) : near(x, y) ? 0xd8480c : y < 2 ? 0xfff2b8 : y < 6 ? 0xf2be4a : y < 24 ? (Math.abs(x + y * 0.6 - 25) < 2 ? 0xe2a83a : 0xb87a1e) : y < 29 ? 0x8f5614 : 0x5e340c);
+// The hoops, and all the trim: the same gold, plain
+const ringGold = (x, y) => (y < 4 ? 0xfff0b0 : y < 12 ? 0xf0b840 : y < 21 ? 0xc98a24 : y < 28 ? 0x99601a : 0x6a3c10);
+// Dark wood, out of an old forest: the grain, and a knot in it
+const wood = edged(0x8a5a34, 0x1c0f08, (x, y) => {
+  const knot = Math.hypot((x - 21) * 0.6, y - 18), v = knot < 5 ? knot * 1.6 : y + 1.8 * Math.sin(x * 0.24) + 0.8 * Math.sin(x * 0.7);
+  return ((v % 5) + 5) % 5 < 1.3 ? 0x2e190d : ((v % 5) + 5) % 5 < 3 ? 0x5a3520 : 0x6e4428;
+});
+// The Eye: a black slit, and fire round it
+const eye = (x, y) => { const d = Math.abs(x - 15.5) / (1 + 3.4 * Math.max(0, 1 - Math.abs(y - 15.5) / 13)); return d < 0.5 ? 0x1a0502 : d < 1.4 ? 0xfff0a0 : d < 2.8 ? 0xffb020 : 0xff5a0c; };
 // Your hands and arms are in the same picture as it, and they're in his armour: so the gun's is in the squares nothing else on it uses. [what it's made of, where that is instead, how it looks]
-const MENU = [
-  [PURPLE, CRYSTAL, lit(bacon, 0.42)],
-  [DEEP, RUBBER, lit(pan, 0.32)],
-  [BLACK, WEAVE, lit(pan, 0.28)],
-  [SILVER, SHIRT, lit(cheese, 0.42)],
-  [GOLD, FOIL, lit(crust, 0.42)],
-  [GLOW, SATIN, lit(yolk, 1)],
-  [CORE, CORK, lit(white, 1)],
+const SQUARES = [
+  [PURPLE, CRYSTAL, lit(band, (x, y) => (tall(x, y) ? 1 : near(x, y) ? 0.7 : 0.4))],
+  [DEEP, RUBBER, lit(wood, 0.4)],
+  [BLACK, WEAVE, lit(iron, 0.32)],
+  [SILVER, SHIRT, lit(mail, 0.36)],
+  [GOLD, FOIL, lit(ringGold, 0.42)],
+  [GLOW, SATIN, lit(eye, 1)],
+  [CORE, CORK, lit(ember, 1)],
 ];
-const GUN = { ...ARMOUR, key: 'breakfast', ...Object.fromEntries(MENU.map(([, at, how]) => [at, how])) };
+const GUN = { ...ARMOUR, key: 'ring', ...Object.fromEntries(SQUARES.map(([, at, how]) => [at, how])) };
 
 // Whoever's got paint of their own. By who they are
 export const PAINTS = { ring: { armour: ARMOUR, gun: GUN } };
@@ -74,7 +74,7 @@ export const PAINTS = { ring: { armour: ARMOUR, gun: GUN } };
 export function plated(geometry, who) {
   if (!PAINTS[who]) return geometry;
   const { uv, limb } = geometry.attributes;
-  const to = new Map(MENU.map(([from, at]) => [from, at]));
+  const to = new Map(SQUARES.map(([from, at]) => [from, at]));
   for (let i = 0; i < uv.count; i++) {
     if (limb?.getX(i)) continue;
     const [col, row] = [Math.floor(uv.getX(i) * 4), Math.floor((1 - uv.getY(i)) * 4)];
