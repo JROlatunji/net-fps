@@ -17,7 +17,7 @@ const LONG = 9; // s it takes, about, from starting for it to there being nobody
 function plan(world, V) {
   if (V.plan_?.at === world.time) return V.plan_;
   const h = world.horde;
-  const orbs = (V.orbs ?? []).filter((f) => f.dome > 0);
+  const orbs = (V.orbs ?? []).filter((f) => f.dome > 0 && !f.fed);
   const inside = new Map(orbs.map((f) => [f.id, 0]));
   let open = 0;
   for (let i = 0; i < h.used; i++) {
@@ -32,7 +32,7 @@ function plan(world, V) {
   const real = up.filter((p) => !p.bot);
   const n = up.length || 1;
   const x = up.reduce((a, p) => a + p.m.x, 0) / n, z = up.reduce((a, p) => a + p.m.z, 0) / n;
-  const due = { bottom: 55, middle: 125 }[V.leg] ?? 0;
+  const due = { bottom: 50, middle: 125 }[V.leg] ?? 0;
   const left = due - V.spent;
   const well = up.length === all.length && up.every((p) => p.c.hp > p.c.maxHp * 0.6);
   const worth = (f) => {
@@ -53,7 +53,7 @@ function plan(world, V) {
 // Which way to go, [x, z], when it's (x, z) they want to go and `to` is where they'll end up: round any bubble that isn't where they're off to, and straight out of one they've no business in
 export function skirt(V, m, x, z, to) {
   const l = Math.hypot(x, z);
-  if (!l || !V?.orbs?.length || V.boss) return [x, z];
+  if (!l || !V?.orbs?.length) return [x, z];
   for (const f of V.orbs) {
     if (!(f.dome > 0) || Math.abs(m.y - f.at[1]) > 2 || Math.hypot(to[0] - f.at[0], to[2] - f.at[2]) < f.R) continue;
     const [a, b] = [m.x - f.at[0], m.z - f.at[2]];
@@ -110,7 +110,7 @@ export function target(world, V, p, how = 'smart') {
       else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
       else if (k === COUPLE) score -= f?.do === 'reel' ? 14 : 2;
       else if (L?.what === 'ghrill') score = L.do === 'sing' ? d - 5 : 99;
-      else if (L) score += ['stun', 'stare', 'reel'].includes(L.do) ? -24 : L.what === 'vurst' ? 4 : 26;
+      else if (L) score += ['stun', 'stare', 'reel'].includes(L.do) || L.meal ? -24 : L.what === 'vurst' ? 4 : 26;
       if (k === KNEELER && d < 6) score -= 7;
     } else if (L) score += 4;
     if (best && score >= best.score) continue;
@@ -167,6 +167,12 @@ export function place(world, V, p, mine, of, how = 'smart') {
   }
   if (L?.what === 'vurst') {
     const i = slot(h, L.id);
+    // (he's off to eat one, or he's looking at it: half of you get there first, whoever's nearest, and the rest see to him)
+    if (i >= 0 && how === 'smart' && L.meal?.dome > 0 && ['stun', 'charge'].includes(L.do) && c.hp > c.maxHp * 0.35) {
+      const f = L.meal;
+      const real = [...world.players.values()].filter((o) => !o.c.down).sort((a, b) => flat(a, f.at[0], f.at[2]) - flat(b, f.at[0], f.at[2]));
+      if (real.indexOf(p) < Math.max(1, Math.floor(real.length / 2))) { const a = mine * 2.4; return { job: 'race', at: [f.at[0] + 1.6 * Math.sin(a), 0, f.at[2] + 1.6 * Math.cos(a)], exact: true, run: true }; }
+    }
     if (i >= 0 && how === 'smart') {
       // (out of the way of whatever he's about to do; and near enough, when he's down)
       const [x, z] = [m.x - h.x[i], m.z - h.z[i]];
@@ -175,7 +181,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
       const off = x * fz - z * fx > 0 ? 1 : -1;
       const inside = (at) => [Math.max(-28.5, Math.min(28.5, at[0])), 0, Math.max(Z(24.5), Math.min(Z(2), at[2]))];
       const side = (by) => ({ job: 'dodge', at: inside([m.x + fz * by * off, 0, m.z - fx * by * off]), exact: true, run: true });
-      if ((L.do === 'wind' && L.t < 0.5) || (L.do === 'charge' && x * fx + z * fz > 0)) return side(6);
+      if ((L.do === 'wind' && L.t < 0.5) || (L.do === 'charge' && !L.meal && x * fx + z * fz > 0)) return side(6);
       if (L.do === 'sweep' && d < 9) return { job: 'dodge', at: inside([m.x + (x / d) * 7, 0, m.z + (z / d) * 7]), exact: true, run: true };
       if (L.do === 'rend') { const a = Math.atan2(-x, -z); const near = Math.min(...L.lanes.map((q) => Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))) * d)); if (near < 1.5) return side(2.4); }
       if (L.do === 'leap' && L.to_ && Math.hypot(m.x - L.to_[0], m.z - L.to_[1]) < 4.5) return { job: 'dodge', at: inside([m.x + (m.x - L.to_[0] || 1) * 4, 0, m.z + (m.z - L.to_[1]) * 4]), exact: true, run: true };

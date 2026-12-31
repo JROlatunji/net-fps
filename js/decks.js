@@ -94,7 +94,7 @@ export function readyDeck(world, p) {
 
 // Nobody's after you yet; or they've stopped, to watch the cake go by; or it's all over (horde.js calm)
 export const deckCart = (world) => (FIVE ? plugged(world, world.dir.dk) : null); // (what some of the Kneelers are after: gunfight.js)
-export const deckCalm = (world) => { const V = world.dir.dk; return FIVE && V?.act === 'fight' ? stillAt(V, [...world.players.values()].filter((p) => !p.c.down)) : Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
+export const deckCalm = (world) => { const V = world.dir.dk; return FIVE && V?.act === 'fight' ? stillAt(V) : Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
 // Which way they're facing while they are (the magnet's on: right at you)
 export function deckFace(world, x, z) {
   const V = world.dir.dk;

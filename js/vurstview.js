@@ -90,6 +90,8 @@ export class VurstView {
       case 'emerge': hear('sdRumble', 1.4, 0, 0.45), hear('thunder', 0.7, 0, 0.5), hear('organ', 0.7, 0.2, 0.5); return true;
       case 'grip': hear('sdFlinch', 1, 0, 0.5, g), hear('shieldBreak', 0.5, 0, 0.5, g), foes.jolt(at, 0.4); return true;
       case 'rip': hear('sdRoar', 1.7, 0, 0.55, g), hear('shieldBreak', 1.6, 0, 0.45, g), hear('crash', 1, 0.05, 0.6, g), foes.crumble(V(U.at, 5, Z(26.8)), [BLUE, 0xffffff, 0x2f7fc0], 60, 9, 0.18), foes.jolt(at, 0.8); return true;
+      // (a bubble, gone down in one: all the light of it, in to him)
+      case 'eaten': hear('sdRoar', 1.6, 0, 0.7, e), hear('splat', 1.4, 0.05, 0.5, e), hear('shieldBreak', 1.3, 0.05, 0.45, e), foes.ring(V(e.x, e.y + 0.2, e.z), BLUE, 9, 0.4), foes.crumble(V(e.x, e.y + 2.2, e.z), [BLUE, 0xffffff, 0x2f7fc0], 40, 9, 0.2), foes.jolt(e, 0.9); return true;
       case 'shielded': hear('ready', 1.2, 0, 0.45, g), hear('bell', 0.8, 0, 0.8, g), (this.shook = 1); return true;
       case 'smacked': { const me = !foes.game.obs && e.p === foes.game.net?.myId; hear('clang', 1.5, 0, 0.4, e), hear('hurt', me ? 1 : 0.5, 0, 0.7), hear('throw', 1.3, 0.03, 0.4, e), foes.ring(V(e.x, e.y + 0.9, e.z), 0xffffff, 3.2, 0.25), dust(V(e.x, e.y, e.z), 18, 9, 0.2), me && (foes.game.shake = 1); return true; }
       case 'warn': return this.telegraph(e, at, g), true;
