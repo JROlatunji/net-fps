@@ -1,6 +1,6 @@
-// The Ring Bearer's own paint for the last fight (the Groom, Dec 31: he's Frodo; the gun's Second Breakfast; “Don't remesh just a new texture”). So every shape's as it was, and only what's
-// drawn on it is his. On him: the dark lord's black iron, with fire in the cracks, the shirt of mail, the ring's own gold with the writing lit up on it, and a leaf-green cloak. On his gun: the ring again, with the writing
-// burning down the side, dark wood, black iron, and the Eye. (It was bacon, bagels and a frying pan, and he wasn't sure about that.) What's on it is Claude's, NOT approved.
+// The Ring Bearer's own paint for the last fight (the Groom, Dec 31: he's Frodo; the gun's Sting Operation, and Sting's what it looks like; “Don't remesh just a new texture”). So every shape's as it
+// was, and only what's drawn on it is his. On him: the dark lord's black iron, with fire in the cracks, the shirt of mail, the ring's own gold with the writing lit up on it, and a leaf-green cloak. On his
+// gun: the sword it was, pale steel and a brown handle, and glowing blue. (Bacon, and then the ring's gold with the writing on, he didn't want.) How he's painted is Claude's, NOT approved.
 // Each: the picture's square (forge.js) and what colour each of its 32 × 32 pixels is, from the top left; lit: how much of that shines by itself
 import { BLACK, CLOTH, CORE, CORK, CRYSTAL, DEEP, FOIL, GLOW, GOLD, PURPLE, RUBBER, SATIN, SHIRT, SILVER, TRIM, WEAVE } from './forge.js';
 
@@ -43,30 +43,26 @@ const ARMOUR = {
 };
 
 // --- On his gun ---
-// The ring itself, down the side of it: polished, and the writing burning, twice as tall as it is on him
-const tall = (x, y) => written(x, 13 + ((y - 9) >> 1), 13);
-const near = (x, y) => tall(x - 1, y) || tall(x + 1, y) || tall(x, y - 1) || tall(x, y + 1);
-const band = (x, y) => (tall(x, y) ? (y < 15 ? 0xfff6b8 : 0xffc84a) : near(x, y) ? 0xd8480c : y < 2 ? 0xfff2b8 : y < 6 ? 0xf2be4a : y < 24 ? (Math.abs(x + y * 0.6 - 25) < 2 ? 0xe2a83a : 0xb87a1e) : y < 29 ? 0x8f5614 : 0x5e340c);
-// The hoops, and all the trim: the same gold, plain
-const ringGold = (x, y) => (y < 4 ? 0xfff0b0 : y < 12 ? 0xf0b840 : y < 21 ? 0xc98a24 : y < 28 ? 0x99601a : 0x6a3c10);
-// Dark wood, out of an old forest: the grain, and a knot in it
-const wood = edged(0x8a5a34, 0x1c0f08, (x, y) => {
-  const knot = Math.hypot((x - 21) * 0.6, y - 18), v = knot < 5 ? knot * 1.6 : y + 1.8 * Math.sin(x * 0.24) + 0.8 * Math.sin(x * 0.7);
-  return ((v % 5) + 5) % 5 < 1.3 ? 0x2e190d : ((v % 5) + 5) % 5 < 3 ? 0x5a3520 : 0x6e4428;
-});
-// The Eye: a black slit, and fire round it
-const eye = (x, y) => { const d = Math.abs(x - 15.5) / (1 + 3.4 * Math.max(0, 1 - Math.abs(y - 15.5) / 13)); return d < 0.5 ? 0x1a0502 : d < 1.4 ? 0xfff0a0 : d < 2.8 ? 0xffb020 : 0xff5a0c; };
+// Big plain blocks, and no patterns: it's got to be plain what it is from across the room (his, Dec 31: the ring's writing all over it wasn't legible).
+// The blade: pale steel, with one bright edge along the top and a darker one along the bottom, and its light on it
+const blade = (x, y) => (y < 5 ? 0xffffff : y < 18 ? 0xc9dcec : y < 27 ? 0x9fbad2 : 0x5f7f9f);
+const silver = (x, y) => (y < 10 ? 0xf4f9ff : y < 22 ? 0xb9c8d8 : 0x74869a);
+const steel = (x, y) => (y < 4 ? 0x5a6880 : y < 24 ? 0x2b3444 : 0x1b2230);
+// The handle
+const handle = (x, y) => (y < 4 ? 0xa8683e : y < 24 ? 0x7a4528 : 0x55301c);
+// What it does when there's trouble about
+const blue = (x, y) => (y > 8 && y < 23 ? 0xd8f6ff : 0x4dbcff);
 // Your hands and arms are in the same picture as it, and they're in his armour: so the gun's is in the squares nothing else on it uses. [what it's made of, where that is instead, how it looks]
 const SQUARES = [
-  [PURPLE, CRYSTAL, lit(band, (x, y) => (tall(x, y) ? 1 : near(x, y) ? 0.7 : 0.4))],
-  [DEEP, RUBBER, lit(wood, 0.4)],
-  [BLACK, WEAVE, lit(iron, 0.32)],
-  [SILVER, SHIRT, lit(mail, 0.36)],
-  [GOLD, FOIL, lit(ringGold, 0.42)],
-  [GLOW, SATIN, lit(eye, 1)],
-  [CORE, CORK, lit(ember, 1)],
+  [PURPLE, CRYSTAL, lit(blade, 0.42)],
+  [DEEP, RUBBER, lit(handle, 0.4)],
+  [BLACK, WEAVE, lit(steel, 0.36)],
+  [SILVER, SHIRT, lit(silver, 0.42)],
+  [GOLD, FOIL, lit(silver, 0.42)],
+  [GLOW, SATIN, lit(blue, 1)],
+  [CORE, CORK, lit(blue, 1)],
 ];
-const GUN = { ...ARMOUR, key: 'ring', ...Object.fromEntries(SQUARES.map(([, at, how]) => [at, how])) };
+const GUN = { ...ARMOUR, key: 'sting', ...Object.fromEntries(SQUARES.map(([, at, how]) => [at, how])) };
 
 // Whoever's got paint of their own. By who they are
 export const PAINTS = { ring: { armour: ARMOUR, gun: GUN } };

@@ -51,7 +51,7 @@ const PAINT = {
 };
 const SHINES = { [GLOW]: 1, [CORE]: 1, [CRYSTAL]: 0.62, [GOLD]: 0.4, [FOIL]: 0.45, [TRIM]: 0.4, [SHIRT]: 0.36 };
 const made = new Map();
-// own: somebody's own squares, over the top of those (breakfast.js)
+// own: somebody's own squares, over the top of those (ringpaint.js)
 function pictures(colours, own) {
   const key = String(colours) + (own?.key ?? '');
   if (made.has(key)) return made.get(key);

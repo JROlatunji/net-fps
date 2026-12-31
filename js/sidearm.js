@@ -3,7 +3,7 @@
 // them: that had keys and targets of its own, and this has you, and what the host says you've fired.
 import * as THREE from 'three';
 import { build } from './arsenal.js';
-import { PAINTS, plated } from './breakfast.js';
+import { PAINTS, plated } from './ringpaint.js';
 import { forged } from './forge.js';
 import { ARMS, KNEELER_AT, along, fan, faceOf, stepTrigger } from './guns.js';
 import { rayWall } from './geo.js';

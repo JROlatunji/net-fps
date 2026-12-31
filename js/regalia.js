@@ -3,7 +3,7 @@
 // Each piece has a bone of its own on top of theirs, so it can come flying in (ceremony.js), when theirs does and from where. Two or three things to draw each. NOT approved, but for Jamal's look.
 import * as THREE from 'three';
 import { CLOTH, CRYSTAL, DEEP, FOIL, Forge, GLOW, GOLD, PURPLE, RUBBER, SATIN, SHIRT, SILVER, TRIM, WEAVE, along, forged } from './forge.js';
-import { PAINTS } from './breakfast.js';
+import { PAINTS } from './ringpaint.js';
 import { ARMS, gunOf } from './guns.js';
 import { signature } from './signatures.js';
 import { join, movers, under as below } from './whittle.js';
