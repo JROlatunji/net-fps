@@ -39,7 +39,7 @@ export class Arena {
     if(boss)this.bride=bridezilla(this.core,this.pilots,show.rig);
   }
 
-  pose({parts,link},title,focus) {
+  pose({parts,link,enemy},title,focus) {
     const turn=title ? .35 : fade(link,13.25,LINK)*halfTurn;
     const [x,y,a]=parts[0];
     const core=this.core;
@@ -172,7 +172,7 @@ export class Arena {
         u.burst.children[0].material.opacity=1-age/.48;
       }
     }
-    this.bride?.pose(link,this.time+link);
+    this.bride?.pose(link,this.time+link,enemy);
   }
 
   draw(s,title=false,mine=-1) {

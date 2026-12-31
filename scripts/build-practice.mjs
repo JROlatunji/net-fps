@@ -10,9 +10,8 @@ const seat=process.argv[2] ?? 'shield';
 if (seat!=='boss' && seat!=='jump' && soloSeat(seat)<0) throw Error('Choose a role from '+seats.join(', '));
 const dest=process.argv[3] ?? 'practice-'+seat+'.html';
 const assets={};
-if(seat==='boss')for(const mood of ['calm','determined']){
-  const path='images/grace/'+mood+'.jpg';
-  assets[path]='data:image/jpeg;base64,'+readFileSync(path).toString('base64');
+if(seat==='boss')for(const [path,type] of [['models/level-4/Grace.glb','model/gltf-binary'],['models/level-4/GraceFaces.png','image/png']]){
+  assets[path]='data:'+type+';base64,'+readFileSync(path).toString('base64');
 }
 assets['audio/fanfare.mp3']='data:audio/mpeg;base64,'+readFileSync('audio/fanfare.mp3').toString('base64');
 for(const who of ['groom','bestman','dj','ex','manager','maid','flower','ring']) {

@@ -8,6 +8,7 @@ try {
   const page=await browser.newPage({offline:true,hasTouch:true,viewport:{width:780,height:390}});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(/Grace could not be loaded/.test(m.text()))errors.push(m.text());}); // (her model: js/grace-figure.js)
   page.on('request',r=>{if(!/^(blob|data):/.test(r.url()))errors.push(r.url());});
   await page.evaluate(()=>{
     let pending=[];
@@ -35,7 +36,7 @@ try {
   await page.evaluate(()=>window.frame(16000));
   assert.match(await page.locator('.limb-camera').innerText(),/left arm/i);
   assert.deepEqual(errors,[]);
-  console.log('Offline Grace reveal, Bridezilla assembly, full hull and seat switching OK.');
+  console.log('Offline Grace (her model) reveal, Bridezilla assembly, full hull and seat switching OK.');
 }finally{
   await browser.close();
 }

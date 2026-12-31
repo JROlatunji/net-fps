@@ -1,20 +1,39 @@
 import * as T from 'three';
 import {group} from './covenant.js';
+import {graceFigure} from './grace-figure.js';
 
 const ease=T.MathUtils.smoothstep;
 const tau=2*Math.PI;
-const loader=new T.TextureLoader();
-function portrait(mood){
-  const t=loader.load('images/grace/'+mood+'.jpg');
-  t.colorSpace=T.SRGBColorSpace;
-  t.repeat.set(.57,.65);
-  t.offset.set(.305,.235);
-  return t;
+
+// What Grace does, and how she looks, from where the assembly's got to (t)
+// and, once it's together, what the fight's doing (enemy: yog-fight.js's
+// state). Each is [clip, seconds into it, weight]; a change of clip blends in
+// over a quarter of a second (her arms come down from the reveal slower).
+const SUMMON=4.69,ANCHOR=6.69,REVEAL=11.0,BACK=13.5;
+const FIGHT={
+  strike:['Brace','shocked'],hurt:['Brace','angry'],open:['Command','determined'],reel:['Cheer','relieved'],
+  miss:['Anchor','angry'],deflect:['Anchor','determined'],won:['Cheer','relieved'],lost:['Brace','panicked'],
+  wind:['Anchor','shocked'],
+};
+function act(t,time,enemy){
+  const into=(a,b,at,over=.25)=>{const k=ease(at,0,over);return [[a[0],a[1],1-k],[b[0],b[1],k]];};
+  if(t<SUMMON)return [[['Idle',t-3.8,1]],'calm'];
+  if(t<ANCHOR)return [into(['Idle',t-3.8],['Summon',t-SUMMON],t-SUMMON),'determined'];
+  if(t<REVEAL)return [into(['Summon',t-SUMMON],['Anchor',t-ANCHOR],t-ANCHOR),'determined'];
+  if(t<BACK)return [into(['Anchor',t-ANCHOR],['Reveal',t-REVEAL],t-REVEAL),'relieved'];
+  const [clip,mood]=enemy&&FIGHT[enemy.phase]||['Anchor','determined'];
+  if(!enemy||clip==='Anchor')return [into(['Reveal',t-REVEAL],['Anchor',time],t-BACK,.7),mood];
+  // (a one-off plays from the start of its phase, then settles back into holding on)
+  const age=enemy.age??0;
+  const lost=enemy.phase==='lost';
+  const length=clip==='Command'?1.5:.75;
+  const done=clip==='Cheer'||lost?0:ease(age,length,length+.3);
+  const weight=ease(age,0,.2)*(1-done);
+  return [[['Anchor',time,1-weight],[clip,lost?Math.min(age,.25):age,weight]],mood];
 }
 
 // Grace occupies the heart socket. All eight control stations stay playable.
 export function bridezilla(core,pilots,rig){
-  const calm=portrait('calm'),ready=portrait('determined');
   const gold=new T.MeshLambertMaterial({color:0xffb43b,emissive:0x723800});
   const pearl=new T.MeshLambertMaterial({color:0xfff5e4,flatShading:true,side:T.DoubleSide});
   const ruby=new T.MeshLambertMaterial({color:0xe21953,emissive:0x720024});
@@ -34,7 +53,13 @@ export function bridezilla(core,pilots,rig){
   rig.jewel.visible=false;
   rig.rings.forEach(r=>r.visible=false);
   const heart=group(core.travel,0,.55,1.92);
-  const glass=mesh(heart,new T.CircleGeometry(1.07,64),new T.MeshBasicMaterial({map:calm}));
+  // A ruby locket behind her, and Grace herself standing on the gold rim of it,
+  // head and shoulders over the top of the glass.
+  mesh(heart,new T.CircleGeometry(1.07,64),new T.MeshBasicMaterial({color:0x5c1230}));
+  mesh(heart,new T.RingGeometry(.55,1.07,64),new T.MeshBasicMaterial({color:0xff7aa8,transparent:true,opacity:.18,depthWrite:false}),0,0,.01);
+  const grace=graceFigure(heart);
+  grace.root.position.set(0,-1.2,.12);
+  grace.root.scale.setScalar(1.2);
   ring(heart,1.11,.12,gold);
   ring(heart,1.02,.025,shine,.075);
   ring(heart,1.32,.045,shine);
@@ -204,7 +229,7 @@ export function bridezilla(core,pilots,rig){
   caption.hidden=true;
   document.body.append(caption);
   const pos=cloth.attributes.position;
-  function pose(t,time){
+  function pose(t,time,enemy){
     const stage=ease(t,4.64,6.06);
     core.frame.scale.setScalar(Math.max(.001,stage));
     heart.visible=t>=3.8;
@@ -213,7 +238,10 @@ export function bridezilla(core,pilots,rig){
     heart.position.z=1.92-stage*1.16+turn*1.02;
     heart.scale.setScalar(1+.18*stage);
     heart.rotation.y=-core.travel.rotation.y*.84;
-    glass.material.map=t<4.69?calm:ready;
+    if(heart.visible){
+      const [clips,mood]=act(t,time,enemy);
+      grace.pose(clips,mood);
+    }
     sockets.forEach((m,i)=>{
       const u=pilots[i],beam=beams[i];
       const phase=ease(t,5.15,6.25);
@@ -284,5 +312,5 @@ export function bridezilla(core,pilots,rig){
       camera.lookAt(destination);
     }
   }
-  return {pose,shot};
+  return {pose,shot,grace};
 }

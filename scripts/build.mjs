@@ -62,6 +62,8 @@ async function copyStatic() {
   }
   // the picture on his welcome sign (js/wedding.js)
   copyFileSync(join(root, 'models', 'level-2', 'BrideFace.png'), join(out, 'models', 'level-2', 'BrideFace.png'));
+  mkdirSync(join(out, 'models', 'level-4'), { recursive: true }); // (Grace, for Bridezilla: js/grace-figure.js)
+  for (const file of ['Grace.glb', 'GraceFaces.png']) copyFileSync(join(root, 'models', 'level-4', file), join(out, 'models', 'level-4', file));
   mkdirSync(join(out, 'images', 'guests'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'guests'))) copyFileSync(join(root, 'images', 'guests', file), join(out, 'images', 'guests', file));
   mkdirSync(join(out, 'images', 'wedding'), { recursive: true });
