@@ -3,7 +3,7 @@
 // them: that had keys and targets of its own, and this has you, and what the host says you've fired.
 import * as THREE from 'three';
 import { build } from './arsenal.js';
-import { PAINTS, plated } from './ringpaint.js';
+import { PAINTS, plated, ringed } from './ringpaint.js';
 import { forged } from './forge.js';
 import { ARMS, KNEELER_AT, along, fan, faceOf, stepTrigger } from './guns.js';
 import { rayWall } from './geo.js';
@@ -21,7 +21,7 @@ export const HEAVY = [2, 3, 7, 8, 10, 12];
 const parts = new Map();
 const REST = { age: 99, combo: 0, aspect: 1, ads: 0, gait: 0, kick: 0 };
 export function makeArm(game, i) {
-  const it = build(i);
+  const it = ringed(build(i), ARMS[i].who);
   const set = (pose, t, k, spent, p) => {
     const action = pose(it.root);
     it.root.updateMatrix();
@@ -54,7 +54,7 @@ export function makeArm(game, i) {
 const still = new Map();
 export function heldArm(game, i) {
   if (!still.has(i)) {
-    const it = build(i);
+    const it = ringed(build(i), ARMS[i].who);
     it.animate(1, false, REST);
     for (const fn of it.moving) fn(0, 0, 0);
     if (it.cork) it.cork.visible = false;

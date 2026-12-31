@@ -50,6 +50,8 @@ const silver = (x, y) => (y < 10 ? 0xf4f9ff : y < 22 ? 0xb9c8d8 : 0x74869a);
 const steel = (x, y) => (y < 4 ? 0x5a6880 : y < 24 ? 0x2b3444 : 0x1b2230);
 // The handle
 const handle = (x, y) => (y < 4 ? 0xa8683e : y < 24 ? 0x7a4528 : 0x55301c);
+// The three hoops round the barrel: gold rings (his, Dec 31), and nothing written on them
+const band = (x, y) => (y < 7 ? 0xfff0a8 : y < 20 ? 0xffc432 : y < 27 ? 0xe09a1c : 0xa8690e);
 // What it does when there's trouble about
 const blue = (x, y) => (y > 8 && y < 23 ? 0xd8f6ff : 0x4dbcff);
 // Your hands and arms are in the same picture as it, and they're in his armour: so the gun's is in the squares nothing else on it uses. [what it's made of, where that is instead, how it looks]
@@ -62,10 +64,15 @@ const SQUARES = [
   [GLOW, SATIN, lit(blue, 1)],
   [CORE, CORK, lit(blue, 1)],
 ];
-const GUN = { ...ARMOUR, key: 'sting', ...Object.fromEntries(SQUARES.map(([, at, how]) => [at, how])) };
+const GUN = { ...ARMOUR, key: 'sting', ...Object.fromEntries(SQUARES.map(([, at, how]) => [at, how])), [TRIM]: lit(band, 0.6) };
 
 // Whoever's got paint of their own. By who they are
 export const PAINTS = { ring: { armour: ARMOUR, gun: GUN } };
+// The hoops that turn round the barrel (arsenal.js `wheel`) are made of the same as the rest of the trim: his are given a square of their own, so they can be gold and it isn't. Before it's joined up
+export function ringed(it, who) {
+  if (PAINTS[who]) for (const o of it.root.children[0].children) if (o.make && Math.abs(o.rotation.y - Math.PI / 2) < 1e-6) o.material = TRIM;
+  return it;
+}
 // The gun, and not the arms: onto its own squares. Which corner goes where on the picture is all that changes
 export function plated(geometry, who) {
   if (!PAINTS[who]) return geometry;
