@@ -3,6 +3,7 @@
 // Each piece has a bone of its own on top of theirs, so it can come flying in (ceremony.js), when theirs does and from where. Two or three things to draw each. NOT approved, but for Jamal's look.
 import * as THREE from 'three';
 import { CLOTH, CRYSTAL, DEEP, FOIL, Forge, GLOW, GOLD, PURPLE, RUBBER, SATIN, SHIRT, SILVER, TRIM, WEAVE, along, forged } from './forge.js';
+import { PAINTS } from './breakfast.js';
 import { ARMS, gunOf } from './guns.js';
 import { signature } from './signatures.js';
 import { join, movers, under as below } from './whittle.js';
@@ -198,7 +199,7 @@ export function dress(figure, game, who) {
     if (of) piece(b, of[3], of[4], of[5]);
     else hung[n] = [b, b.quaternion.clone()];
   }
-  const material = forged(game, id === 1 ? undefined : ARMS[id - 1].colours);
+  const material = forged(game, id === 1 ? undefined : ARMS[id - 1].colours, PAINTS[who]?.armour);
   const add = (g, sk, bind) => {
     const m = new THREE.SkinnedMesh(g, material);
     (m.userData.suit = true), (m.userData.shared = true), (m.frustumCulled = false);
