@@ -49,7 +49,7 @@ export class Drill extends Brawl {
     if(x<22 || x>38)this.paired=false;
     const inputs=Array(8).fill(0);
     inputs[mine]=input;
-    const partners=!(this.boss && this.down);
+    const partners=!(this.boss && (this.down || this.enemy?.state.recovery));
     if(partners && (mine===3 || mine===4)){
       followKnee(inputs,1<<mine,mine,this.paired);
     }else if(partners && mine>=6){
@@ -60,7 +60,7 @@ export class Drill extends Brawl {
       followKnee(inputs,1<<mine,knee,this.paired);
     }
     // Arm and equipment pilots start with the leg crew in a neutral stance.
-    this.enemy?.assist(inputs,1<<mine);
+    this.enemy?.assist(inputs,1<<mine,this);
     this.inputs=inputs;
     this.step(inputs);
     this.enemy?.update(this);

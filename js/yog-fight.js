@@ -1,4 +1,5 @@
 // Host simulation for the optional grounded boss prototype.
+import {Recovery} from './recovery.js';
 import {Vec2} from 'planck';
 import {heading,shieldOffset,shieldHeight} from './limbs.js';
 
@@ -64,11 +65,18 @@ export class YogFight{
     this.since=this.state.time;
     this.state.age=0;
   }
-  assist(inputs,occupied){
+  assist(inputs,occupied,sim){
     const s=this.state;
     if(s.phase==='ready' && inputs.some((k,i)=>k && occupied&(1<<i)))this.change('wind');
-    if(s.down)return;
     const set=(seat,k)=>{if(!(occupied&(1<<seat)))inputs[seat]=k;};
+    if(sim && occupied!==255 && (sim.down || this.recovery) && !['won','lost'].includes(s.phase)){
+      this.recovery??=new Recovery();
+      s.recovery=this.recovery.drive(sim,occupied,set);
+      if(s.recovery)return;
+    }
+    this.recovery=null;
+    s.recovery=null;
+    if(s.down)return;
     const pattern=patterns[s.index];
     if(s.phase==='wind'||s.phase==='strike'){
       set(5,pose(s)[2]);

@@ -229,7 +229,7 @@ export function playFight(view) {
       } else if (phase==='fight') {
         acc+=dt;
         while (acc>=STEP-1e-9) {
-          if (view.boss && sim.down) {
+          if (view.boss && (sim.down || sim.enemy.state.recovery)) {
             // The same input array may span several physics steps. Clear
             // any bot commands left over from the step before the fall.
             for(const n of order)if(!(room.occupied & (1<<n)))inputs[n]=0;
@@ -245,7 +245,7 @@ export function playFight(view) {
               if(room.occupied & (1<<seat))followKnee(inputs,room.occupied,seat);
             }
           }
-          sim.enemy.assist(inputs,room.occupied);
+          sim.enemy.assist(inputs,room.occupied,sim);
           sim.step(inputs);
           sim.enemy.update(sim);
           acc-=STEP;
