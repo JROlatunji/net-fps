@@ -472,38 +472,40 @@ def flower():
 
 
 def ring():
-    gold, light, deep, green = '#c98514', '#ffc348', '#7c4a08', '#28552b'
-    s = Suit(gold, trim=green, glove=green, boot=deep, sole='#33200a', dark='#4a2c08', metal='#ffd982')
-    g = random.Random(3)
-
-    def beaten(p):
-        for _ in range(p.w * p.h // 26):
-            x, y = g.uniform(0, p.w), g.uniform(0, p.h)
-            p.arc(x, y, 3.2, 3.2, 190, 320, light, 0.9), p.arc(x, y, 3.2, 3.2, 20, 130, shade(gold, 0.78), 0.9)
-    s.everywhere(beaten)
-    for p in s.limbs:  # rings, all the way down
-        for y in (6, 18, 44, 56):
-            p.rect(0, y, 64, 5, light), p.rect(0, y + 5, 64, 1.6, deep), p.rect(0, y + 1.2, 64, 1.2, '#fff0b8')
+    """A hobbit, in what he set out in: big plain shapes (the Groom, Dec 31)"""
+    gold, light, deep, green, cream, brown, skin = '#d08c14', '#ffd060', '#7c4a08', '#2c6130', '#f0e4c4', '#6b4326', '#c98f66'
+    hair = '#4a2a16'
+    s = Suit(gold, sleeve=cream, leg=brown, trim=green, glove=skin, boot=skin, sole='#b8805a', dark='#4a2c18', metal='#e0b04a')
     b = s.body
-    b.rect(0, 0, 256, 13, green), b.rect(0, 13, 256, 2.4, light), b.rect(0, 58, 256, 14, green), b.rect(0, 56, 256, 2.4, light)
-    for i in range(16):
-        x = i * 16 + 8
-        b.poly([(x, 1.5), (x + 4, 6.5), (x, 11.5), (x - 4, 6.5)], light), b.poly([(x, 60.5), (x + 4, 65.5), (x, 70.5), (x - 4, 65.5)], light)
+    # his collar, open at the neck; the waistcoat, done up; and his belt
+    b.poly([(98, 0), (158, 0), (128, 26)], cream), b.line([(94, 0), (128, 30), (162, 0)], deep, 3)
+    b.line([(128, 28), (128, 60)], deep, 1.6)
+    for y in (34, 44, 54):
+        b.oval(128, y, 4.6, 4.6, deep), b.oval(128, y, 3.6, 3.6, light), b.oval(127, y - 1, 1.3, 1.3, '#fff6cc')
+    b.rect(0, 61, 256, 11, brown), b.rect(120, 60, 16, 12, light), b.rect(124, 63.5, 8, 5, brown)
+    for p in (s.armL, s.armR):  # (rolled up, a bit)
+        p.rect(0, 50, 64, 14, '#d8c89c'), p.rect(0, 49, 64, 1.6, '#a8966c')
+    for p in (s.legL, s.legR):  # breeches, as far as they go; and then him
+        p.rect(0, 39, 64, 25, skin), p.rect(0, 36, 64, 4, '#432815')
+        for i in range(16):
+            p.line([(i * 4 + 1, 55 + i % 3 * 2), (i * 4 + 3, 61 + i % 3)], hair, 1.4)
     k = s.back
-    k.rect(5, 5, 86, 110, '#141c30')
-    for _ in range(26):
-        k.oval(g.uniform(8, 88), g.uniform(8, 74), 0.7, 0.7, '#ffffff')
-    for q in range(2):  # (behind him, and then round the front)
-        for rx, c, w in ((42, light, 5), (35, '#fff0b8', 3), (30, gold, 3)):
-            k.arc(48, 42, rx, rx * 0.3, 0 if q else 180, 180 if q else 360, c, w)
-        if not q:
-            k.oval(48, 42, 22, 22, '#e0a040')
-            for y, c in ((-12, '#f4cf80'), (-3, '#c98030'), (7, '#f0c070'), (14, '#c98030')):
-                half = math.sqrt(22 * 22 - max(abs(y), abs(y + 3.5)) ** 2)
-                k.rect(48 - half, 42 + y, half * 2, 3.5, c)
-    k.text(48, 85, 'PUT A RING', light, 78, 12), k.text(48, 102, 'ON IT', light, 78, 12)
-    s.side.rect(7, 0, 10, 120, green), s.top.rect(0, 0, 96, 24, green)
-    s.box.rect(0, 0, 64, 40, green), s.box.oval(32, 23, 12, 12, None, light, 4), s.box.poly([(26, 11), (32, 2), (38, 11), (32, 16)], '#dff6ff'), s.box.line([(26, 11), (38, 11)], '#8cc8e0', 1)
+    k.rect(0, 0, 96, 120, green), k.rect(5, 5, 86, 110, '#120c0a')
+    # the ring, and nothing else: fire round it, and the gold. And the words one over another, so they're big enough to read
+    y = 35
+    for r, c in ((29, '#3a1206'), (27, '#8a2c08'), (25, '#f07a14')):
+        k.oval(48, y, r, r, c)
+    k.oval(48, y, 23, 23, '#a8690e'), k.oval(48, y - 0.5, 22, 22, '#f0ac2c'), k.oval(48, y, 15, 15, '#a8690e')
+    k.arc(48, y - 0.4, 20.6, 20.6, 195, 300, '#fff3bc', 2.6)
+    k.oval(48, y, 13.8, 13.8, '#f07a14'), k.oval(48, y, 11.8, 11.8, '#5a1c08'), k.oval(48, y, 10, 10, '#120c0a')
+    for y, words in ((73, 'PUT A'), (89, 'RING'), (105, 'ON IT')):
+        k.text(48, y, words, light, 80, 13.5)
+    s.side.rect(0, 0, 24, 120, green), s.top.rect(0, 0, 96, 24, green)
+    # the leaf off his cloak
+    x = s.box
+    x.rect(0, 0, 64, 40, green)
+    x.poly([(6, 32), (12, 15), (28, 5), (56, 5), (52, 22), (38, 33), (20, 35)], '#dfe9f2'), x.poly([(6, 32), (56, 5), (52, 22), (38, 33), (20, 35)], '#a9b9c8')
+    x.line([(4, 36), (54, 6)], '#5d7084', 2)
     return s
 
 
