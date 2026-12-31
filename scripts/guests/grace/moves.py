@@ -57,6 +57,14 @@ HIP = ((17.0, 1.0, 106.0), (1, 0.6, 0.1))
 GUARD = {1: ((-5.0, -23.0, 158.0), (0.8, 0.2, -1)), -1: ((6.0, -21.0, 151.0), (-0.8, 0.2, -1))}
 FIST = {1: ((22.0, -9.0, 184.0), (1, 0.3, -0.3)), -1: ((-22.0, -9.0, 184.0), (-1, 0.3, -0.3))}
 LOW = {1: ((31.0, -12.0, 152.0), (1, 0.4, -0.6)), -1: ((-31.0, -12.0, 152.0), (-1, 0.4, -0.6))}
+# She pilots Bridezilla from a chair in its helmet (js/bridezilla.js): every clip is played sitting, her hands on the
+# two sticks where they'd be clasped or held out, her seat 44 cm down from where her hips stand, her feet on the floor
+SEATED = True
+DROP = 44.0
+STICKS = {1: ((19.0, -27.0, 101.0), (1, 0.3, -0.6)), -1: ((-19.0, -27.0, 101.0), (-1, 0.3, -0.6))}
+if SEATED:
+    CLASPED = OUT = STICKS
+    HIP = STICKS[1]
 
 
 def blend(a, b, k):
@@ -120,6 +128,13 @@ def body(clip, t):
         P.update(hips=Vector((0, 0, 2.5 * bounce)), Spine=(-3, 0, 3 * math.cos(a)), Chest=(-4, 0, 4 * math.cos(a)), Head=(-10 + 2 * bounce, 3 * math.sin(a), -4 * math.cos(a)),
                  shrug=(4 * sL, 4 * sR))
         feet = {1: (Vector((-1.6, -2, 0)), 14 + 6 * bounce, 8), -1: (Vector((1.6, 2, 0)), 14 + 6 * bounce, 8)}
+    if SEATED:  # in the chair: down, back against it, knees out in front, feet on the floor; nothing that'd lift her off it
+        h = P['hips']
+        P['hips'] = Vector((h.x * 0.3, 3.0, -DROP + min(0.0, h.z) * 0.3))
+        P['Hips'] = (0, 0, P['Hips'][2] * 0.3)
+        P['Spine'] = (P['Spine'][0] - 5, P['Spine'][1], P['Spine'][2])
+        P['spin'] = 0
+        feet = {s: (Vector((s * 1.8, -40.0, 0)), 0, 6) for s in (1, -1)}
     return P, feet, hands
 
 
@@ -271,6 +286,10 @@ def make(rig, B, K, u):
                     s1 = swing(n1 + 'leg', (max(out1, out2 * 0.8),), 700, 40)[0]
                     x1 = max(got[0], max(out1, out2 * 0.8), s1, -13)
                     x2 = max(min(got2[0], 14), -10 if x1 > 6 else -4, (out2 - x1) * 1.2)
+                    if SEATED:  # (her lap: the front of the gown out over her knees, then down to her ankles)
+                        f = max(0.0, -uv.y) ** 0.35
+                        x1 = lerp(x1, 96 + got[0] * 0.2, f)
+                        x2 = lerp(x2, -x1 * 0.97 + got2[0] * 0.3, f)
                     across = Vector((0, 0, 1)).cross(uv)
                     turn_ = lambda q, tw: Quaternion(across, -math.radians(q)) @ Quaternion(Z, math.radians(max(-9, min(9, tw))))
                     child(n1, D['Hips'] @ turn_(x1, got[1]))

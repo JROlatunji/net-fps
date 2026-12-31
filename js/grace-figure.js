@@ -19,8 +19,8 @@ import { MOODS } from './grace.js';
 
 const FACE = 96; // (px: her face, square, in the corner of her 256 px texture)
 const FPS = 24;
-const STAND = 1.1, FEET = -1.07; // (standing in a socket of radius 1.07)
-const HEAD = 5.6, AT = new T.Vector3(0, -0.62, 0); // (folded: her head this many times life, its root here: her face in the middle)
+const STAND = 1.0, FEET = -0.72; // (life size, her feet on the floor of the cockpit in Bridezilla's helmet)
+const HEAD = 3.7, AT = new T.Vector3(0, -0.34, -0.05); // (folded: her head this many times life, its root here: her face in the middle)
 
 export function graceFigure(parent) {
   const root = new T.Group();
