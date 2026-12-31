@@ -12,19 +12,19 @@ import { balanceFor, easeOf } from './cakebalance.js';
 import { SAYS, lasts } from './doomed.js';
 import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
-import { muster } from './ranks.js';
+import { comeOut, muster, waves } from './ranks.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
 
 export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
-  vurst: 55, futlong: 125, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
+  vurst: 50, futlong: 125, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
-  wave: 5, // s till they start coming in from further off (stillAt)
-  first: 4.5, // s till anybody moves
+  first: 2.2, // s till anybody moves
   chaps: [0, 1, 2, 2, 2, 3, 3, 4, 4], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
 };
+const ON = { bottom: 0, vurst: 0, middle: 1, futlong: 1, plug: 2, hill: 2 }; // (which tier it is)
 const LEGS = ['bottom', 'vurst', 'middle', 'futlong', 'plug', 'hill'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -32,15 +32,17 @@ const r1 = (v) => Math.round(v * 10) / 10;
 // Ready. d: the director's; what it keeps, if you've got to go again, is how many times that's been
 export function layFive(world, V, d) {
   d.total = d.goes ? (d.total ?? 0) + 1 : 0;
-  // (every go's easier than the last, down to a point: cakebalance.js)
-  V.ease = easeOf(d.total);
+  // (every go's easier than the last, down to a point: but only the tier it went wrong on. cakebalance.js)
+  d.by ??= [0, 0, 0];
+  if (d.goes && d.on !== undefined) d.by[d.on]++;
+  V.eases = d.by.map(easeOf), (V.ease = V.eases[0]), (d.on = 0);
   Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, started: false, rest: 0, charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
   for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES]) world.gates[g] = 1;
   world.horde.shut = (i, by) => shut(world, V, i, by); // (nothing gets in to a Kneeler, either: horde.js)
 }
 const some = (v) => Math.max(0, Math.round(v));
 // How many of them this time, out in the open and in the bubbles
-const troops = (V, n, many) => balanceFor(many).foes[n].map((q) => Math.max(1, some(q * V.ease)));
+const troops = (V, n, many) => balanceFor(many).foes[n].map((q) => Math.max(1, some(q * V.eases[n])));
 
 export function stepFive(world, V, dt, many, up, d) {
   const h = world.horde;
@@ -50,6 +52,7 @@ export function stepFive(world, V, dt, many, up, d) {
     if (V.t > lasts(d.late ?? 1) && !world.fail) world.fail = 0.05;
     return;
   }
+  (d.on = ON[V.leg]), (V.ease = V.eases[d.on]);
   V.clock -= dt, (V.spent += dt), (V.legT += dt);
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
@@ -81,6 +84,7 @@ function orbs(world, V, dt) {
     for (const o of V.f.all.values()) if (o.hid === f.id) n++;
     for (let i = 0; i < h.used && !n; i++) if (h.on[i] && h.kind[i] === KNEELER && Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) < f.R) n++;
     f.bare = n || !f.key ? 0 : (f.bare ?? 0) + dt;
+    if (f.fed) f.bare = 0; // (it's the wall that's holding it up)
     if (f.bare > 0.6 || (f.due -= dt) <= 0) burst(world, f);
   }
 }
@@ -102,11 +106,16 @@ function procession(world, V, at, lids, ushers, posts, aisle = 0) {
   }
   return w;
 }
-// The bottom: they're all there, from the start. Some of them come at you; some walk; and the rest are waiting, in the bubbles
+// The bottom: a few loose ones, from in front, and a few more every so often; and the rest are in the bubbles, and leave you be till you're in there with them. Nothing new comes for the last ten seconds or so before he does
 function bottom(world, V, dt, { many, next }) {
-  if (!V.started) (V.started = true), muster(world, V, 0, troops(V, 0, many), many, true);
+  if (!V.started) {
+    const [open, hid] = troops(V, 0, many);
+    (V.started = true), muster(world, V, 0, [open, hid], many, true);
+    V.loose = waves(many, open).flatMap(([at, who]) => who.map((what, k) => [at + 0.8 * k, what]));
+  }
+  while (V.loose?.length && V.loose[0][0] <= V.legT) comeOut(world, V, V.loose.shift()[1]);
   if (V.legT > 0.7 && !V.told) (V.told = 1), says(world, 'five1');
-  if (V.spent >= T.vurst || V.calm > T.early) next('vurst');
+  if (V.spent >= T.vurst) next('vurst');
 }
 function vurst(world, V, dt, { many, next }) {
   if (!V.started) (V.started = true), wakeBoss(world, V, 'vurst', many);
@@ -170,12 +179,9 @@ function hill(world, V, dt, { many, up }) {
 // What some of the Kneelers are after, once it's in: the plug (it was the Franks: his, no Franks). horde.js asks, by way of sim.js
 export const plugged = (world, V) => (V?.leg === 'hill' && V.act === 'fight' ? { x: PLUG.x, y: PLUG.y, z: PLUG.z + 0.7, id: 'cart', hurt: () => { (V.undo = (V.undo ?? 0) + T.hill.tug), (V.tugged = 0.7), say(world, 'tug', {}); return true; } } : null);
 // Who's not moving: everybody, for the first couple of seconds; and whoever's in a bubble, till one of you is
-// (at the start they come a few at a time: the nearest first, and the rest as it gets round to them. Or as you get near them)
-const START = { reach: 14.5, by: 1.1, near: 8 };
-export const stillAt = (V, up = []) => (x, z) => {
+export const stillAt = (V) => (x, z) => {
   if (V.act !== 'fight') return false;
   if (V.leg === 'bottom' && V.legT < T.first) return 'still';
-  if (V.leg === 'bottom' && Math.hypot(x - FRONT[0], z - FRONT[1]) > START.reach + START.by * Math.max(0, V.legT - T.wave) && !up.some((p) => Math.hypot(p.m.x - x, p.m.z - z) < START.near)) return 'still';
   for (const f of V.orbs ?? []) if (f.dome > 0 && !f.awake && Math.hypot(x - f.at[0], z - f.at[2]) < f.R + 0.2) return 'still';
   return false;
 };

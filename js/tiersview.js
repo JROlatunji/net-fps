@@ -90,7 +90,6 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     const [x0, x1, z0, z1] = c;
     const y = floorOf(z0);
     // (the chapel's wall, with its windows out; the aisle's columns; and stacks of whatever came with the catering)
-    if (i === 0) { for (let z = z0; z < z1 - 0.1; z += 3) box(x0, x1, y, y + TALL + 1.8 * some(z, 3), Z(Math.min(z1, z + 0.9)), Z(z), tone(0.7)), box(x0, x1, y, y + TALL * 0.42, Z(Math.min(z1, z + 3)), Z(z + 0.9), tone(0.55)), box(x0 - 0.05, x1 + 0.05, y + TALL * 0.42, y + TALL * 0.42 + 0.1, Z(Math.min(z1, z + 3)), Z(z + 0.9), tone(1.4)); box(x0, x1, y + TALL - 0.16, y + TALL, Z(z1), Z(z0), tone(1.3)); return; }
     crate(c, TALL);
   });
   // the porch, and the catering stacks: solid, with a top to get up on, and steps up one end
@@ -124,23 +123,22 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     view.lamp(V((x0 + x1) / 2, y + 1.6, Z(z1 - 1.5)), 0xffc070, 10, 1.8);
   }
   // the steps up the far end of the walkways. (The walkways themselves come down, a length at a time: they're below)
-  for (const x0 of [WALKS[0][0], WALKS[3][0]]) for (let k = 0; k < STEPS; k++) { const y = (HIGH * (STEPS - k)) / STEPS; const z = WALK_END + 0.42 * k; box(x0, x0 + 3, 0, y - 0.05, Z(z + 0.42), Z(z), tone(0.5)), box(x0, x0 + 3, y - 0.06, y, Z(z + 0.42), Z(z), tone(k % 2 ? 1 : 1.3, 4)); }
+  for (const x0 of WALKS.length ? [WALKS[0][0], WALKS[3][0]] : []) for (let k = 0; k < STEPS; k++) { const y = (HIGH * (STEPS - k)) / STEPS; const z = WALK_END + 0.42 * k; box(x0, x0 + 3, 0, y - 0.05, Z(z + 0.42), Z(z), tone(0.5)), box(x0, x0 + 3, y - 0.06, y, Z(z + 0.42), Z(z), tone(k % 2 ? 1 : 1.3, 4)); }
   // What goes, when Vurst goes through it: each of them a thing of its own
   const alone = (make) => { const from = list.length; make(); return list.splice(from); };
   view.crates = [
-    ...CRATES.slice(0, SMASHED).map((c) => alone(() => crate(c, LOW))),
+    // (pews on the chapel's side, and crates on the other)
+    ...CRATES.slice(0, SMASHED).map((c) => alone(() => (c[1] < -8 && c[1] - c[0] > 2 ? pew(c) : crate(c, LOW)))),
     ...WALKS.map(([x0, x1, z0, z1]) => alone(() => {
       for (let z = z0; z < z1 - 0.1; z += 1.5) box(x0, x1, HIGH - 0.35, HIGH - 0.01 * Math.floor(3 * some(z + x0)), Z(Math.min(z1, z + 1.46)), Z(z), tone(0.9 + 0.4 * some(z * 3 + x0, 2), 4));
       for (const x of [x0, x1 - 0.4]) box(x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 2.45), Z(z0 + 2.05), tone(0.8)), beam([x + 0.2, 1.2, Z(z0 + 2.25)], [x + 0.2, HIGH - 0.3, Z(z0 + 0.7)], 0.14, tone(0.7)), beam([x + 0.2, 1.2, Z(z0 + 2.25)], [x + 0.2, HIGH - 0.3, Z(z0 + 3.8)], 0.14, tone(0.7));
       for (const x of [x0, x1]) box(x - 0.07, x + 0.07, HIGH - 0.14, HIGH + 0.02, Z(z1), Z(z0), tone(1.7));
     })),
-    // the columns: and the first two have half of an arch each, what there is left of it
+    // the pillars: all there is left when he's come down
     ...COLUMNS.map(([x0, x1, z0, z1], i) => alone(() => {
       const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
-      for (let y = 0.5; y < 5.1; y += 1.55) { const w = 0.56 + 0.05 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.12, x + w - 0.12, y, y + 1.52, Z(z) - w - 0.07, Z(z) + w + 0.07, tone(1.15)); }
-      box(x0, x1, 0, 0.5, Z(z1), Z(z0), tone(1.2)), box(x0, x1, 5.15, 5.65, Z(z1), Z(z0), tone(1.4));
-      const at = (u) => [-4.95 * Math.cos(Math.PI * u), 5.6 + 2.4 * Math.sin(Math.PI * u), Z(z)];
-      if (i < 2) for (let k = i ? 6 : 0; k < (i ? 9 : 5); k++) beam(at(k / 9), at((k + 1) / 9), 0.42, tone(1.3));
+      for (let y = 0.6; y < 5.1; y += 1.55) { const w = 1.02 + 0.06 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.2, x + w - 0.2, y, y + 1.52, Z(z) - w - 0.08, Z(z) + w + 0.08, tone(1.2)), box(x - w - 0.08, x + w + 0.08, y, y + 1.52, Z(z) - w + 0.2, Z(z) + w - 0.2, tone(1.2)); }
+      box(x0, x1, 0, 0.6, Z(z1), Z(z0), tone(1.25)), box(x0, x1, 5.15, 5.7, Z(z1), Z(z0), tone(1.5));
     })),
   ];
   // What's floating off either side: whole pieces of the station, torn off. Lit along the edges, so you can see where you're coming down; and a strip of light on the near one, on the way
@@ -181,7 +179,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
   // light: along the edges of each tier, and up the sides of the steps
   for (const [x0, x1, z0, z1, y] of TIERS) for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 2, (z0 + z1) / 2, z1 - 2]) view.lamp(V(x, y + 1.4, Z(z)), L.look.neon, 13, 1.7).burn = x + z * 3;
   for (const [z, y] of [[4, 0], [14, 0], [23, 0], [33, 2], [44, 2], [52, 4], [61, 4]]) for (const e of [-1, 1]) view.lamp(V(e * 7, y + 3.6, Z(z)), 0x6f9fd8, 17, 0.95);
-  for (const [x, z, y] of [[-21, 16, 0], [22, 10, 0], [-17, 38, 2], [17.6, 37, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
+  for (const [x, z, y] of [[-22, 14, 0], [22, 14, 0], [0, 13, 0], [-17, 38, 2], [17.6, 37, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
 }
 // And the cult's candles: up both sides of the Aisle, all the way
 export function tiersCandles() {

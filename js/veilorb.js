@@ -2,6 +2,7 @@
 // drifting, with threads of light running up it. A shot sinks into it and it closes over. What says “go in”: you can see the heart going in the middle, and the light on the deck's all being drawn in
 // under it. Nothing gets in from outside but you (foes.js guard). The look's Claude's, NOT approved.
 import * as THREE from 'three';
+import { TIERS, Z } from './tiers.js';
 
 const NOISE = `float hash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -23,7 +24,7 @@ const SHROUD_F = `uniform float time, beat, inn, k, seed, size; uniform vec4 hit
     // (where it's been shot: it goes in, and it closes up)
     for (int i = 0; i < 4; i++) { float d = distance(vL, hits[i].xyz), t = hits[i].w; if (t < 1.) glow += (1. - t) * (1.1 * smoothstep(.09, 0., abs(d - t * .6)) + .8 * smoothstep(.16, 0., d) * step(t, .3)); }
     glow = floor(min(glow, 1.3) * 9. + .12) / 9.;
-    float solid = mix(.93, .5, hole) * mix(1., .55, inn) * k; // (dark enough that all you can see of who's in there is the shape of them)
+    float solid = mix(.62, .3, hole) * mix(1., .6, inn) * k; // (thin enough to see who's in there, and count them: the Groom's plan, Dec 31. It was a lot darker)
     // (the light's added on top of the dark: it's light, and not milk)
     vec3 dark = mix(vec3(.0, .004, .014), vec3(.012, .045, .085), slow);
     gl_FragColor = vec4(dark * solid + mix(vec3(.16, .6, 1.), vec3(.8, .96, 1.), smoothstep(.35, 1.1, glow)) * glow * mix(1., .6, inn) * k, solid);
@@ -47,6 +48,7 @@ const HEART_F = `uniform float time, beat, k; varying vec2 vU;
     s = floor(s * k * smoothstep(1., .75, r) * 8. + .5) / 8.;
     gl_FragColor = vec4(mix(vec3(.4, .8, 1.), vec3(1.), min(1., s)) * s, 1.);
   }`;
+const [_a, _b, _c, _y] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
 const thump = (t) => { const p = t % 1.15; return Math.exp(-7 * p) + 0.7 * (p > 0.24 ? Math.exp(-8 * (p - 0.24)) : 0); };
 const ease = (v) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
 
@@ -58,6 +60,8 @@ export class VeilOrbs {
     const flat = foes.keep(new THREE.PlaneGeometry(2, 2));
     const uv = 'varying vec2 vU; void main() { vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
     const card = 'varying vec2 vU; void main() { vU = position.xy; vec4 v = modelViewMatrix * vec4(0., 0., 0., 1.); v.xy += position.xy * length(modelMatrix[0].xyz); v.xyz *= 1. - 1. / max(2., length(v.xyz)); gl_Position = projectionMatrix * v; }';
+    const rod = foes.keep(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true));
+    const light = foes.keep(new THREE.MeshBasicMaterial({ color: 0xbfe9ff, ...add, side: THREE.DoubleSide, fog: false }));
     this.all = Array.from({ length: many }, (_, n) => {
       const u = { time: L.clock, beat: { value: 0 }, inn: { value: 0 }, k: { value: 1 }, seed: { value: n * 7.3 }, size: { value: 1 }, hits: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 9, 0, 1)) } };
       const root = new THREE.Group();
@@ -68,7 +72,10 @@ export class VeilOrbs {
       floor.rotation.x = -Math.PI / 2, (floor.position.y = 0.012), floor.scale.setScalar(1.8);
       const heart = part(flat, card, HEART_F, 7, add);
       (root.visible = false), foes.root.add(root);
-      return Object.assign(root, { u, heart, who: null, used: false, shut: null });
+      const feed = new THREE.Group();
+      for (let q = 0; q < 3; q++) { const m = new THREE.Mesh(rod, light); (m.frustumCulled = false), (m.renderOrder = 5), feed.add(m); }
+      (feed.visible = false), foes.root.add(feed);
+      return Object.assign(root, { feed, fed: 0, u, heart, who: null, used: false, shut: null });
     });
     this.t = 0;
   }
@@ -77,7 +84,8 @@ export class VeilOrbs {
     for (const o of this.all) o.used = false;
   }
   // t: s since it started to open; y0: the deck; y: its heart
-  put(id, x, y0, z, R, y, t) {
+  // fed: the wall's holding it up. Three threads of light, from that to the top of it
+  put(id, x, y0, z, R, y, t, fed = 0) {
     const o = this.all.find((q) => q.who === id) ?? this.all.find((q) => q.who === null);
     if (!o) return;
     (o.who = id), (o.used = true), (o.shut = null), (o.visible = true);
@@ -86,6 +94,11 @@ export class VeilOrbs {
     o.position.set(x, y0, z), o.scale.setScalar(R * Math.max(0.02, k));
     (o.high = y - y0), o.heart.position.set(0, o.high / R, 0), o.heart.scale.setScalar(3 / R + 1.4 * (1 - k));
     o.u.k.value = Math.min(1, t * 3);
+    (o.fed += (fed - o.fed) * 0.12), (o.feed.visible = o.fed > 0.02);
+    if (o.feed.visible) for (const [n, m] of o.feed.children.entries()) {
+      _a.set(x + (n - 1) * 3.4, y0 + 4.6 + 1.1 * (n % 2), Z(TIERS[0][3] - 0.2)), _b.set(x + (n - 1) * R * 0.42, y0 + R * 0.84, z - R * 0.3);
+      m.position.copy(_a).lerp(_b, 0.5), m.quaternion.setFromUnitVectors(_y, _c.copy(_b).sub(_a).normalize()), m.scale.set((0.11 + 0.05 * Math.sin(this.t * 7 + n * 2)) * o.fed, _a.distanceTo(_b), (0.11 + 0.05 * Math.sin(this.t * 7 + n * 2)) * o.fed);
+    }
   }
   // A shot's gone into it, at p
   hit(id, p) {
@@ -105,6 +118,7 @@ export class VeilOrbs {
     for (const o of this.all) {
       if (o.who === null) continue;
       if (!o.used) {
+        (o.feed.visible = false), (o.fed = 0);
         o.shut = (o.shut ?? 0) + dt;
         const k = 1 - Math.min(1, o.shut / 0.34);
         if (k <= 0) { (o.who = null), (o.visible = false); continue; }

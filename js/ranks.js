@@ -1,23 +1,39 @@
 // Who's stood where in level 3's last fight (the Groom, Dec 29: “All the enemies for tier 1 spawns right at the beginning. Some attack immediately, others walk slowly towards the center where the group is, while other groups of
 // enemies hide inside these shields”; and the same on tier 2, and again behind you once the magnet's in). His maps of it: “Five Minutes to Cake battle plan”, and then “Bigger level plan”. How many there are is cakebalance.js; gunfight.js says when. No three.js.
 // No Franks (his), and no Gluttons in a bubble: “that's unfair”. Where each bubble goes, and who's in the mix, is Claude's: the map's.
-import { CANDLE, GLUTTON, KNEELER, PALLBEARER, USHER, WISHER, spawnHotdog } from './horde.js';
+import { CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, USHER, WISHER, spawnHotdog } from './horde.js';
 import { groundUnder, solidAt } from './geo.js';
 import { FRONT } from './ambush.js';
-import { HIGH, ISLES, LOW, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z } from './tiers.js';
+import { ISLES, LOW, TABLE, TIERS, TUNNEL, Z } from './tiers.js';
 import { add, doing, dropDome, say } from './foes.js';
 
-export const R = 4.3; // m, a bubble: half of six was “Instead of two big bubbles, 6 smaller bubbles?” (the Groom, Dec 30): as much floor under them, all told, but you pick which, and each lets out what you can cope with
-// Lettered as on the map: [x, z in from the way in, how big, and who's mostly in it: you can see the shapes of them]. Three in the chapel, three in the catering, and nothing in the aisle
+// The bottom's (the Groom's plan, Dec 31, “Vurst eats the bubbles”): three sizes of them, small, medium and big, and each of them a problem of its own. The bigger it is the more shield it's worth to him (vurst.js share).
+// [x, z in from the way in, how big, and who's mostly in it, further up]. fed: the wall's holding it up, and there's no opening it till he's through that
+export const R = 5; // m, a big one
 export const SPOT = {
-  A: [-25.4, 13.2, R, 'kneeler'], B: [-16.6, 11.6, R, ''], C: [-20.8, 22.2, R, 'kneeler'], D: [17.2, 8, R, 'usher'], E: [24.8, 13.6, R, ''], F: [26.2, 4.6, R, 'usher'],
+  A: [-17, 5, 3, ''], F: [17, 5, 3, ''], B: [-25.4, 13, 4, ''], E: [25.4, 13, 4, ''], C: [-16, 21, R, ''], D: [16, 21, R, ''],
   G: [-16.4, 32.4, 4, ''], H: [-19.4, 44, 4, 'kneeler'], I: [17, 31.6, 4, 'usher'], J: [18.4, 40.6, 4, ''],
 };
-// The two sides of the bottom tier aren't the same fight (his, too): the chapel's close up, and full of Kneelers; the catering's a long way to see, and full of whoever shoots. How much of each kind's on its own side
-const SIDE = { kneeler: [-1, 0.8], usher: [1, 0.8] };
+const FED = ['C', 'D'];
+// Who's in which, for 1, 2, 4 and 8 of you. All of them die in a second once you can hit them: it's getting to where you can. A: runners, so you know what a bubble is. F: they shoot, so keep moving. B: lids, that want one of you in
+// front and one behind. E: fire and Gluttons, so don't stop. C: what he comes down on: lids and runners at once. D: a Chaperone, and nothing hurts the rest till she's gone. What he gets if you're not there first
+const SIZES = [1, 2, 4, 8];
+export const WHO = {
+  A: { kneeler: [3, 4, 6, 9] }, F: { usher: [0, 2, 4, 6] }, B: { pall: [0, 1, 2, 3], usher: [0, 1, 2, 4] }, E: { candle: [1, 1, 2, 3], glutton: [1, 1, 2, 2], kneeler: [1, 2, 3, 5] },
+  C: { pall: [1, 1, 2, 5], kneeler: [1, 2, 8, 20], candle: [0, 1, 2, 4] }, D: { chap: [0, 1, 1, 2], wisher: [0, 1, 3, 8], usher: [0, 1, 5, 11] },
+};
+// And who's loose: s in, and who, for four of you. Out through the wall, in front of you, one after another
+export const WAVES = [[2, { kneeler: 3, usher: 2 }], [20, { kneeler: 3, usher: 2 }], [35, { kneeler: 2, usher: 1, wisher: 1 }]];
+const between = (a, many) => { const m = Math.min(8, many); const k = Math.max(0, SIZES.findLastIndex((q) => q <= m)); return k >= 3 ? a[3] : a[k] + ((a[k + 1] - a[k]) * (m - SIZES[k])) / (SIZES[k + 1] - SIZES[k]); };
+const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const whoIn = (key, many) => Object.fromEntries(Object.entries(WHO[key]).map(([k, v]) => [k, k === 'pall' ? Math.floor(between(v, many)) : between(v, many)])); // (never more lids than there are of you to get round them)
+// (what there'd be if nobody'd touched it: cakebalance.js says how many there are, and it's shared out like that)
+export const PLAN = (many) => [Math.round((14 * (many + 1)) / 5), Math.round(keysFor(0, 1, many).reduce((a, k) => a + total(whoIn(k, many)), 0))];
+const scaled = (o, by) => Object.entries(o).flatMap(([k, v]) => Array(Math.max(v >= 0.75 ? 1 : 0, k === 'pall' ? Math.floor(v * by + 0.3) : Math.round(v * by))).fill(k));
+export const waves = (many, open) => WAVES.map(([at, o]) => [at, scaled(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v * (many + 1)) / 5])), open / PLAN(many)[0])]);
 // Where there's a roof to shoot from: the porch, the stacks, and the walkways; and the top table
 export const PERCHES = [
-  [ROOFS[1], WALKS[4], ROOFS[1], ROOFS[0], ROOFS[1], WALKS[5], WALKS[1]].map(([a, b, c, d]) => [a, b, c, d, HIGH]),
+  [],
   [[...TABLE, 2 + LOW]],
 ];
 export const MIX = [
@@ -26,14 +42,14 @@ export const MIX = [
   { kneeler: 0.44, usher: 0.3, wisher: 0.12, pall: 0.09, glutton: 0.05 },
 ];
 export const FAR = 14; // m from where you start, on the bottom, before there's anybody at all: “Being ambushed right at the beginning feels bad” (his, Dec 30)
-const KIND = { usher: USHER, wisher: WISHER, pall: PALLBEARER, candle: CANDLE, glutton: GLUTTON };
+const KIND = { usher: USHER, wisher: WISHER, pall: PALLBEARER, candle: CANDLE, glutton: GLUTTON, chap: CHAPERONE };
 export const HOLD = [8, 5, 5]; // (the bottom, the middle, and behind you) s before any of the ones who shoot does (“at least a few seconds of reprieve for players before flak starts flying”)
 
 // Which there are, for so many of you. The first of the bottom ones is where Vurst comes down (vurst.js). Behind you, at the end: what's up there, and a couple from the bottom
 export function keysFor(n, hid, many = 4) {
   if (!hid) return [];
   const k = many < 2 ? 0 : many < 4 ? 1 : 2;
-  return n === 0 ? ['C', 'D', 'B', 'E', 'A', 'F'].slice(0, [3, 4, 6][k]) : n === 1 ? ['G', 'J', 'H', 'I'].slice(0, [2, 3, 4][k]) : ['H', 'J', 'G', 'I', 'C', 'E'].slice(0, [2, 4, 6][k]);
+  return n === 0 ? (k ? ['C', 'D', 'B', 'E', 'A', 'F'] : ['C', 'E', 'A']) : n === 1 ? ['G', 'J', 'H', 'I'].slice(0, [2, 3, 4][k]) : ['H', 'J', 'G', 'I', 'C', 'E'].slice(0, [2, 4, 6][k]);
 }
 // So many of each, that add up
 export function sorts(n, many) {
@@ -51,10 +67,12 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const orbs = keysFor(n, hid, many).map((key) => {
     const [x, z, r] = SPOT[key];
     const f = dropDome(world, V, [x, z > TIERS[1][2] ? 2 : 0, Z(z)], r, 1.7);
-    if (f) f.key = key, there && (doing(f, 'go'), (f.dome = 1));
+    if (f) (f.key = key), (f.fed = n === 0 && FED.includes(key) ? 1 : 0), there && (doing(f, 'go'), (f.dome = 1));
     return f;
   }).filter(Boolean);
   if (!orbs.length) (open += hid), (hid = 0);
+  const by = n ? 0 : hid / PLAN(many)[1];
+  if (!n) open = hid = 0; // (the loose ones come when they come: gunfight.js bottom)
   const list = Object.entries(sorts(n, open + hid)).flatMap(([k, c]) => Array(c).fill(k));
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   // (them first: so they're all out in the open. And a Well-wisher or two, if it's the start of it: something to dodge, the Groom, Dec 30)
@@ -63,8 +81,8 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const rest = [...list]; for (const q of front) rest.splice(rest.indexOf(q), 1);
   list.splice(0, list.length, ...front, ...rest);
   // (who's in which bubble: each has a kind of its own, as far as they go round. The same number in each)
-  const inside = orbs.map(() => []);
-  {
+  const inside = orbs.map((f) => (n ? [] : scaled(whoIn(f.key, many), by)));
+  if (n) {
     const room = (k) => Math.floor(hid / orbs.length) + (k < hid % orbs.length ? 1 : 0);
     for (const q of list.splice(open)) {
       const free = orbs.map((_, k) => k).filter((k) => inside[k].length < room(k));
@@ -95,6 +113,7 @@ export function muster(world, V, n, [open, hid], many, there = false) {
     }
     const f = add(world, V, KIND[what], x, y, Z(z), more);
     if (!f) return;
+    if (more.hid && n === 0) f.flock = more.hid; // (whoever a Chaperone in there's looking after, in it and out of it: rites.js)
     f.cd = HOLD[n] + (n ? 3 : 7) * rand();
     if (!there) doing(f, 'out', 0.9);
     if (!more.hid && !more.isle && !more.perch) f.stroll = 1;
@@ -112,22 +131,30 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   }));
   list.forEach((what) => {
     // (out on what's floating off the sides: “reasons to use the sides”, his. And up on whatever's got a top to it)
-    if (what === 'usher' && n < 2 && out < Math.min(8, Math.floor(many * 0.9) + 1)) {
-      const i = n * 2 + (out % 2);
+    if (what === 'usher' && n === 1 && out < Math.min(8, Math.floor(many * 0.9) + 1)) {
+      const i = (n - 1) * 2 + (out % 2);
       const s = ISLES[i].spots[(out++ >> 1) % 4];
       return put(what, s[0], s[1], -182 - s[2], { isle: i + 1, yaw: ISLES[i].yaw });
     }
-    if (what === 'usher' && n < 2 && up < many + 1) {
+    if (what === 'usher' && n === 1 && up < many + 1) {
       const [a, b, c, d, y] = PERCHES[n][up++ % PERCHES[n].length];
       const at = [a + 0.8 + (b - a - 1.6) * rand(), y, Z(c + 0.8 + (d - c - 1.6) * rand())];
       return put(what, at[0], y, -182 - at[2], { perch: at });
     }
     const near = what === 'kneeler';
     const at = n === 0 ? (near ? band(9, 26, 1) : band(12, 25.8)) : n === 1 ? (near ? band(29, 40) : band(34, 47.6)) : near ? band(38, 47.6) : band(28.5, 47.6);
-    const side = n === 0 && SIDE[what] && rand() < SIDE[what][1] ? SIDE[what][0] : 0;
-    const [x, z] = find(side ? () => { const p = at(); return [side * (6.5 + (Math.abs(p[0]) / x1) * (x1 - 6.5)), p[1]]; } : at, y, clear);
+    const [x, z] = find(at, y, clear);
     put(what, x, y, z);
   });
   if (!there) say(world, 'muster', { n });
   return orbs;
+}
+// One of the loose ones: straight in through the wall, in front of you
+export function comeOut(world, V, what) {
+  const h = world.horde;
+  const x = (world.rand() < 0.5 ? -1 : 1) * (3.6 + 6 * world.rand());
+  const z = 25.4 + 0.8 * world.rand();
+  if (what === 'kneeler') { const i = spawnHotdog(h, KNEELER, { kind: 'walk', x, y: 0, z: Z(z), yaw: Math.PI, spread: 0 }, true, world.rand); if (i >= 0) h.y[i] = 0; return; }
+  const f = add(world, V, KIND[what], x, 0, Z(z), {});
+  if (f) (f.cd = 1.5 + 2 * world.rand()), doing(f, 'out', 0.6);
 }

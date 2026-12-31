@@ -40,6 +40,8 @@ export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, w
       if (V && !c.down) {
         const friend = who.find((q) => q !== o && q.p.c.down && Math.hypot(q.p.m.x - m.x, q.p.m.z - m.z) < 14 && Math.abs(q.p.m.y - m.y) < 1);
         if ((o.t -= DT) <= 0 || !o.job) (o.t = 0.3 + 0.5 * rnd()), (o.job = V.act === 'in' ? { at: [(k % 4) - 1.5, 0, -186] } : V.act === 'fight' ? place(w, V, p, k, n, how) : { at: [m.x, m.y, m.z] });
+        // (nobody gets out of the way of everything: whatever Vurst's about to do, some of the time they don't see it till it's too late)
+        if (V.act === 'fight' && V.boss?.what === 'vurst' && !V.boss.meal && ['wind', 'raise', 'sweep', 'rend', 'leap', 'again'].includes(V.boss.do)) { if (o.saw !== V.boss.n) (o.saw = V.boss.n), (o.slow = rnd() < { clumsy: 0.6, ordinary: 0.35, good: 0.12 }[skill]); if (o.slow && o.job?.job === 'dodge') o.job = { at: [m.x + 2 * Math.sin(k * 2 + V.spent), m.y, m.z + 2 * Math.cos(k * 2 + V.spent)] }; }
         let to = o.job.at;
         if (friend && c.hp > 35 && k % 2 === (friend.p.id.charCodeAt(1) + 1) % 2) to = [friend.p.m.x, friend.p.m.y, friend.p.m.z], input.use = Math.hypot(to[0] - m.x, to[2] - m.z) < 1.8;
         const aim = V.act === 'fight' ? target(w, V, p, how) : null;

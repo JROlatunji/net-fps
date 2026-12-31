@@ -205,7 +205,7 @@ export class FoesView {
       }
       if (g.kind === WATCHER && a) {
         const [, , , , , up, x, y, z, R] = a; // (up: there's no getting into it till it's all there)
-        this.orbs.put(id, x, y, z, R, g.y + 0.35, up ? 9 : o.t);
+        this.orbs.put(id, x, y, z, R, g.y + 0.35, up ? 9 : o.t, flags & FLAG.fed ? 1 : 0);
       }
       const name = LORD[g.kind] ?? (g.kind === COUPLE ? (flags & FLAG.her ? 'her' : 'him') : NAMED[g.kind]);
       const T = this.troupes[name];

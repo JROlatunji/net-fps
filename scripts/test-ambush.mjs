@@ -52,10 +52,10 @@ for (const many of [1, 4, 16]) {
   for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) assert.ok(Math.min(...all.map((p) => Math.hypot(p.m.x - w.horde.x[i], p.m.z - w.horde.z[i]))) > 4.4, `nobody round you: ${w.horde.kind[i]}`);
   run(1.3), there.forEach((i, k) => assert.ok(Math.hypot(w.horde.x[i] - was[k][0], w.horde.z[i] - was[k][1]) < 1.2, 'a moment to look about'));
   assert.ok(!seen.some((e) => e.what === 'bolt'), 'and nobody shoots');
-  // (whoever's first: most of them are in the bubbles, and the ones who aren't come a few at a time. His, Dec 30)
+  // (most of them are in the bubbles, and stop there; and the ones who aren't come in through the wall a few at a time. His, Dec 30)
   const far = () => { const h = w.horde; const l = new Map(); for (let i = 0; i < h.used; i++) if (h.on[i]) l.set(h.id[i], Math.min(...all.map((p) => Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i])))); return l; };
   const first = far(); run(9); const then = far();
-  assert.ok([...then].some(([id, d]) => first.get(id) - d > 3), 'and then they come');
+  assert.ok([...then].some(([id, d]) => !first.has(id) && d < 14), 'and then they come');
   run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are
   // (stood there like that you're likely all dead by now, and it's starting you again by itself: so let it)

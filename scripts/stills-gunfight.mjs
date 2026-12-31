@@ -15,6 +15,12 @@ const PLACES = {
   chapel6: [[-28.6, 0, -186.4], [-19, 1.4, -199], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05, 1.6],
   kitchen6: [[12.8, 0, -184], [24, 1.4, -192.5], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05, 1.6],
   lands: [[-14, 0, -199], [-20.4, 2.6, -205], go('bottom', 300, 'V.spent = 54.9; V.legT = 54.9; w.tick(4.45);'), 0.02],
+  t1: [[0, 0, -191], [0, 2.2, -206], go('bottom', 300, 'V.spent = 0; w.tick(3.4);'), 0.05],
+  t1wide: [[0, 0, -183.4], [0, 2.4, -206], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05, 7],
+  t1c: [[-7, 0, -196], [-16, 2.6, -203.5], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  t1land: [[-3, 0, -192], [-15, 2.6, -203], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(4.5);'), 0.03],
+  t1after: [[0, 0, -186], [-4, 2.4, -204], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(6);'), 0.03],
+  t1run: [[2, 0, -190], [8, 2.4, -203], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(5.6); V.boss.shield = 1; V.bossGuard && 0; window.__game.net.world.horde && (V.boss.shield = 0); V.boss.do = "stun"; V.boss.t = 0.05; V.boss.meal = V.orbs.find((o) => o.key === "D" && o.dome > 0); w.tick(1.1);'), 0.03],
   // (the bigger level, and then four fifths of it: Dec 30)
   far: [[8.6, 0, -188], [21, 2.5, -192], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
   farB: [[-9, 0, -191], [-21, 2.5, -199.6], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],

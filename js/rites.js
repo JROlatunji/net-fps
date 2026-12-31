@@ -23,7 +23,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export const watching = (V) => [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && !f.ally && f.do !== 'out');
 export function warded(V, f) {
   if (f.kind === CHAPERONE) return false;
-  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.wall_ ? c.wall_ === f.wall : c.ward === f.id) && c.near !== false) return true;
+  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.flock ? c.flock === f.flock : c.wall_ ? c.wall_ === f.wall : c.ward === f.id) && c.near !== false) return true;
   return false;
 }
 export function chaperone(world, V, [x, y, z], yaw, { wall = 0, ward = 0 }) {
@@ -53,11 +53,14 @@ export function chaperoneStep(world, V, f, i, dt) {
     (to.x = Math.max(T[0] + 1, Math.min(T[1] - 1, to.x))), (to.z = Math.max(Z(T[3] - 1.2), Math.min(Z(T[2] + 1), to.z))), (to.y = f.floor);
     if (Math.hypot(to.x - h.x[i], to.z - h.z[i]) > 0.8) walk(world, h, i, 'chap' + f.id, to, C.run, dt, 0.4);
   }
+  if (f.flock && Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) > 5) walk(world, h, i, 'chap' + f.id, { x: at[0], y: h.y[i], z: at[2] }, C.run, dt, 0.4);
   f.near = Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) < C.reach;
   if (f.do !== 'watch') doing(f, 'watch');
   face(h, i, at[0] - h.x[i], at[2] - h.z[i], 4, dt);
 }
 export function wardAt(world, V, f) {
+  // (everybody who was in the bubble with her: where they are, about)
+  if (f.flock) { const h = world.horde; const all = [...V.f.all.values()].filter((q) => q.flock === f.flock && q.kind !== CHAPERONE).map((q) => slot(h, q.id)).filter((i) => i >= 0); const mid = (a) => all.reduce((t, i) => t + a[i], 0) / all.length; return all.length ? [mid(h.x), mid(h.y) + 1.6, mid(h.z)] : null; }
   if (f.wall_) { const o = V.walls?.find((q) => q.n === f.wall_); return o ? [o.x, o.y + 1.7, o.z] : null; }
   const i = slot(world.horde, f.ward);
   return i < 0 ? null : [world.horde.x[i], world.horde.y[i] + 1.8, world.horde.z[i]];
