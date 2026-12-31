@@ -234,7 +234,7 @@ export function bossView(scene,sound){
         if(s.locked)color=teal;
       }else if(blast){
         cue='Ground blast · '+count;
-        detail=(s.legCrew?'Legs':'All')+' · Hold ← or →';
+        detail=s.legCrew?'Legs · Alternate ↑ ↓':'All · Hold ← or →';
         if(Math.abs(s.mark-s.position)>radius){detail='Clear · Stay out';color=teal;}
       }else if(whip){
         cue='Tail whip · '+count;
@@ -245,7 +245,7 @@ export function bossView(scene,sound){
       cue=s.success?(show?'Fork hand hit':blast?'Blast dodged':'Whip cleared'):(whip?'Tripped':'Hull hit');
       color=s.success?teal:red;
     }
-    hud.toggleAttribute('data-team',blast||whip);
+    hud.toggleAttribute('data-team',(blast||whip) && !s.legCrew);
     label.textContent=cue;
     label.style.color='#'+color.toString(16).padStart(6,'0');
     hull.textContent=(detail?detail+' · ':'')+'Hull '+s.hull+'/6';

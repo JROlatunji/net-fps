@@ -16,9 +16,11 @@ export function manoeuvre(sim,inputs,occupied){
   s.legCrew=voters.length>0;
   const pilots=voters.length?voters:inputs.map((_,i)=>i).filter(i=>occupied & (1<<i));
   const agrees=test=>pilots.length && pilots.every(i=>inputs[i]>=16 && test(radians(inputs[i])));
-  const pose=voters.length?inputs.slice():Array(8).fill(0);
-  for(const i of legs)pose[i]=0;
+  // Human legs use the same lift/plant cycle as ordinary movement.
+  // Only the fallback crew without leg pilots needs an automatic dodge.
+  const pose=s.legCrew?inputs:Array(8).fill(0);
   if(s.special==='blast'){
+    if(s.legCrew)return inputs;
     const dir=agrees(a=>Math.cos(a)>.65)?1:agrees(a=>Math.cos(a)<-.65)?-1:0;
     if(dir && s.left>0){
       const lift=Math.floor(s.age*4.5)%2===0;
@@ -26,7 +28,8 @@ export function manoeuvre(sim,inputs,occupied){
       pose[3]=heading(lift?-90-35*dir:-83);
     }
   }else if(s.left>0 && s.left<=jumpWindow && !s.jumped){
-    if(agrees(a=>Math.sin(a)>.7))s.queued=true;
+    const up=s.legCrew?voters.every(i=>inputs[i] & (i>=6?2:1)):agrees(a=>Math.sin(a)>.7);
+    if(up)s.queued=true;
     if(s.queued && s.left<=.5 && sim.footContacts().some(Boolean)){
       for(const b of sim.parts)b.applyLinearImpulse(Vec2(0,b.getMass()*6.8),b.getWorldCenter(),true);
       s.jumped=true;

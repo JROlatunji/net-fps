@@ -8,7 +8,6 @@ function action(i,mask){
   }
   if(document.body.classList.contains('boss-game')){
     if(!mask)return 'Rest';
-    if(i>=6)return mask===1?'Tuck':'Drive';
   }
   const a=axis(mask),b=axis(mask,2);
   if(i>=6)return a>0?'Forward':a<0?'Back':'Center';
@@ -76,10 +75,10 @@ export function crewDisplay(hud,room=false){
     if(room)return;
     const leg=mine>=3 && mine!==5;
     const boss=document.body.classList.contains('boss-game');
-    mode.textContent=leg && !boss?(paired?'Legs together':'Alternating legs'):seats[mine];
+    mode.textContent=leg?(paired?'Legs together':'Alternating legs'):seats[mine];
 
-    if(boss){
-      legend.innerHTML='<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · Aim '+(leg?(mine>=6?'thigh':'shin'):seats[mine])+'</span>';
+    if(boss && !leg){
+      legend.innerHTML='<span><b>→</b>'+ (IS_TOUCH?'Stick':'Drag or WASD')+' · Aim '+seats[mine]+'</span>';
       return;
     }
     const key=IS_TOUCH?['↑','↓','← →']:['W','S','A D'];

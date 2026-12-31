@@ -531,3 +531,4 @@ errors, real frame rate.
 - Dec 31: **Three Yog attacks**. Eye beam to the fork hand, fixed ground blast and low tail whip replace the old rotation. All three use shared countdowns and open a sword window on success. Verified counters, misses, a full victory and offline controls.
 - Dec 31: **Shared walking controls**. Hold a direction to step during blasts and advances, tap up during the whip cue. Vacant legs walk into sword range. Tested keyboard, touch, full fights from hip and shield, and fall recovery.
 - Dec 31: **Restored direct leg control**. Reverted shared walking while keeping arm-assisted recovery and all three attacks. Checked actual thigh and shin angles in combat and 16 recoveries.
+- Dec 31: **Original leg controls from the uploaded Bridezilla**. Restored hip swing, knee lift and plant, ankle tilt and partner steps while retaining arm-assisted recovery. Verified keyboard, touch, all three counters and five individual eye strikes.

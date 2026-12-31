@@ -34,7 +34,7 @@ export function helpers(tick) {
 
 // Reserve 0..15 for the original joint masks. Boss aim is a screen-space
 // heading in degrees, with zero degrees pointing right.
-export const aims=seat=>Number.isInteger(seat) && seat>=0 && seat<seats.length;
+export const aims=seat=>seat===0||seat===1||seat===2||seat===5;
 export const heading=degrees=>16+((Math.round(degrees)%360+360)%360);
 export const radians=code=>(code-16)*Math.PI/180;
 export function pilotMovement(seat,forward,side,paired=false,boss=false){
@@ -58,24 +58,6 @@ export function followKnee(inputs,occupied,seat,paired=false){
   if(!(occupied & (1<<opposite)))set(opposite+3,paired?(bend?2:0):bend?1:extend?2:0);
   set(opposite,paired?knee:bend?2:extend?9:0);
   if(paired)set(5,knee?2:0);
-}
-
-// In the boss arena each leg has two independent pointers. A vacant
-// joint can help take a step, but a human owns their joint even at rest.
-export function assistLegs(inputs,occupied){
-  const held=i=>!!(occupied & (1<<i));
-  for(const [hip,knee] of [chains[2],chains[3]]){
-    // Keep the other boot supporting the body. The spare joint on the
-    // pointing leg folds as it rises and straightens on the downstroke.
-    if(held(hip) && !held(knee) && inputs[hip]>=16){
-      const swing=Math.cos(radians(inputs[hip]));
-      inputs[knee]=heading(-83-(swing>0?60:40)*swing);
-    }
-    if(held(knee) && !held(hip) && inputs[knee]>=16){
-      const swing=Math.cos(radians(inputs[knee]));
-      inputs[hip]=heading(-78+(swing>0?70:50)*Math.abs(swing));
-    }
-  }
 }
 
 // Give the sword room to swing below horizontal. Preserve a human

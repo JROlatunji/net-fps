@@ -1,7 +1,7 @@
 import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {Brawl,STEP} from './ragdoll.js';
-import {helpers,movement,followKnee,assistLegs,clearSword} from './limbs.js';
+import {helpers,movement,followKnee,clearSword} from './limbs.js';
 import {Vec2,Box,Circle} from 'planck';
 function inContact(body){
   for(let edge=body.getContactList();edge;edge=edge.next)
@@ -52,9 +52,7 @@ export class Drill extends Brawl {
     const inputs=Array(8).fill(0);
     inputs[mine]=input;
     const partners=!(this.boss && this.down);
-    if(this.boss && (input===0 || input>=16)){
-      if(partners)assistLegs(inputs,1<<mine);
-    }else if(partners && (mine===3 || mine===4)){
+    if(partners && (mine===3 || mine===4)){
       followKnee(inputs,1<<mine,mine,this.paired);
     }else if(partners && mine>=6){
       // Drive the corresponding bot knee from thigh motion. Only the
