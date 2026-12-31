@@ -207,7 +207,7 @@ export function trickle(world, V, dt, many, up) {
       if (solidAt(x, 0.7, z) || Math.abs(groundUnder(x, z, 0.6, 0.35)) > 0.05) continue;
       (h.x[i] = x), (h.z[i] = z), (h.y[i] = 0), (h.yaw[i] = a + Math.PI);
       const e = V.f.all.get(h.id[i]);
-      if (e) (e.hid = 0), (e.ok = [x, 0, z]), (e.cd = 0.8 + rand1(world)), doing(e, 'out', 0.5);
+      if (e) (e.hid = 0), (e.flock = 0) /* (out of there, and she's not looking after them any more) */, (e.ok = [x, 0, z]), (e.cd = 0.8 + rand1(world)), doing(e, 'out', 0.5);
       say(world, 'slip', { id: f.id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 });
       return;
     }

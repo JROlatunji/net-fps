@@ -23,7 +23,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export const watching = (V) => [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && !f.ally && f.do !== 'out');
 export function warded(V, f) {
   if (f.kind === CHAPERONE) return false;
-  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.flock ? c.flock === f.flock : c.wall_ ? c.wall_ === f.wall : c.ward === f.id) && c.near !== false) return true;
+  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.flock ? c.flock === f.flock && (c.holds?.has(f.id) ?? true) : c.wall_ ? c.wall_ === f.wall : c.ward === f.id) && c.near !== false) return true;
   return false;
 }
 export function chaperone(world, V, [x, y, z], yaw, { wall = 0, ward = 0 }) {
@@ -108,6 +108,10 @@ export function alight(world, V, [x, y, z]) {
 }
 export const inFire = (V, x, y, z, more = 0) => (V.f.fires ?? []).some((o) => o.t > 0.3 && Math.hypot(o.x - x, o.z - z) < R.fire.r + more && Math.abs(o.y - y) < 0.7);
 export function stepRites(world, V, dt) {
+  { const h = world.horde;
+  // (whoever was in the bubble with her: each has a line of light to her, and a shield, for as long as they're no further off than that. The Groom, Dec 31: “there's no visual connection”)
+  for (const f of V.f.all.values()) if (f.kind === CHAPERONE && f.flock) { const i = slot(h, f.id); if (i >= 0) f.holds = new Set([...V.f.all.values()].filter((q) => { const n = q.flock === f.flock && q.kind !== CHAPERONE ? slot(h, q.id) : -1; return n >= 0 && Math.hypot(h.x[n] - h.x[i], h.z[n] - h.z[i]) < R.chaperone.reach; }).map((q) => q.id)); }
+  }
   const F = V.f;
   const h = world.horde;
   for (const o of F.fires ?? []) o.t -= dt;
@@ -176,7 +180,7 @@ export function wisher(world, V, f, i, dt, q) {
   face(h, i, x, z, 4, dt);
 }
 export const packRites = (world, V) => {
-  const wd = watching(V).filter((f) => f.near !== false).map((f) => { const p = wardAt(world, V, f); return p && [f.id, ...p.map(r1)]; }).filter(Boolean);
+  const wd = watching(V).filter((f) => f.near !== false).map((f) => { const p = wardAt(world, V, f); return p && [f.id, ...p.map(r1), ...(f.flock || f.wall_ ? [...V.f.all.values()].filter((q) => q.kind !== CHAPERONE && (f.flock ? q.flock === f.flock && (f.holds?.has(q.id) ?? true) : q.wall === f.wall_)).map((q) => q.id) : [])]; }).filter(Boolean);
   const fi = (V.f.fires ?? []).map((o) => [o.id, r1(o.x), r1(o.y), r1(o.z), r1(o.t)]);
   return { ...(wd.length ? { wd } : {}), ...(fi.length ? { fi } : {}) };
 };

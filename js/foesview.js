@@ -29,7 +29,7 @@ const MANY = { usher: 84, pallbearer: 36, lid: 48, glutton: 16, soloist: 9, watc
 const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
 const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
 const PALE = 0x7fd2ff; // (their fire, and what a Chaperone's got hold of them with)
-const WARD = 0xfff0c0; // (a Chaperone's: its own, and nobody else's, so you can see what's hers)
+const WARD = 0xffd060; // (a Chaperone's: its own, and nobody else's, so you can see what's hers)
 const WISH = [0x7fd2ff, 0xb9a0ff, 0x6ff0d8, 0xffffff]; // (what a Well-wisher sends)
 const SMALL = [0, 1, 4, 5, 7, 8]; // (the shots that go straight)
 
@@ -43,7 +43,7 @@ export class FoesView {
     this.troupes = Object.fromEntries(Object.entries(MANY).map(([k, n]) => { const t = new Troupe(game, L.cult, this.air, k, n); this.root.add(t.root); return [k, t]; }));
     this.franks = new SpaceFranks(game, this.root);
     this.own = [];
-    this.shots(), this.glass(), this.dirt(), this.rites(), (this.vurst = new VurstView(this)), (this.wards = new Strands(this.root, 4));
+    this.shots(), this.glass(), this.dirt(), this.rites(), (this.vurst = new VurstView(this)), (this.wards = new Strands(this.root, 40));
     this.lamps = [0, 1, 2, 3].map(() => Object.assign(view.lamp(V(0, -9999, 0), HOT, 7, 2), { k: 0 }));
     this.root.traverse((o) => (o.userData.moves = true));
   }
@@ -75,7 +75,7 @@ export class FoesView {
     // (nothing like icing: it doesn't crack. Lines, going round and up)
     this.ward = new THREE.InstancedMesh(this.keep(new THREE.CylinderGeometry(1, 1, 2, 9, 1, true)), this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time; varying vec3 vL;
       void main() { float a = atan(vL.x, vL.z); float l = step(.72, sin(vL.y * 11. - time * 6. + a)); float up = step(.8, sin(a * 7. + time)); float k = (.1 + .5 * l + .22 * up) * (1. - .55 * abs(vL.y));
-        gl_FragColor = vec4(vec3(1., .92, .68) * floor(k * 7. + .5) / 7., 1.); }` })), 26);
+        gl_FragColor = vec4(vec3(1., .78, .3) * floor(k * 7. + .5) / 7., 1.); }` })), 26);
     (this.ward.frustumCulled = false), (this.ward.count = 0), (this.ward.renderOrder = 4), this.root.add(this.ward);
     // the fire: what's burning; the edge of it, so you know where to be; and the flames
     const flat = this.keep(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2));
@@ -108,7 +108,10 @@ export class FoesView {
     // and who's being looked after, by whom: out of both its hands, and it lands on them; and when you shoot at them, that's where it comes from
     this.wards.begin();
     this.rang = Math.max(0, (this.rang ?? 0) - dt * 3);
-    for (const [id, x, y, z] of k.wd ?? []) { const g = this.game.dogs.get(id); if (!g) continue; for (const e of [-1, 1]) this.wards.put(_u.set(g.x - Math.sin(g.yaw) * 1 - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) * 1 + Math.sin(g.yaw) * 0.34 * e), _w.set(x, y, z), { color: WARD, r: 0.15 + 0.1 * this.rang, sag: -1.4, k: 1.05 + this.rang, t: this.t, speed: 1.5 + 2 * this.rang, seed: e * 0.25 }); const s = this.spot(); if (s) s.position.set(g.x, g.y + 2.4, g.z), s.scale.setScalar(6.5 + 0.8 * Math.sin(this.t * 4) + 4 * this.rang), s.material.color.set(WARD); }
+    for (const [id, x, y, z, ...who] of k.wd ?? []) { const g = this.game.dogs.get(id); if (!g) continue;
+      // (a line to each of them, from one hand or the other)
+      who.forEach((q, n) => { const o = this.game.dogs.get(q); const e = n % 2 ? 1 : -1; if (o) this.wards.put(_u.set(g.x - Math.sin(g.yaw) - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) + Math.sin(g.yaw) * 0.34 * e), _w.set(o.x, o.y + 1.9, o.z), { color: WARD, r: 0.075 + 0.06 * this.rang, sag: -0.7 - 0.1 * (n % 4), k: 1.1 + this.rang, t: this.t, speed: 1.5 + 2 * this.rang, seed: n * 0.37 }); });
+      if (!who.length) for (const e of [-1, 1]) this.wards.put(_u.set(g.x - Math.sin(g.yaw) * 1 - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) * 1 + Math.sin(g.yaw) * 0.34 * e), _w.set(x, y, z), { color: WARD, r: 0.15 + 0.1 * this.rang, sag: -1.4, k: 1.05 + this.rang, t: this.t, speed: 1.5 + 2 * this.rang, seed: e * 0.25 }); const s = this.spot(); if (s) s.position.set(g.x, g.y + 2.4, g.z), s.scale.setScalar(6.5 + 0.8 * Math.sin(this.t * 4) + 4 * this.rang), s.material.color.set(WARD); }
     this.wards.end();
   }
   // --- The bubbles (veilorb.js), and the icing shells ---

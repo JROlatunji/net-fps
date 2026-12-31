@@ -320,6 +320,13 @@ const TESTS = {
     const hurt = (f, by) => { const was = c.h.hp[c.i(f)]; damageHotdog(c.h, c.i(f), 40, 0, 0, 0, 0, c.w.events, 'p0', 'gun', 0); return by ? was - c.h.hp[c.i(f)] : 0; };
     c.w.players.forEach((p) => (p.c.invincible = true)), c.run(0.1), c.at(0, D.at[0] + 1.5, 0, -182 - D.at[2]), c.run(0.1), assert.equal(hurt(u, 1), 0), damageHotdog(c.h, c.i(D), 1e5, 0, 0, 0, 0, c.w.events, 'p0', 'gun', 0), assert.ok(D.dome > 0, 'and there is no opening it yet');
     damageHotdog(c.h, c.i(chap), 1e5, 0, 0, 0, 0, c.w.events, 'p0', 'gun', 0), c.run(0.1), assert.ok(hurt(u, 1) > 20, 'till she is gone');
+    // and there's a line from her to every one of them, and to nobody else; and it goes as far as it goes
+    const l = game(['groom'], 'bottom'), E = muster(l.w, l.V, 0, PLAN(4), 4, true).find((o) => o.key === 'D');
+    l.w.players.forEach((p) => (p.c.invincible = true)), l.at(0, 0, 0, 3), l.run(0.1);
+    const mine = () => [...l.V.f.all.values()].filter((f) => f.flock === E.id && f.kind !== CHAPERONE), lit = () => l.V.rites().wd[0].slice(4).sort();
+    assert.ok(mine().length > 3), assert.deepEqual(lit(), mine().map((f) => f.id).sort());
+    burst(l.w, E), l.run(0.1); const one = mine().find((f) => f.kind === USHER); l.h.x[l.i(one)] = 0, l.run(0.05), assert.ok(!lit().includes(one.id) && lit().length > 2, 'too far off');
+    const hp = l.h.hp[l.i(one)]; damageHotdog(l.h, l.i(one), 30, 0, 0, 0, 0, l.w.events, 'p0', 'gun', 0), assert.ok(l.h.hp[l.i(one)] < hp, 'so you can hurt it');
 
     const v = game(['groom', 'maid', 'bestman', 'caterer'], 'vurst');
     v.w.players.forEach((p) => (p.c.invincible = true)), v.quiet();
@@ -364,6 +371,7 @@ const TESTS = {
       for (let t = 0; t < 26; t += 0.5) stand(), g.run(0.5); const now = hid(), sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
       assert.ok(sum(was) - sum(now) >= 3, `${sum(was) - sum(now)} came out`), assert.ok(g.what('slip').length >= 3);
       for (const [id, k] of was) assert.ok(now.get(id) >= Math.max(1, Math.floor(k * 0.4)), 'and there is always something left in there');
+      assert.ok([...g.V.f.all.values()].filter((f) => f.kind !== CHAPERONE && !f.hid && f.kind !== WATCHER).every((f) => !f.flock), 'and nobody out here has a Chaperone in there looking after them');
     }
     const g = game(['groom'], 'vurst');
     g.P(0).c.invincible = true, g.quiet(); const o = muster(g.w, g.V, 0, PLAN(1), 1, true);
