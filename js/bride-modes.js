@@ -16,13 +16,19 @@ export class Lesson {
     if(s.phase==='walk'){
       if(inputs[seat]&up)this.lift=true;
       if(this.lift && inputs[seat]&(up===2?1:2))this.plant=true;
-    }else if(s.phase==='release' && !inputs[seat]){
-      this.takeoff=null;
-      Object.assign(s,{phase:'jump',special:'whip',left:.5,jumpVotes:0,jumped:false,queued:false});
+    }else if(s.phase==='release'){
+      this.neutral=!inputs[seat];
     }
   }
   update(sim){
     const s=this.state;
+    // Crossing the stick centre during a stride is not a jump request.
+    if(s.phase!=='release' || !this.neutral || sim.down || sim.recovery)this.rest=null;
+    else this.rest??=sim.t;
+    if(this.rest!=null && sim.t-this.rest>=.25 && sim.footContacts().some(Boolean)){
+      this.takeoff=null;
+      Object.assign(s,{phase:'jump',special:'whip',left:.5,jumpVotes:0,jumped:false,queued:false});
+    }
     if(sim.down || sim.recovery){
       if(s.phase==='jump')s.phase='release';
       s.special=null;
@@ -126,8 +132,8 @@ export function brideModes(view){
       const knee=practice.mine===3||practice.mine===4;
       tip.textContent=sim.down||sim.recovery?'Getting up…':phase==='done'?'Jump cleared!':
         !knee && practice.mine<6?'Select a knee or hip':
-        phase==='walk'?'1 / 2   Walk · Alternate ↑ and ↓':
-        phase==='release'?'2 / 2   Release to plant':'2 / 2   Jump · Tap ↑';
+        phase==='walk'?'1 / 2   Walk · ↑ ↓ Repeat':
+        phase==='release'?'2 / 2   Let go to stop':'2 / 2   Jump · Tap ↑';
     }
     if(!home){
       markers(sim.inputs,practice.mine);

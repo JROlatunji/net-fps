@@ -102,7 +102,7 @@ export class Brawl {
   drive(inputs,occupied) {
     let swordTarget;
     const trunk=this.torso;
-    // Ordinary practice has continuous balance. Bridezilla braces on release.
+    // Ordinary practice has continuous balance. Bridezilla uses grounded support.
     const a=trunk.getAngle();
     if (!this.straightArms && !this.down) trunk.applyTorque(clamp(-4000*a-1960*trunk.getAngularVelocity(),-1930,1930),true);
     const limp=this.down && (!this.straightArms || !inputs.some(Boolean));
@@ -121,6 +121,10 @@ export class Brawl {
         [joint.getJointAngle()+wrap(shoulder-joint.getJointAngle()),0,0] : i<2 ?
         [(i===0 ? -.55 : .15)+1.08*x,(i===0 ? .6 : .86)+(y<0 ? .65 : 1.01)*y,-.13*y] :
         [0.12+0.71*x,-0.23+(y<0?1.14:0.23)*y,0.11+0.69*z];
+      // Keep the supporting bot hip beneath the body on long holds.
+      if(legAim && this.kneeStep && !hipAim && !(occupied & (1<<upper))){
+        goals[0]=x>0 ? .75 : x<0 ? -.18 : .12;
+      }
       if (i<2) {
         goals[1]=clamp(goals[1],0,2.06);
         const {j,torque}=this.motors[12+i];
@@ -211,23 +215,40 @@ export class Brawl {
     j.getBodyA().applyTorque(-effort,true);
   }
 
-  // Releasing the leg controls braces the torso over the supporting foot.
-  // Yield immediately to another step, a trip or an arm-assisted recovery.
+  // A reversal transfers weight to the other boot. Keep supporting the
+  // torso between steps, but never create more steps from a held input.
   plant(inputs,occupied){
     const seats=[6,3,7,4];
+    this.kneeStep=false;
     if(this.down || this.recovery || (this.enemy?.state.phase==='strike' && this.enemy.state.success===false)){
-      this.braceUntil=0;
+      this.braceUntil=this.lastKnee=this.pushUntil=0;
       return;
     }
-    if(seats.some(i=>(occupied & (1<<i)) && (inputs[i]&15))){
+    const knees=[3,4];
+    const held=i=>occupied & (1<<i);
+    const knee=knees.find(i=>held(i) && (inputs[i]&3));
+    if(knee!==undefined){
+      this.kneeStep=true;
+      const direction=axis(inputs[knee])*(knee===3?1:-1);
+      if(this.lastKnee && this.lastKnee!==direction)this.pushUntil=this.t+.42;
+      this.lastKnee=direction;
+      this.transferUntil=this.t+.2;
       this.braceUntil=this.t+2;
-      return;
+    }else{
+      // Allow a thumb to cross neutral between up and down.
+      if(this.t>this.transferUntil)this.lastKnee=this.pushUntil=0;
+      if(seats.some(i=>(occupied & (1<<i)) && (inputs[i]&15))){
+        this.braceUntil=this.t+2;
+        return;
+      }
+      if(seats.some(i=>inputs[i]))return;
     }
-    if(!this.braceUntil || this.t>=this.braceUntil || seats.some(i=>inputs[i]) || !this.footContacts().some(Boolean))return;
+    if(!this.braceUntil || (this.t>=this.braceUntil && !knees.some(held)) || !this.footContacts().some(Boolean))return;
     const body=this.torso;
     const tilt=wrap(body.getAngle());
+    const speed=this.kneeStep && this.t<this.pushUntil ? 3 : 0;
     body.applyTorque(clamp(-13500*tilt-3400*body.getAngularVelocity(),-4500,4500),true);
-    body.applyForceToCenter(Vec2(clamp(-750*body.getLinearVelocity().x,-2200,2200),0),true);
+    body.applyForceToCenter(Vec2(clamp(750*(speed-body.getLinearVelocity().x),-2200,2200),0),true);
   }
 
   step(inputs=[],occupied=0) {

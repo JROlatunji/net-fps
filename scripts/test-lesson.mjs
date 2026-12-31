@@ -38,3 +38,22 @@ for(const seat of [3,4,6,7]){
   }
 }
 console.log('All four leg seats stayed upright after release at five cadences.');
+
+// Sustain a walk for ten seconds, including smooth joystick crossings.
+// Continuing to walk after reaching the marker must not queue a jump.
+for(const seat of [3,4]){
+  for(const stride of [12,17,22,30,40,55,75,100]){
+    for(const smooth of [false,true]){
+      const sim=new Drill(true);
+      sim.enemy=new Lesson();
+      for(let i=0;i<900;i++){
+        const up=smooth?Math.sin(i*Math.PI/stride):Math.floor(i/stride)%2?-1:1;
+        sim.freeStep(pilotMovement(seat,up,0,false,true),seat);
+        assert.equal(sim.down,0);
+      }
+      assert.ok(sim.torso.getPosition().x>6);
+      assert.equal(sim.enemy.state.phase,'release');
+    }
+  }
+}
+console.log('Both knees walked for ten seconds at eight cadences with direct and smooth reversals.');
