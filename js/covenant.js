@@ -176,9 +176,10 @@ export function covenant(crew, lambert, split = false, bridal = false) {
     b.plate(pearl, trim, 0, 0.2, [[0.8,0.09],[1.47,0.28],[1.93,1.06],[1,0.63]], s);
   }));
 
+  const ivory=[0x9d7591,0xfff1ef,0xffffff,gold,0xff447c];
   for (const arm of [true,false]) for (const s of sides) {
     const u = unit((s < 0 ? 'Right ' : 'Left ') + (arm ? 'gauntlet' : 'boot'), 0, -0.83, 1.04);
-    const [shade, paint, bright, foil, beam] = split && arm ?
+    const [shade, paint, bright, foil, beam] = bridal && arm ? ivory : split && arm ?
       ARMS[gunOf(crew[chains[u.n-1][0]].char)-1].colours : u.colors;
     u.side = s;
     u.arm = arm;
@@ -187,7 +188,7 @@ export function covenant(crew, lambert, split = false, bridal = false) {
     u.hinge.add(u.seat);
     port(u, 1);
     u.upper = build(u.frame, b => {
-      const [shade, paint, bright, foil, beam] = split ?
+      const [shade, paint, bright, foil, beam] = bridal && arm ? ivory : split ?
         ARMS[gunOf(crew[chains[u.n-1][0]].char)-1].colours : u.colors;
       b.hull(ink, [-2.65,0.43,0.48], [-2,0.62,0.68], [-0.3,0.79,0.74,0,0,steel], [0.25,0.55,0.6]);
       b.hull(bright, [-1.87,0.6,0.66], [-1.63,0.8,0.76,0,0,foil], [-0.42,0.84,0.84]);
@@ -256,7 +257,7 @@ export function covenant(crew, lambert, split = false, bridal = false) {
     u.body=sword ? 14 : 16;
     u.guards=[];
     u.plates=[];
-    const [shade,paint,bright,foil,beam]=u.colors;
+    const [shade,paint,bright,foil,beam]=bridal ? ivory : u.colors;
     const face=u.face=group(u.frame);
     face.add(u.seat);
     u.seat.position.set(0,sword ? 1.32 : .22,sword ? .49 : .53);

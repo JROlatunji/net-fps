@@ -43,7 +43,7 @@ export function bridezilla(core,pilots,rig){
     return m;
   });
   // A jewelled tiara and a pair of pearl sprays.
-  const crown=group(core.seat,0,1.02,.28);
+  const crown=group(heart,0,1.25,.02);
   for(let i=-3;i<=3;i++){
     const height=1.32-.19*Math.abs(i);
     const spire=mesh(crown,new T.ConeGeometry(.31,height,5),gold,i*.31,height*.42,-Math.abs(i)*.08);
@@ -58,31 +58,127 @@ export function bridezilla(core,pilots,rig){
     }
     mesh(crown,bead,gold,side*1.09,0,.27).scale.setScalar(.16);
   }
-  // Fluted gown panels swing open around the hip pivots. The split hem
-  // keeps the knees and feet visible in the side-on fight.
-  const skirt=group(core.frame,0,-1.65,0);
-  const panels=[];
-  for(let i=0;i<14;i++){
-    const a=i*tau/14;
-    const pivot=group(skirt,1.55*Math.sin(a),0,1.14*Math.cos(a));
-    pivot.rotation.y=a;
-    const length=3.45-1.8*Math.cos(a);
-    const plate=group(pivot);
-    const shape=new T.Shape();
-    shape.moveTo(-.34,0);shape.lineTo(.34,0);shape.lineTo(.92,-length*.79);
-    shape.lineTo(0,-length);shape.lineTo(-.92,-length*.79);shape.closePath();
-    const geo=new T.ShapeGeometry(shape);
-    mesh(plate,geo,gold);
-    mesh(plate,geo,i%2?pearl:lining,0,-.03,.045).scale.set(.89,.93,1);
-    mesh(plate,gem,shine,0,-length*.77,.08).scale.set(.14,.23,.13);
-    panels.push(plate);
+  // Form the neckline around the pilot, with an articulated train below it.
+  // Only the old helmet is hidden. Grace stays attached to the torso pivot.
+  core.seat.visible=false;
+  const satin=new T.MeshLambertMaterial({color:0xfaf5ff,emissive:0x322a3d,side:T.DoubleSide});
+  const corset=group(core.frame,0,0,.05);
+  const shape=new T.Shape();
+  shape.moveTo(0,-.78);
+  shape.bezierCurveTo(-.5,-.29,-1.08,.21,-.67,.66);
+  shape.bezierCurveTo(-.42,.88,-.09,.72,0,.48);
+  shape.bezierCurveTo(.09,.72,.42,.88,.67,.66);
+  shape.bezierCurveTo(1.08,.21,.5,-.29,0,-.78);
+  const heartCut=new T.ExtrudeGeometry(shape,{depth:.2,bevelSize:.1,bevelThickness:.12,bevelSegments:1,curveSegments:7});
+  for(const side of [-1,1]){
+    const cup=mesh(corset,bead,satin,side*.97,.99,.86);
+    cup.scale.set(1.38,1.22,.97);
+    cup.rotation.z=side*.38;
+    const loop=mesh(corset,bead,ruby,side*.98,-1.34,-1.71);
+    loop.scale.set(1.78,.83,.56);
+    loop.rotation.z=side*.23;
   }
-  const belt=ring(skirt,1.34,.18,gold);
-  belt.rotation.x=Math.PI/2;
-  belt.scale.y=.78;
+  mesh(corset,heartCut,gold,0,.47,1.81);
+  mesh(corset,heartCut,ruby,0,.47,2.07).scale.setScalar(.79);
+  const belt=mesh(corset,new T.CylinderGeometry(1.57,1.77,.63,36),ruby,0,-1.33,0);
+  belt.scale.z=.82;
+  mesh(corset,gem,gold,0,-1.33,1.48).scale.set(.5,.5,.21);
+  // Gathered satin with two tiers of scalloped flounces. The front opens
+  // in side view as a high-low hem so the boot contact is still visible.
+  const skirt=group(core.frame,0,-1.4,0);
+  const rows=[
+    [0,.94,satin],[.91,.98,pearl],[.975,1,gold],[.78,.808,lining],
+    [0,.58,pearl],[.57,.63,lining],[.62,.643,gold],[.635,.70,satin]
+  ];
+  const pleats=96;
+  const skirts=rows.map(([top,bottom,mat],i)=>{
+    const slices=i===0||i===4?10:2;
+    const geo=new T.PlaneGeometry(1,1,pleats,slices);
+    mesh(skirt,geo,mat).frustumCulled=false;
+    return {geo,mat,top,bottom,slices,tier:i>=4,offset:(i%4)*.042};
+  });
+  const trim=new T.InstancedMesh(bead,pearl,pleats);
+  trim.frustumCulled=false;
+  skirt.add(trim);
+  const trimMatrix=new T.Matrix4();
+  let lastCut=-1;
+  function tailor(cut){
+    if(lastCut===cut)return;
+    lastCut=cut;
+    for(const {geo,mat,top,bottom,slices,tier,offset} of skirts){
+      const attr=geo.attributes.position;
+      for(let i=0;i<=pleats;i++){
+        const a=i*tau/pleats;
+        const front=(1+Math.cos(a))/2;
+        const folds=Math.cos(16*a),scallop=.5+.5*Math.cos(8*a);
+        const length=8.8-1.25*front-cut*5.05*Math.min(1,front*1.65);
+        for(let j=0;j<=slices;j++){
+          const v=top+(bottom-top)*j/slices;
+          const width=1.51+(4.65-1.26*cut*front)*Math.pow(v,.69);
+          const r=width+(.08+.24*v)*folds+offset+(tier ? .18+.64*v:0);
+          const y=-length*v+v*v*(tier?1.42:.63)*scallop;
+          attr.setXYZ(j*(pleats+1)+i,Math.sin(a)*r,y,.83*Math.cos(a)*r-cut*v*.56);
+        }
+      }
+      if(mat===lining && !tier){
+        for(let i=0;i<pleats;i++){
+          const k=pleats+1+i;
+          const radius=i%4===0 ? .12 : .073;
+          trimMatrix.makeScale(radius,radius,radius);
+          trimMatrix.setPosition(attr.getX(k)*1.012,attr.getY(k),attr.getZ(k)*1.012);
+          trim.setMatrixAt(i,trimMatrix);
+        }
+        trim.instanceMatrix.needsUpdate=true;
+      }
+      attr.needsUpdate=true;
+      geo.computeVertexNormals();
+    }
+  }
+  // Batch the satin petals and pearl centres of each spray into one draw.
+  function garland(parent,flowers){
+    const buds=new T.InstancedMesh(bead,new T.MeshLambertMaterial(),flowers.length*11);
+    const part=new T.Object3D();
+    let n=0;
+    for(const [x,y,z,r,color] of flowers){
+      for(let i=0;i<11;i++){
+        const a=i*2.4,d=i<6 ? .59:i<10 ? .27:0;
+        part.position.set(x+r*d*Math.cos(a),y+r*d*Math.sin(a),z+r*(i<6?0:i<10 ? .29:.48));
+        part.rotation.set(.24*Math.cos(a),.24*Math.sin(a),a+.8);
+        part.scale.set(i<6 ? .65:.34,i<6 ? .43:.25,.28).multiplyScalar(r);
+        part.updateMatrix();
+        buds.setMatrixAt(n,part.matrix);
+        buds.setColorAt(n++,new T.Color(i===10?0xffba46:color));
+      }
+    }
+    parent.add(buds);
+  }
+  const blossoms=[0xff628b,0xfff9f1,0xcf1648,0xffcedb];
+  garland(heart,Array.from({length:11},(_,i)=>{
+    const a=i*Math.PI/10;
+    return [1.28*Math.cos(a),1.24*Math.sin(a),.19,i%2 ? .23:.32,blossoms[i%4]];
+  }));
+  const earrings=new T.InstancedMesh(bead,pearl,18);
+  for(let i=0;i<18;i++){
+    const j=i%9,d=i<9?1:-1;
+    const matrix=new T.Matrix4().makeScale(.093,.105,.095);
+    earrings.setMatrixAt(i,matrix.setPosition(d*(1.29-j*.042),-.21-j*.107,.22));
+  }
+  heart.add(earrings);
+  for(const side of [-1,1]){
+    mesh(heart,gem,shine,side*.95,-1.28,.2).scale.set(.13,.26,.13);
+  }
+  garland(corset,Array.from({length:9},(_,i)=>{
+    const a=(i-4)*.41;
+    return [1.68*Math.sin(a),-1.37+.19*Math.abs(Math.sin(a)),1.45*Math.cos(a),i===4 ? .43 : .27,blossoms[(i+2)%4]];
+  }));
+  const flowers=group(pilots.find(u=>u.tool==='shield').face,0,0,.57);
+  garland(flowers,Array.from({length:15},(_,i)=>{
+    const a=tau*i/15;
+    return [1.92*Math.sin(a),1.74*Math.cos(a)+.43,.12,i%2 ? .48:.6,blossoms[i%4]];
+  }));
   // The pleated veil streams behind the helmet, with scallops and gold
   // edging sewn into the same animated surface.
-  const veil=group(core.seat,0,1.04,-1.23);
+  const veil=group(core.frame,0,4.72,-.26);
   const cloth=new T.PlaneGeometry(1,1,24,18);
   const lace=new T.MeshBasicMaterial({color:0xfff9ec,transparent:true,opacity:.66,depthWrite:false,side:T.DoubleSide});
   mesh(veil,cloth,lace).frustumCulled=false;
@@ -112,9 +208,11 @@ export function bridezilla(core,pilots,rig){
     const stage=ease(t,4.64,6.06);
     core.frame.scale.setScalar(Math.max(.001,stage));
     heart.visible=t>=3.8;
-    heart.position.z=1.92+.77*ease(t,13.25,15);
+    const turn=ease(t,13.25,15);
+    heart.position.y=.55+3.15*stage;
+    heart.position.z=1.92-stage*1.16+turn*1.02;
     heart.scale.setScalar(1+.18*stage);
-    heart.rotation.y=-Math.min(core.travel.rotation.y,1.04);
+    heart.rotation.y=-core.travel.rotation.y*.84;
     glass.material.map=t<4.69?calm:ready;
     sockets.forEach((m,i)=>{
       const u=pilots[i],beam=beams[i];
@@ -148,15 +246,21 @@ export function bridezilla(core,pilots,rig){
       petals.instanceMatrix.needsUpdate=true;
     }
     crown.scale.setScalar(.01+.99*ease(t,9.75,10.92));
-    panels.forEach((p,i)=>p.rotation.x=-.29-.68*ease(t,7.4,8.65)-.045*Math.sin(time*3+i));
+    const gown=ease(t,9.5,11.22);
+    skirt.visible=flowers.visible=gown>0;
+    flowers.scale.setScalar(gown);
+    skirt.scale.set(gown,gown,gown);
+    skirt.rotation.z=.023*Math.sin(time*2.5);
+    if(skirt.visible)tailor(turn);
     const spread=ease(t,9.9,11.6);
+    veil.position.z=-.26+turn*1.18;
     veil.visible=spread>0;
     if(!veil.visible)return;
     for(let j=0;j<=18;j++)for(let i=0;i<=24;i++){
       const v=j/18,u=i/12-1;
-      const x=u*(.87+v*(3.2+4.4*(1-ease(t,13.2,15))));
-      const y=-v*(8.5+.45*Math.cos(u*4*Math.PI))+.31*v*Math.sin(time*3+u*4+v*7);
-      const z=-v*(7.1+.82*Math.sin(v*5+time*2))+.25*Math.cos(u*5*Math.PI);
+      const x=u*(.97+Math.sqrt(v)*(6.4+4.7*(1-turn)));
+      const y=-v*(13.9+.69*Math.cos(u*4*Math.PI))+v*(2.3*u*u+.65*Math.sin(time*2+u*4+v*7));
+      const z=-v*(11.6+1.4*Math.sin(v*5+time*2))+(.27+v*.55)*Math.cos(u*7*Math.PI);
       pos.setXYZ(j*25+i,x,y*spread,z*spread);
       if(i===0||j===18||i===24)hem.setXYZ(i===0?j:j===18?18+i:60-j,x,y*spread,z*spread);
     }
