@@ -12,14 +12,15 @@ import { balanceFor, easeOf } from './cakebalance.js';
 import { SAYS, lasts } from './doomed.js';
 import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
-import { comeOut, muster, waves } from './ranks.js';
+import { comeOut, muster, trickle, waves } from './ranks.js';
+import { once } from './overheard.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
 
 export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
   vurst: 50, futlong: 125, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
-  first: 2.2, // s till anybody moves
+  first: 1.4, // s till anybody moves
   chaps: [0, 1, 2, 2, 2, 3, 3, 4, 4], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
@@ -106,18 +107,22 @@ function procession(world, V, at, lids, ushers, posts, aisle = 0) {
   }
   return w;
 }
-// The bottom: a few loose ones, from in front, and a few more every so often; and the rest are in the bubbles, and leave you be till you're in there with them. Nothing new comes for the last ten seconds or so before he does
-function bottom(world, V, dt, { many, next }) {
+// The bottom: a mob of them, straight at you; and then there's the bubbles, and they leave you be till you're in there with them, but for a few at a time who come out after you (ranks.js trickle)
+function bottom(world, V, dt, { many, up, next }) {
   if (!V.started) {
-    const [open, hid] = troops(V, 0, many);
+    const open = balanceFor(many).foes[0][0], [, hid] = troops(V, 0, many); // (however many goes you've had, it's the whole mob: that's the best bit)
     (V.started = true), muster(world, V, 0, [open, hid], many, true);
-    V.loose = waves(many, open).flatMap(([at, who]) => who.map((what, k) => [at + 0.8 * k, what]));
+    V.loose = waves(many, open).flatMap(([at, who]) => who.map((what, k) => [at + (at ? (5 * k) / who.length : 0), what]));
+    V.loose = V.loose.filter(([at, what]) => at >= 5 || void comeOut(world, V, what, true)); // (the first of them are there when you are)
   }
   while (V.loose?.length && V.loose[0][0] <= V.legT) comeOut(world, V, V.loose.shift()[1]);
+  trickle(world, V, dt, many, up);
   if (V.legT > 0.7 && !V.told) (V.told = 1), says(world, 'five1');
+  if (V.legT > 16 && V.told === 1 && (V.orbs ?? []).some((f) => f.dome > 0)) (V.told = 2), once(world, V, 'gulp1');
   if (V.spent >= T.vurst) next('vurst');
 }
-function vurst(world, V, dt, { many, next }) {
+function vurst(world, V, dt, { many, up, next }) {
+  trickle(world, V, dt, many, up);
   if (!V.started) (V.started = true), wakeBoss(world, V, 'vurst', many);
   // (his vow, from the jumps: the Groom's own words)
   if (V.legT > 0.35 && V.vowed !== 1) (V.vowed = 1), says(world, 'w_v');

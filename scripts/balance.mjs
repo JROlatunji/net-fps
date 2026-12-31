@@ -97,7 +97,7 @@ if (!isMainThread) {
       // (too much lost on it: less of it. On the first, whoever's in the bubbles is what kills you before he's there, and he's what does after)
       const off = m.lost.map((q, t) => Math.max(-0.35, Math.min(0.35, 0.22 * (want[t] - q))) * step);
       const early = Math.max(-0.3, Math.min(0.12, 0.35 * (0.35 * goal - m.before))) * step;
-      S.foes = S.foes.map((p, t) => p.map((q) => Math.max(1, q * Math.exp(t ? off[t] : early))));
+      S.foes = S.foes.map((p, t) => p.map((q, k) => (t || k ? Math.max(1, q * Math.exp(t ? off[t] : early)) : q)));
       S.boss = S.boss.map((q, t) => { const b = m.s.boss[t]; const long = b.met >= 4 ? 0.35 * Math.log(LAST(S.n)[t] / Math.max(5, b.long)) * step : 0; const by = off[t] + Math.max(-0.35, Math.min(0.35, long)); return Math.max(0.05, q * Math.exp(b.long > SPONGE - 6 * t ? Math.min(0, by) : by)); });
       const some = [...S.past.slice(-2), S];
       found[S.n] = { foes: S.foes.map((p, i) => p.map((_, k) => Math.round(mean(some.map((o) => o.foes[i][k]))))), boss: S.boss.map((_, i) => +mean(some.map((o) => o.boss[i])).toFixed(3)), goes: m.goes };

@@ -29,7 +29,7 @@ export const P = {
   mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
-export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again'];
+export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again', 'eat'];
 export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048, hid: 4096, fed: 8192 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple', [CHAPERONE]: 'chaperone', [CANDLE]: 'candle', [WISHER]: 'wisher' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
@@ -272,8 +272,8 @@ function shatter(world, V, f) {
     if (!h.on[i] || h.id[i] === f.id || Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) > f.R + 0.6) continue;
     const o = V.f.all.get(h.id[i]);
     // (its heart's gone, and they reel. Or its time was up, and they're straight out of there)
-    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), doing(o, 'reel', f.late ? 0.35 : f.torn ? 1.2 : P.dome.reel);
-    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = f.torn ? 1.2 : P.dome.reel));
+    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), f.torn && (o.cd = 0.2 + 0.7 * world.rand()), doing(o, 'reel', f.late ? 0.35 : f.torn ? 0.4 : P.dome.reel); // (torn: one of the bosses did it, and there's no catching them on the hop. Yours to do is the easy way: the Groom, Dec 31, “Vurst bursting a bubble is a difficulty spike”)
+    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = f.torn ? 0.4 : P.dome.reel));
   }
 }
 export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {

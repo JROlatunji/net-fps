@@ -64,7 +64,7 @@ export class FoesView {
     this.glow = Array.from({ length: 96 }, () => this.view.sprite(HOT, 6));
     const g = this.keep(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
     const beam = () => { const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock, k: { value: 0 }, c: { value: new THREE.Color(HOT) } }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform float k; uniform vec3 c; varying vec3 vL; void main() { float a = k * (.7 + .3 * sin(vL.z * 60. - time * 40.)); a = ceil(a * 5.) / 5.; gl_FragColor = vec4(mix(c, vec3(1.), max(0., k - .7) * 2.) * a, 1.); }' }))); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4); this.root.add(m); return m; };
-    this.beams = Array.from({ length: 12 }, beam);
+    this.beams = Array.from({ length: 18 }, beam);
     // where Fûtlong's looking: a strip of it, along whatever's under it
     this.lane = make(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT }), 70, 3);
     this.rings = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(this.ringGeo ??= this.keep(new THREE.RingGeometry(0.86, 1, 20).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT, side: THREE.DoubleSide }))); m.visible = false; this.root.add(m); return Object.assign(m, { t: 9, big: 1, long: 0.5 }); });
@@ -212,15 +212,17 @@ export class FoesView {
       if (!T) continue;
       o.now ??= new Pose(T.J), (o.want ??= new Pose(T.J));
       const to = a?.[4] && this.view.where(a[4]);
-      const pose = { do: what, t: o.t, time: time + (name === 'pallbearer' ? 0 : 0), id: o.some, v: o.v, ph: o.ph, way: o.way || 1, led: flags & FLAG.led, mad: flags & FLAG.mad, her: flags & FLAG.her, first: o.first, was: o.was, quick: isBoss && boss.what === 'vurst' ? VURST.quick[Math.min(2, boss.stage)] : 1, row: g.kind === COUPLE && this.rows?.get(id) > this.t, pitch: to ? Math.atan2(to.y + 1 - g.y - 1.6, Math.hypot(to.x - g.x, to.z - g.z)) : 0, solo: false };
+      const pose = { do: what, t: o.t, time: time + (name === 'pallbearer' ? 0 : 0), id: o.some, v: o.v, ph: o.ph, way: o.way || 1, led: flags & FLAG.led, mad: flags & FLAG.mad, her: flags & FLAG.her, first: o.first, was: o.was, quick: isBoss && boss.what === 'vurst' ? VURST.quick[Math.min(2, boss.stage)] : 1, hungry: isBoss && Boolean(this.vurst.meal), row: g.kind === COUPLE && this.rows?.get(id) > this.t, pitch: to ? Math.atan2(to.y + 1 - g.y - 1.6, Math.hypot(to.x - g.x, to.z - g.z)) : 0, solo: false };
       POSES[name](o.want.clear(), T.rig, pose);
       o.now.ease(o.want, o.fresh ? 1 - Math.exp(-(isBoss && boss.what === 'vurst' ? (o.t < 0.12 ? 26 : 60) : ['bash', 'fire', 'kick'].includes(what) ? 40 : 17) * dt) : 1), (o.fresh = true);
-      const size = SIZE[name] ?? 1;
+      const size = (SIZE[name] ?? 1) * (isBoss && name === 'carver' ? this.vurst.big ?? 1 : 1); // (he's bigger for every bubble he's had)
       _q.setFromAxisAngle(Y, g.yaw + Math.PI);
       _m.compose(_p.set(g.x, g.y, g.z), _q, _s.setScalar(size));
       // its light: flares just before it goes for you, and wide open if you've got it reeling
-      const eyeK = name === 'starer' && what === 'come' ? (o.t < 1.7 ? 0 : 2.6 - 1.2 * clamp((o.t - 3) / 2)) : name === 'starer' && what === 'dying' ? (o.t < 2.4 ? 3 + 0.5 * Math.sin(o.t * 40) : Math.max(0, 1 - 2 * (o.t - 2.6))) : what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'stun' ? 3 + 0.6 * Math.sin(o.t * 11) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
-      T.put(_m, o.now, { seed: o.some, flash: g.flash * (isBoss ? 0.12 : 0.7), eye: eyeK, tint });
+      const eyeK = isBoss && name === 'carver' && !(boss.shield > 0) && !['eat', 'stun', 'emerge', 'dying'].includes(what) ? 0.3 + 0.25 * Math.sin(o.t * 23) * Math.sin(o.t * 7) : name === 'starer' && what === 'come' ? (o.t < 1.7 ? 0 : 2.6 - 1.2 * clamp((o.t - 3) / 2)) : name === 'starer' && what === 'dying' ? (o.t < 2.4 ? 3 + 0.5 * Math.sin(o.t * 40) : Math.max(0, 1 - 2 * (o.t - 2.6))) : what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'stun' ? 3 + 0.6 * Math.sin(o.t * 11) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
+      // (Vurst's got next to no light of his own: it's all out of the bubbles, vurstarmour.js)
+      const dim = isBoss && name === 'carver' ? (this.vurst.dim = (this.vurst.dim ?? 0) + ((boss.shield > 0 ? 0 : what === 'eat' ? 0.85 * (1 - clamp(o.t / VURST.eat.gulp)) : 0.85) - (this.vurst.dim ?? 0)) * (1 - Math.exp(-6 * dt))) : 0;
+      T.put(_m, o.now, { seed: o.some, flash: g.flash * (isBoss ? 0.12 : 0.7), eye: eyeK, tint: dim > 0.02 ? [0.015, 0.06, 0.1, dim] : tint });
       view.poses.set(id, { kind: name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
       if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
       if (was & FLAG.lid && !(flags & FLAG.lid)) this.lids.push({ p: V(g.x - Math.sin(g.yaw) * 0.7, g.y + 0.6, g.z - Math.cos(g.yaw) * 0.7), v: V(0, 5, 0), q: _q.clone(), t: 0, to: this.up(3 + 7 * o.some, true) }), this.hear('clang', 1, 0, 0.6, g);
@@ -450,6 +452,7 @@ export class FoesView {
       case 'trip': this.hear('knocked', 0.5, 0, 1.4, at), this.hear('sdLand', 0.4, 0.2, 1.6, at); return true;
       case 'hat': this.hear('bell', 0.5, 0, 1.9, at); return true;
       case 'tug': { const f = { x: PLUG.x, z: PLUG.z }; this.hear('sdSlurp', 0.8, 0, 1.4, f), this.hear('sour', 0.8, 0, 0.7, f), this.crumble(V(PLUG.x, PLUG.y + 1.4, PLUG.z + 0.6), [0xff8a3a, 0xffffff], 14, 5, 0.12); return true; }
+      case 'slip': { const o = this.orbs.where(e.id); if (o) this.orbs.hit(e.id, _p.set(e.x + (o.position.x - e.x) * 0.15, o.position.y + 1.1, e.z + (o.position.z - e.z) * 0.15)); this.crumble(V(e.x, 1.1, e.z), [0x6bccff, 0xffffff], 8, 4, 0.14), this.hear('sour', 0.45, 0, 1.5, e); return true; }
       case 'marked': this.orbs.mark(e.id, e.long), this.hear('sour', 0.9, 0, 0.6, at), this.hear('bell', 0.6, 0, 0.4, at); return true;
       case 'overture': this.song.overture(e.long), this.hear('thunder', 1, 0, 0.4), this.hear('organ', 0.9, 0.4, 0.5); return true;
       case 'phrase': this.song.phrase(e); return true;

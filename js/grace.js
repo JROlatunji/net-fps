@@ -690,3 +690,14 @@ Object.assign(LINES, {
   doom2: ['The cake', 'None held me up. So all shall have their share.'],
   doom3: ['Grace', 'Jamal? I can see it from our window.', 'calm'], // (she's in New York)
 });
+
+// Level 3's last fight again: the bubbles, and what Vurst does with them (overheard.js has when). That Grace says something about it is the Groom's (Dec 31: “There is an animation and grace commentary about Vurst eating a bubble and
+// becoming shielded”). The words are Claude's, NOT approved
+Object.assign(LINES, {
+  gulp1: ['Grace', 'The rest of them are hiding in those bubbles! Get inside one and smash the light in the middle!', 'determined'], // the first lot are nearly done with
+  gulp2: ['Grace', 'Is he eating that? He’s eating the bubble!', 'shocked'], // he's got his hands in it
+  gulp3: ['Grace', 'And now he’s wearing it! Shoot it off him!', 'panicked'], // it's on him
+  gulp4: ['Grace', 'He’s still hungry! Look where he’s looking, and get there first!', 'determined'], // it's off, he's on his knees, and there's another
+  gulp5: ['Grace', 'That was his! Oh, he did not like that!', 'relieved'], // somebody's popped it before he could have it
+  gulp6: ['Grace', 'That’s another one! Who keeps leaving them out for him?!', 'angry'], // and he's had another
+});

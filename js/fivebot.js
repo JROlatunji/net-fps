@@ -168,7 +168,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
   if (L?.what === 'vurst') {
     const i = slot(h, L.id);
     // (he's off to eat one, or he's looking at it: half of you get there first, whoever's nearest, and the rest see to him)
-    if (i >= 0 && how === 'smart' && L.meal?.dome > 0 && ['stun', 'charge'].includes(L.do) && c.hp > c.maxHp * 0.35) {
+    if (i >= 0 && how === 'smart' && L.meal?.dome > 0 && ['stun', 'charge', 'eat'].includes(L.do) && c.hp > c.maxHp * 0.35) {
       const f = L.meal;
       const real = [...world.players.values()].filter((o) => !o.c.down).sort((a, b) => flat(a, f.at[0], f.at[2]) - flat(b, f.at[0], f.at[2]));
       if (real.indexOf(p) < Math.max(1, Math.floor(real.length / 2))) { const a = mine * 2.4; return { job: 'race', at: [f.at[0] + 1.6 * Math.sin(a), 0, f.at[2] + 1.6 * Math.cos(a)], exact: true, run: true }; }

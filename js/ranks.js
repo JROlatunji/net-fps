@@ -22,13 +22,17 @@ export const WHO = {
   A: { kneeler: [3, 4, 6, 9] }, F: { usher: [0, 2, 4, 6] }, B: { pall: [0, 1, 2, 3], usher: [0, 1, 2, 4] }, E: { candle: [1, 1, 2, 3], glutton: [1, 1, 2, 2], kneeler: [1, 2, 3, 5] },
   C: { pall: [1, 1, 2, 5], kneeler: [1, 2, 8, 20], candle: [0, 1, 2, 4] }, D: { chap: [0, 1, 1, 2], wisher: [0, 1, 3, 8], usher: [0, 1, 5, 11] },
 };
-// And who's loose: s in, and who, for four of you. Out through the wall, in front of you, one after another
-export const WAVES = [[2, { kneeler: 3, usher: 2 }], [20, { kneeler: 3, usher: 2 }], [35, { kneeler: 2, usher: 1, wisher: 1 }]];
+// And who's loose: s in, and who, for four of you. It's a mob, straight at you, the moment you've got a gun in your hands: “it should feel frantic to start with” (the Groom, Dec 31. It had been a handful at a time, and “painfully
+// boring”). The first lot are stood there as the doors open, all of them in front of you, and nearly all of them only run at you: they're for shooting. By 20 s that's them done with, and whoever's in the bubbles isn't coming all at once: that's your breather
+export const WAVES = [[0, { kneeler: 14, wisher: 1, usher: 2 }], [5, { kneeler: 8, usher: 2 }], [11, { kneeler: 8, wisher: 1, usher: 2 }]];
+// They come out of the bubbles, too, a few at a time (his, Dec 31: “Some enemies should leave their bubble and fight us, trickling out over time”). from: s in; every: s, on your own, and sooner the more of you there are; keep: how much
+// of a bubble stays in it, so there's always something in there worth going in for
+export const TRICKLE = { from: 19, every: 5, keep: 0.4, gang: [1, 1, 1, 2, 2, 2, 3, 3, 3] };
 const between = (a, many) => { const m = Math.min(8, many); const k = Math.max(0, SIZES.findLastIndex((q) => q <= m)); return k >= 3 ? a[3] : a[k] + ((a[k + 1] - a[k]) * (m - SIZES[k])) / (SIZES[k + 1] - SIZES[k]); };
 const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 const whoIn = (key, many) => Object.fromEntries(Object.entries(WHO[key]).map(([k, v]) => [k, k === 'pall' ? Math.floor(between(v, many)) : between(v, many)])); // (never more lids than there are of you to get round them)
 // (what there'd be if nobody'd touched it: cakebalance.js says how many there are, and it's shared out like that)
-export const PLAN = (many) => [Math.round((14 * (many + 1)) / 5), Math.round(keysFor(0, 1, many).reduce((a, k) => a + total(whoIn(k, many)), 0))];
+export const PLAN = (many) => [Math.round((38 * (many + 1)) / 5), Math.round(keysFor(0, 1, many).reduce((a, k) => a + total(whoIn(k, many)), 0))];
 const scaled = (o, by) => Object.entries(o).flatMap(([k, v]) => Array(Math.max(v >= 0.75 ? 1 : 0, k === 'pall' ? Math.floor(v * by + 0.3) : Math.round(v * by))).fill(k));
 export const waves = (many, open) => WAVES.map(([at, o]) => [at, scaled(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v * (many + 1)) / 5])), open / PLAN(many)[0])]);
 // Where there's a roof to shoot from: the porch, the stacks, and the walkways; and the top table
@@ -149,12 +153,64 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   if (!there) say(world, 'muster', { n });
   return orbs;
 }
-// One of the loose ones: straight in through the wall, in front of you
-export function comeOut(world, V, what) {
+// One of the loose ones: straight in through the wall, in front of you. there: they're stood on the deck already, between the two big bubbles, looking at you
+export function comeOut(world, V, what, there = false) {
   const h = world.horde;
-  const x = (world.rand() < 0.5 ? -1 : 1) * (3.6 + 6 * world.rand());
-  const z = 25.4 + 0.8 * world.rand();
-  if (what === 'kneeler') { const i = spawnHotdog(h, KNEELER, { kind: 'walk', x, y: 0, z: Z(z), yaw: Math.PI, spread: 0 }, true, world.rand); if (i >= 0) h.y[i] = 0; return; }
+  const rand = world.rand;
+  let x, z;
+  for (let k = 0; k < 60; k++) {
+    x = there ? 21 * rand() - 10.5 : (rand() < 0.5 ? -1 : 1) * (3.6 + 6 * rand()), (z = there ? 19.6 + 5.8 * rand() : 25.4 + 0.8 * rand());
+    if (!there) break;
+    const apart = 1.9 - 0.02 * k;
+    let ok = !solidAt(x, 0.7, Z(z)) && !solidAt(x + 0.5, 0.7, Z(z)) && !solidAt(x - 0.5, 0.7, Z(z)) && (V.orbs ?? []).every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > f.R + 0.8);
+    for (let i = 0; i < h.used && ok; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - Z(z)) < apart) ok = false;
+    if (ok) break;
+  }
+  if (what === 'kneeler') { const i = spawnHotdog(h, KNEELER, { kind: 'walk', x, y: 0, z: Z(z), yaw: Math.PI, spread: 0 }, true, rand); if (i >= 0) h.y[i] = 0; return; }
   const f = add(world, V, KIND[what], x, 0, Z(z), {});
-  if (f) (f.cd = 1.5 + 2 * world.rand()), doing(f, 'out', 0.6);
+  if (f) (f.cd = (there ? 4.5 : 1.5) + 2.5 * rand()), there || doing(f, 'out', 0.6);
 }
+// Who's in it, the ones who'd be first out of it at the front: a Glutton (it's not fair to have one in there with you: his), then whoever runs, then whoever shoots. Not a Chaperone, nor whoever's got a lid
+const FIRST = [GLUTTON, WISHER, KNEELER, USHER, CANDLE];
+const within = (world, V, f) => {
+  const h = world.horde;
+  const all = [];
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.id[i] === f.id) continue;
+    const o = V.f.all.get(h.id[i]);
+    if (o ? o.hid === f.id : h.kind[i] === KNEELER && Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) < f.R) all.push(i);
+  }
+  return all;
+};
+// A few of them out of one bubble, on the side you're on; and it's a different bubble each time, as long as there's one with enough in it
+export function trickle(world, V, dt, many, up) {
+  if (V.legT < TRICKLE.from && V.leg === 'bottom') return;
+  if (V.boss && V.boss.do === 'emerge') return;
+  if ((V.drip = (V.drip ?? 0) - dt) > 0 || !up.length) return;
+  const h = world.horde;
+  const m = Math.min(8, many);
+  const gang = TRICKLE.gang[m];
+  V.drip = (TRICKLE.every * gang * (V.boss ? 1.8 : 1)) / m ** 0.7;
+  const may = (V.orbs ?? []).filter((f) => f.dome > 0 && !f.awake && f.key && V.boss?.meal !== f).map((f) => { const all = within(world, V, f); f.most = Math.max(f.most ?? 0, all.length); return { f, all, spare: all.length - Math.max(1, Math.ceil(f.most * TRICKLE.keep)) }; }).filter((o) => o.spare > 0);
+  const o = may.sort((a, b) => (a.f.drips ?? 0) - (b.f.drips ?? 0) || b.spare - a.spare)[0];
+  if (!o) return;
+  const { f } = o;
+  f.drips = (f.drips ?? 0) + 1;
+  const q = [...up].sort((a, b) => Math.hypot(a.m.x - f.at[0], a.m.z - f.at[2]) - Math.hypot(b.m.x - f.at[0], b.m.z - f.at[2]))[0];
+  const at = Math.atan2(q.m.x - f.at[0], q.m.z - f.at[2]);
+  const go = o.all.filter((i) => FIRST.includes(h.kind[i])).sort((a, b) => FIRST.indexOf(h.kind[a]) - FIRST.indexOf(h.kind[b])).slice(0, Math.min(gang, o.spare));
+  go.forEach((i, k) => {
+    // (just outside of it, wherever there's room)
+    for (let n = 0; n < 24; n++) {
+      const a = at + (k - (go.length - 1) / 2) * 0.35 + (n % 2 ? 1 : -1) * 0.13 * n;
+      const [x, z] = [f.at[0] + Math.sin(a) * (f.R + 0.9), f.at[2] + Math.cos(a) * (f.R + 0.9)];
+      if (solidAt(x, 0.7, z) || Math.abs(groundUnder(x, z, 0.6, 0.35)) > 0.05) continue;
+      (h.x[i] = x), (h.z[i] = z), (h.y[i] = 0), (h.yaw[i] = a + Math.PI);
+      const e = V.f.all.get(h.id[i]);
+      if (e) (e.hid = 0), (e.ok = [x, 0, z]), (e.cd = 0.8 + rand1(world)), doing(e, 'out', 0.5);
+      say(world, 'slip', { id: f.id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 });
+      return;
+    }
+  });
+}
+const rand1 = (world) => world.rand();

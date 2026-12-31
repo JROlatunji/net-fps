@@ -24,16 +24,16 @@ export const TALL = 2.6;
 export const HIGH = 3; // what's got a top you can get up on to, with your jets
 // To hide behind. The first few go when Vurst goes through them: each has a gate of its own
 export const CRATES = [
-  // (the bottom's: all of it goes when Vurst comes down. The Groom's plan, Dec 31, “Vurst eats the bubbles”: two in front of where you start, and the rest round the edge, so the middle's his)
-  [-4.9, -1.7, 11.8, 12.8], [1.7, 4.9, 11.8, 12.8], [-21, -17, 10.4, 11.4], [17, 21, 10.4, 11.4], [-2.4, 2.4, 18, 19], [-26.4, -23, 18.6, 19.6], [23, 26.4, 18.6, 19.6], [-27.6, -24, 5.6, 6.6], [24, 27.6, 5.6, 6.6],
+  // (the bottom's: all of it goes when Vurst comes down. The Groom's plan, Dec 31, “Vurst eats the bubbles”: two either side of where you start and one behind you, with nothing between you and all of them that are coming; and the rest round the edge, so the middle's his)
+  [-8, -4.8, 11.8, 12.8], [4.8, 8, 11.8, 12.8], [-21, -17, 10.4, 11.4], [17, 21, 10.4, 11.4], [-2.4, 2.4, 4.4, 5.4], [-26.4, -23, 18.6, 19.6], [23, 26.4, 18.6, 19.6], [-27.6, -24, 5.6, 6.6], [24, 27.6, 5.6, 6.6],
   [-12.4, -9, 1.6, 2.8], [9, 12.4, 1.6, 2.8], [-30.4, -29.2, 17.6, 20.6], [29.2, 30.4, 17.6, 20.6],
   [-18.4, -15.6, 35.6, 36.6], [-13.6, -10, 41.2, 42.4], [-22, -19.6, 38.4, 39.6], [9, 13, 33.4, 34.5], [20.6, 23.4, 42.8, 43.9], [-5, -2.4, 42, 43.2], [2.4, 5, 42, 43.2],
   [-11.4, -8.6, 54.4, 55.6], [8.6, 11.4, 54.4, 55.6], [-4.8, -2.2, 56, 57.2], [2.2, 4.8, 56, 57.2],
 ];
 export const SMASHED = 13; // how many of those can be gone through
 export const BLOCKS = [[-8.6, -6.6, 44.4, 46.6], [-22.4, -20.4, 30, 32], [20.8, 23, 44.4, 46.6], [-8, -6.3, 51.4, 53.2], [6.3, 8, 51.4, 53.2]];
-// What there is left on the bottom once he's down: four pillars, and each of them's good for one charge of his (his plan, Dec 31)
-export const COLUMNS = [[-9, 9], [9, 9], [-8, 17.6], [8, 17.6]].map(([x, z]) => [x - 1.2, x + 1.2, z - 1.2, z + 1.2]);
+// What there is left on the bottom once he's down: four pillars, and each of them's good for one charge of his (his plan, Dec 31). None of them's between where you come in and where he eats: you've got to see it
+export const COLUMNS = [[-10.6, 6], [10.6, 6], [-10.4, 13.4], [10.4, 13.4]].map(([x, z]) => [x - 1.2, x + 1.2, z - 1.2, z + 1.2]);
 export const COLUMN_GATES = COLUMNS.map((_, i) => 'column' + i);
 // With a top to it, to shoot from: [x0, x1, z0, z1]. The chapel's porch and the catering stacks, with steps up one end of them; the top table; and the organ, either side of the hill
 export const ROOFS = []; // (there was the chapel's porch and the catering's stacks: they went on Dec 31, so there's nothing in the way of seeing Vurst)

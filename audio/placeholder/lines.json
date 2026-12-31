@@ -2996,6 +2996,42 @@
   "",
   "said right"
  ],
+ "gulp1": [
+  "The rest of them are hiding in those bubbles! Get inside one and smash the light in the middle!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp2": [
+  "Is he eating that? He’s eating the bubble!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp3": [
+  "And now he’s wearing it! Shoot it off him!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp4": [
+  "He’s still hungry! Look where he’s looking, and get there first!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp5": [
+  "That was his! Oh, he did not like that!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp6": [
+  "That’s another one! Who keeps leaving them out for him?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",
