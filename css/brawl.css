@@ -177,3 +177,14 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 .boss-game .crew-panel .bot-move span:after {content:' BOT';font-size:.7em;font-weight:800}
 .boss-game .crew-panel .teammate span:after {content:' P';font-size:.7em;font-weight:800}
 .boss-game:has(.yog-status[data-team]) .knee-keys {display:none}
+
+#bride-modes {position:absolute;inset:0;pointer-events:none;font:800 clamp(13px,2.7vmin,24px) system-ui,sans-serif}
+#bride-modes [hidden] {display:none!important}
+#bride-modes nav {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:start;gap:1.8vmin;padding-left:7%;background:linear-gradient(90deg,#071328fa,#0a1734e6 32%,transparent 67%)}
+#bride-modes h1 {margin:0 0 3vmin;font:italic 1000 min(12vmin,7.3vmax)/1 system-ui;letter-spacing:-.065em;text-transform:uppercase;color:#fff4d4;text-shadow:0 .055em #b22c55,0 .105em #311d3e}
+#bride-modes button {pointer-events:auto;cursor:pointer;font:inherit;touch-action:manipulation;color:#fff3d9;background:#101e39ed;border:1px solid #7f9dbe;border-radius:4px;padding:.55em .85em}
+#bride-modes nav button {width:clamp(260px,38%,520px);text-align:left;padding:.86em;border-left:4px solid #ffbf4a}
+#bride-modes b {font:700 .83em monospace;margin-right:1.2em;opacity:.8}
+#bride-modes button:is(:hover,:focus-visible) {background:#ffca54;color:#131b32;outline:none;border-color:#fff1af}
+#bride-modes .mode-tools {position:absolute;bottom:2.5%;left:1.5%;display:flex;gap:.45em;font-size:clamp(11px,1.8vmin,16px)}
+#bride-modes .lesson {position:absolute;top:2.5%;left:50%;transform:translateX(-50%);padding:.65em 1em;border-bottom:3px solid #ffc341;background:#0a1935ed;white-space:pre;font-size:clamp(10px,2.3vmin,20px)}

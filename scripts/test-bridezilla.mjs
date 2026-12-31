@@ -21,6 +21,25 @@ try {
   });
   await page.setContent(readFileSync(process.argv[2]??'Bridezilla.html','utf8'));
   await page.waitForFunction(()=>document.querySelector('.bride-title')!==null,null,{polling:100});
+  const tap=async selector=>{
+    const box=await page.locator(selector).boundingBox();
+    await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+  };
+  const choose=mode=>tap('[data-mode="'+mode+'"]');
+  await page.evaluate(()=>window.frame(0));
+  assert.equal(await page.locator('#bride-modes nav button').count(),3);
+  if(process.env.SHOTS)await page.screenshot({path:'/tmp/bride-menu.jpg'});
+  await choose('lesson');
+  await page.evaluate(()=>window.frame(10));
+  assert.match(await page.locator('.lesson').textContent(),/Walk/);
+  assert.match(await page.locator('.limb-camera').textContent(),/Left knee/);
+  if(process.env.SHOTS)await page.screenshot({path:'/tmp/bride-lesson.jpg'});
+  await tap('#retry');
+  await page.evaluate(()=>window.frame(20));
+  assert.match(await page.locator('.lesson').textContent(),/Walk/);
+  await choose('menu');
+  assert.ok(await page.locator('.mode-tools').isHidden());
+  await choose('combine');
   for(let i=0;i<=78;i++){
     await page.evaluate(t=>window.frame(t),i*200);
     if(i===22||i===61){
@@ -30,6 +49,14 @@ try {
     }
   }
   assert.equal(await page.locator('.bride-title').isVisible(),false);
+  assert.ok(await page.locator('#retry').isVisible());
+  await tap('#retry');
+  await page.evaluate(()=>window.frame(15610));
+  assert.ok(await page.locator('#retry').isHidden());
+  await page.keyboard.press('Escape');
+  await choose('fight');
+  await page.evaluate(()=>window.frame(15620));
+  if(process.env.SHOTS)await page.screenshot({path:'/tmp/bride-boss.jpg'});
   assert.match(await page.locator('.yog-status').innerText(),/Hull 6\/6/i);
   const sword=await page.locator('.crew-panel [data-seat="1"]').boundingBox();
   await page.touchscreen.tap(sword.x+5,sword.y+5);
@@ -78,6 +105,13 @@ try {
     await frame();
     assert.equal(await page.locator('.crew-panel .pilot b').textContent(),'Rest');
   }
+  await tap('#retry');
+  await page.evaluate(()=>window.frame(19000));
+  assert.match(await page.locator('.yog-status').innerText(),/Move to start/i);
+  await choose('menu');
+  await page.evaluate(()=>window.frame(19100));
+  assert.ok(await page.locator('.yog-status').isHidden());
+  assert.ok(await page.locator('#brawl').isHidden());
   assert.deepEqual(errors,[]);
   console.log('Offline Grace (her model) reveal, Bridezilla assembly, full hull, seat switching, keyboard and touch aim OK.');
 }finally{

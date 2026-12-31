@@ -24,7 +24,7 @@ export function freePractice(boss=false){
   addEventListener('keydown',e=>{if(hud.hidden)return;if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{keys.clear();stick.release();});
-  const sim=new Drill(boss);
+  let sim=new Drill(boss);
   sim.enemy=boss?new YogFight():new Sentinels();
   sim.enemy.update(sim);
   const display=crewDisplay(hud);
@@ -48,7 +48,14 @@ export function freePractice(boss=false){
     }
   });
   let last,acc=0;
-  return {sim,get mine(){return mine;},update(now){
+  return {get sim(){return sim;},reset(enemy,seat){
+    sim=new Drill(boss);
+    sim.enemy=enemy;
+    enemy?.update(sim);
+    last=undefined;
+    acc=0;
+    select(seat);
+  },get mine(){return mine;},update(now){
     acc+=Math.min(.15,(now-(last??now))/1000);
     last=now;
     const input=pilotMovement(mine,stick.move.y+axis('W','Up')-axis('S','Down'),
