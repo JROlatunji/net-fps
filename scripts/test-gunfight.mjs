@@ -82,7 +82,7 @@ const TESTS = {
     assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'and it starts again');
     // (as far up as you like, and everybody down: the same. No checkpoints)
     Object.assign(g.w.dir.dk, { leg: 'hill', clock: 40 }), g.at(0, 0, 4, 60.5), Object.assign(g.w, { fail: 0.05 }), g.run(1);
-    assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'the whole five minutes');
+    assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'you never got off the bottom');
     near(g.P(0).m.y, 0, 0.1, 'from the way in'), assert.equal(g.w.dir.dk.ease, easeOf(2), 'and fewer of them each time');
   },
   // what's in front of a lid stops at it; from the side it doesn't, nor through the slot while it's open; and the gauntlet knocks it out of the way
@@ -269,8 +269,8 @@ const TESTS = {
     g.run(4), near(V.charge - was, 4, 0.2, 'a second a second, with her there or not');
     g.at(0, 12, 4, 51), g.run(2), near(V.charge, was + 4, 0.2, 'nobody there');
     // one of them, after the plug
-    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(57), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 30), (V.pulled = 1);
-    g.at(0, 12, 4, 51), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 29 && V.charge >= T.hill.long * 0.25 - 0.01, `and it goes back: ${V.charge}`);
+    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(57), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 20), (V.pulled = 1);
+    g.at(0, 12, 4, 51), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 19 && V.charge >= T.hill.long * 0.25 - 0.01, `and it goes back: ${V.charge}`);
     for (let k = 0; k < 40; k++) g.run(0.5), g.at(0, 12, 4, 51); near(V.charge, T.hill.long * 0.25, 0.05, 'and no further back than that');
     clear(), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'clear', 'with her still there'), assert.equal(g.h.alive, 0);
     g.run(T.won + 0.5), assert.notEqual(g.w.dir.stage, 'decks');
@@ -434,6 +434,31 @@ const TESTS = {
     g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 1.6), (g.input.p0 = { ml: 1 }), g.run(0.5), assert.ok(g.seen.filter((e) => e.what === 'blast').at(-1).to.some((q) => q[4] === she.id && q[5] === NOPE), 'nor the gauntlet');
     damageHotdog(g.h, k, 1e6, 0, 0, 0, 0, g.w.events, null, 'gaze', 0), g.shoot(0, at(), 0.1), g.run(2), g.seen.length = 0, g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.ok(on(g, L.id).every((n) => n > 0), 'and with nobody, it hurts');
   },
+  // one for each tier: get to it, and if it goes wrong it's there you start, with its own time on the clock, every time; and you can go straight to any of them (his, Jan 2)
+  checkpoints() {
+    const now = (w) => w.dir.dk, legs = ['bottom', 'middle', 'plug'];
+    for (const k of [0, 1, 2]) {
+      const w = createWorld({ seed: 4, map: STATION, startCp: DECKS_CP + k }); for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']) addPlayer(w, id, undefined, 'groom');
+      while (w.dir.stage !== 'decks') (w.dir.t = 99), tickWorld(w, DT); for (let n = 0; n < 30; n++) tickWorld(w, DT);
+      assert.equal(now(w).leg, legs[k]), near(now(w).clock, T.clocks[k], 1, 'its own time'), assert.equal(w.checkpoint, DECKS_CP + k);
+      for (const g of VEIL_GATES) assert.equal(w.gates[g], VEIL_GATES.indexOf(g) < k ? 0 : 1, 'what you have won is open');
+      for (let n = 0; n < 240; n++) { for (const p of w.players.values()) p.c.invincible = true; for (const id of w.players.keys()) applyInput(w, id, parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT })); tickWorld(w, DT); }
+      for (const p of w.players.values()) assert.ok(Math.abs(p.m.y - TIERS[k][4]) < 0.3 && !solidAt(p.m.x, p.m.y + 0.9, p.m.z), `${k}: stood on it: ${p.m.x} ${p.m.y} ${-182 - p.m.z}`);
+    }
+    // (win your way up, with next to nothing left; and die there, and then again)
+    const g = game(['groom'], 'vurst'); g.P(0).c.invincible = true;
+    Object.assign(g.V, { clock: 20, boss: { what: 'vurst', dead: true, id: -1 } }), g.run(0.2), assert.equal(g.w.dir.tier, 1), assert.ok(g.V.clock > T.clocks[1] - 1, 'no worse off than if you had died'), assert.ok(g.seen.some((e) => e.k === 'checkpoint'));
+    for (const q of [0, 1]) { void q; g.run(3), (g.w.fail = 0.05), g.run(0.5); const V = now(g.w); assert.equal(V.leg, 'middle'), near(V.clock, T.clocks[1], 1.5, 'and it starts again'), assert.equal(g.w.gates[VEIL_GATES[0]], 0); }
+    Object.assign(now(g.w), { leg: 'futlong', started: true, rest: 0, clock: 170, boss: { what: 'futlong', dead: true, id: -1 } }), g.run(0.2), assert.equal(g.w.dir.tier, 2), near(now(g.w).clock, 170, 0.5, 'what you had left is yours');
+    (g.w.fail = 0.05), g.run(0.5), assert.equal(now(g.w).leg, 'plug'), near(now(g.w).clock, T.clocks[2], 1.5, 'and from there');
+  },
+  // leave off being hurt and it comes back; and she says so, once when you're nearly done for and once as it does (his, Jan 2)
+  breathing() {
+    const g = game(['groom'], 'bottom'), said = (id) => g.seen.filter((e) => e.k === 'say' && e.id === id).length; g.quiet(), (g.V.legT = 5);
+    const { c } = g.P(0); g.at(0, 0, 0, 3), g.run(0.2), (c.hp = c.maxHp * 0.3), g.run(0.3), assert.equal(said('breath1'), 1), assert.equal(said('breath2'), 0);
+    g.run(3), assert.ok(c.hp < c.maxHp * 0.4, 'not yet'), g.run(4.5), assert.equal(c.hp, c.maxHp), assert.equal(said('breath2'), 1);
+    (c.hp = c.maxHp * 0.3), g.run(9), assert.equal(said('breath1') + said('breath2'), 2, 'once is enough');
+  },
   // dying on one tier makes that one easier, and not the others
   easier() {
     const g = game(['groom'], null);
@@ -493,13 +518,21 @@ const TESTS = {
       const [x, y, z] = aimAt(g.w, g.V, L, she), away = (k) => g.at(k, 14 + k, 2, 46);
       const one = () => { g.at(0, x, y, -182 - z), [1, 2, 3].forEach(away); }, two = () => { g.at(0, x, y, -182 - z), g.at(1, x + 0.8, y, -182 - z), [2, 3].forEach(away); };
       for (const k of [1, 2, 3]) g.V.orbs.length = 0;
-      until('lock', one), until('rest', one), assert.equal(hers().length, n, 'one of you: nothing'), assert.equal(g.what('singed').length, 1, 'but you can see it did something');
+      const aside = () => [0, 1, 2, 3].forEach((k) => g.at(k, -14 - k, 2, 47.5)); // (out of the way of it, once it's stopped)
+      until('lock', one), until('rest', aside), assert.equal(hers().length, n, 'one of you: nothing'), assert.equal(g.what('singed').length, 1, 'but you can see it did something');
       damageHotdog(g.h, g.i(she), 1e5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), assert.ok(g.i(she) >= 0, 'nor a gun');
-      until('lock', two), until('rest', two), assert.equal(hers().length, n - 1, 'two: that is her gone'), assert.equal(g.what('undone').length, 1); }
+      until('lock', two), until('rest', aside), assert.equal(hers().length, n - 1, 'two: that is her gone'), assert.equal(g.what('undone').length, 1); }
+    // (it goes through nothing: it's the first of you it gets to, and whoever's behind's all right; and she's as good as a wall. And she says so, if there weren't enough of you)
+    { const { g, L, hers, until } = start(4); g.V.orbs.length = 0; const she = hers()[0]; for (const f of hers().slice(1)) g.h.on[g.i(f)] = 0, g.V.f.all.delete(f.id);
+      (g.h.x[g.i(she)] = 0), (g.h.z[g.i(she)] = Z(34)); const P = [0, 1, 2, 3].map((k) => g.P(k).c); P.forEach((c) => (c.invincible = false));
+      const line = () => { g.at(0, 0, 2, 40.5), g.at(1, 0, 2, 36.9), g.at(2, 15, 2, 46), g.at(3, -15, 2, 46); }; until('lock', line); const was = P.map((c) => c.hp); until('rest', line);
+      const on = g.what('facehit'); assert.ok(on.some((e) => e.on === 'you')), assert.ok(P[0].hp < was[0] && P[1].hp === was[1], 'whoever is in front'), assert.ok(hers().length === 1 && !g.what('singed').length, 'and it never got to her');
+      P.forEach((c) => (c.hp = c.maxHp)); g.seen.length = 0; const after = () => { g.at(0, 0, 2, 29), g.at(1, 15, 2, 46), g.at(2, -15, 2, 46), g.at(3, 12, 2, 47); }; until('lock', after), until('rest', after);
+      assert.ok(g.what('facehit').some((e) => e.on === 'her')), assert.equal(P[0].hp, P[0].maxHp, 'stood behind her'), assert.equal(g.what('singed').length, 1), assert.equal(hers().length, 1), assert.ok(g.seen.some((e) => e.k === 'say' && e.id === 'look4'), 'not enough of you'); }
     // (a bubble in the way of it, and what you were behind)
     { const { g, until } = start(2); const o = dropDome(g.w, g.V, [SPOT.J[0], 2, Z(SPOT.J[1])], SPOT.J[2], 1.7); (o.key = 'J'), (o.due = 99), g.put(USHER, SPOT.J[0], 2, SPOT.J[1] + 2.6, { hid: o.id });
       const apart = () => { g.at(0, 12.4, 2, 44), g.at(1, -20, 2, 34); }, both = () => { g.at(0, 12.4, 2, 44), g.at(1, 12.8, 2, 44.4); };
-      g.run(1.3, 30), until('lock', apart), until('rest', apart), assert.ok(o.dome > 0, 'a thin one opens nothing'), until('lock', both), until('rest', both), assert.ok(!(o.dome > 0), 'and that one does'); 
+      g.run(1.3, 30), until('lock', apart), until('rest', apart), assert.ok(o.dome > 0, 'a thin one opens nothing'), until('lock', both), until('rest', () => { g.at(0, -14, 2, 47.5), g.at(1, -15, 2, 47.5); }), assert.ok(!(o.dome > 0), 'and that one does'); 
       const [x0, x1, , z1] = BURNS[3], hide = () => { g.at(0, (x0 + x1) / 2, 2, z1 - 2.2), g.at(1, (x0 + x1) / 2 + 0.6, 2, z1 - 2.2); };
       assert.equal(g.w.gates[BURN_GATES[3]], 1), until('lock', hide), until('rest', hide), assert.equal(g.w.gates[BURN_GATES[3]], 0, 'good for one'); }
     // (and every third of him, he has more of them out)
@@ -613,7 +646,7 @@ const TESTS = {
     Object.assign(V, { leg: 'futlong', started: true, boss: { what: 'futlong', dead: true, id: -1 } }), g.run(0.1);
     assert.equal(V.leg, 'plug'), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 0]), assert.ok(rush(0, 4, 50, 0, 2).z > 57, 'all the way');
     // and another go shuts them again
-    Object.assign(g.w, { fail: 0.05 }), g.run(1), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [1, 1]);
+    Object.assign(g.w, { fail: 0.05 }), g.run(1), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 0], 'you had got to the top: so it is all still open');
   },
   // the Chaperones: while there's one looking after it, nobody can hurt the wall; and you can't get at one from the middle, down the side or out there
   // it keeps up with whoever it's looking after, off to one side; and there's never any of its light further than it can reach

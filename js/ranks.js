@@ -12,7 +12,7 @@ import { add, doing, dropDome, say } from './foes.js';
 export const R = 5; // m, a big one
 export const SPOT = {
   A: [-17, 5, 3, ''], F: [17, 5, 3, ''], B: [-25.4, 13, 4, ''], E: [25.4, 13, 4, ''], C: [-16, 21, R, ''], D: [16, 21, R, ''],
-  G: [-16.4, 32.4, 4, ''], H: [-19.4, 44, 4, 'kneeler'], I: [17, 31.6, 4, 'usher'], J: [18.4, 40.6, 4, ''],
+  G: [-9.6, 36.6, 4, ''], H: [-19.4, 44, 4, 'kneeler'], I: [9.4, 39, 4, 'usher'], J: [18.4, 40.6, 4, ''],
 };
 // Who's in which, for 1, 2, 4 and 8 of you. All of them die in a second once you can hit them: it's getting to where you can. A: runners, so you know what a bubble is. F: they shoot, so keep moving. B: lids, that want one of you in
 // front and one behind. E: fire and Gluttons, so don't stop. C: what he comes down on: lids and runners at once. D: a Chaperone, and nothing hurts the rest till she's gone. What he gets if you're not there first
@@ -123,7 +123,7 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   };
   const [x0, x1] = [TIERS[Math.min(n, 1)][0] + 1.4, TIERS[Math.min(n, 1)][1] - 1.4];
   const y = n ? 2 : 0;
-  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > f.R + 0.9) && !(Math.abs(x) < 3.3 && z > TUNNEL.down - 0.6 && z < TUNNEL.up + 0.8) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > FAR);
+  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > f.R + 0.9) && !(Math.abs(x) < 3.3 && z > TUNNEL.down - 0.6 && z < TUNNEL.up + 0.8) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > FAR) && (n !== 1 || V.from !== 1 || z > 33.5 || Math.abs(x) > 15); // (and not on top of you, if it's from there you're starting)
   const band = (a, b, wide = 1) => () => [(x0 + (x1 - x0) * rand()) * wide, a + (b - a) * rand()];
   let out = 0, up = 0;
   inside.forEach((all, k) => all.forEach((what) => {

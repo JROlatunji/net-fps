@@ -728,3 +728,11 @@ Object.assign(LINES, {
 Object.assign(LINES, {
   sing1: ['Grace', 'Wrong one again! I don’t think she’s singing for fun, you know. Try listening to her!', 'determined'],
 });
+
+// Level 3's last fight, his, Jan 2: when a beam of Fûtlong's goes off on a Chaperone and there weren't enough of you in it (bosses.js); and that your health comes back, if you leave off being hurt (overheard.js). The words are Claude's, NOT approved
+Object.assign(LINES, {
+  look4: ['Grace', 'That hit her, and she’s still standing! It wasn’t enough of you! Get in close, and do it again!', 'determined'],
+  look5: ['Grace', 'She’s not even singed! You’re all over the place! Stand together, like you actually like each other!', 'angry'],
+  breath1: ['Grace', 'Somebody’s barely holding on! Get behind something and catch your breath!', 'panicked'], // (under two fifths of it left)
+  breath2: ['Grace', 'There, it’s coming back! A few seconds out of trouble, and you’re good as new!', 'relieved'], // (and it is)
+});

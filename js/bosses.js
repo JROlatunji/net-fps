@@ -6,6 +6,7 @@
 import { CARVER, CHAPERONE, CHASING, damageHotdog, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
 import { Z } from './tiers.js';
 import { G, burn, lock } from './gaze.js';
+import { once } from './overheard.js';
 import { U, guardVurst, stepVurst, wakeVurst } from './vurst.js';
 import { balanceFor } from './cakebalance.js';
 import { doing, face, ouch, say, slot } from './foes.js';
@@ -113,6 +114,7 @@ function futlong(world, V, L, i, dt, q, up) {
   if (L.do === 'lock') { if (L.t <= 0) doing(L, 'stare', G.fire), say(world, 'stare', { id: L.id }); return; }
   if (L.do === 'stare') {
     burn(world, V, L, i, dt, up), kick();
+    if (L.t <= 0 && L.got?.size && world.players.size > 1) once(world, V, V.short ? 'look5' : 'look4') && (V.short = 1); // (somebody's had some of it, and not enough)
     if (L.t <= 0) doing(L, 'rest', C.rest[s] * (looked(V, L) ? 0.5 : 1)); // (no waiting about while he's got somebody looking after him)
     return;
   }

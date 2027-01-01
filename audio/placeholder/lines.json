@@ -3104,6 +3104,30 @@
   1.12,
   ""
  ],
+ "look4": [
+  "That hit her, and she’s still standing! It wasn’t enough of you! Get in close, and do it again!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look5": [
+  "She’s not even singed! You’re all over the place! Stand together, like you actually like each other!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "breath1": [
+  "Somebody’s barely holding on! Get behind something and catch your breath!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "breath2": [
+  "There, it’s coming back! A few seconds out of trouble, and you’re good as new!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

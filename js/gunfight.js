@@ -4,6 +4,7 @@
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
 import { KNEELER, WATCHER, damageHotdog, removeHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
+import { DECKS_CP as deckAt } from './deckplan.js';
 import { BURN_GATES, COLUMN_GATES, COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
@@ -18,13 +19,16 @@ import { once } from './overheard.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
 
 export const T = {
-  clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
+clock: 300, // s you've got, from the way in
+  // (checkpoints: the Groom, Jan 2. “Each checkpoint starts at tier 1, 2 or 3, with the timer restarting each reset”; “5 mins for tier 1, 3 mins for tier 2, 1 minute for tier 3 etc but the specific times you have to play test”.) s, if you're
+  // starting from each of them; where that is in the running order; and s to breathe, before anybody's there
+  clocks: [300, 180, 75], from: [0, 92, 175], breathe: [0, 2.5, 1],
   vurst: 50, futlong: 120, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
   first: 1.4, // s till anybody moves
   chaps: [1, 1, 1, 2, 2, 2, 2, 2, 2], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
-  hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
+  hill: { long: 50, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [7, 41] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
 };
 const ON = { bottom: 0, vurst: 0, middle: 1, futlong: 1, plug: 2, hill: 2 }; // (which tier it is)
 const LEGS = ['bottom', 'vurst', 'middle', 'futlong', 'plug', 'hill'];
@@ -38,8 +42,12 @@ export function layFive(world, V, d) {
   d.by ??= [0, 0, 0];
   if (d.goes && d.on !== undefined) d.by[d.on]++;
   V.eases = d.by.map(easeOf), (V.ease = V.eases[0]), (d.on = 0);
-  Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, started: false, rest: 0, charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
+  const k = (d.tier ??= 0);
+  Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), from: k, clock: T.clocks[k], leg: ['bottom', 'middle', 'plug'][k], legT: 0, spent: T.from[k], started: false, rest: T.breathe[k], charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
   for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES]) world.gates[g] = 1;
+  // (what's been won already: the way up's open, and what Vurst came down on has gone)
+  for (let n = 0; n < k; n++) world.gates[VEIL_GATES[n]] = 0;
+  if (k) for (const g of COVER_GATES) world.gates[g] = 0;
   world.horde.shut = (i, by) => shut(world, V, i, by); // (nothing gets in to a Kneeler, either: horde.js)
 }
 const some = (v) => Math.max(0, Math.round(v));
@@ -93,6 +101,13 @@ const burstAll = (world, V) => { for (const f of [...V.f.all.values()]) if (f.ki
 // (won, down here: the way up's open)
 const unseal = (world, n) => { if (world.gates[VEIL_GATES[n]]) (world.gates[VEIL_GATES[n]] = 0), say(world, 'unseal', { n }); };
 const crowd = (h) => { let n = 0; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER && !h.side[i]) n++; return n; };
+// You've got to the next of them: and if it goes wrong, it's here you start again. (And never with less on the clock than you'd have if it had)
+function reached(world, V, k) {
+  const d = world.dir;
+  if ((d.tier ?? 0) >= k) return;
+  (d.tier = k), (V.clock = Math.max(V.clock, T.clocks[k]));
+  world.checkpoint = deckAt + k, world.events.push({ k: 'checkpoint', cp: world.checkpoint });
+}
 // Somebody says something. (Nobody does in here but where he's asked for it: the Groom, Dec 29. So it goes straight out, and doesn't wait its turn: director.js)
 const says = (world, id) => world.events.push({ k: 'say', id, cut: 1 });
 // A wall of lids, and whoever's looking after it: a Chaperone off to the left of it or the right, or both ('l', 'r'), that goes along with it. (They were out on what's floating off the sides, forty metres off: the Groom, Dec 29, “it's
@@ -128,7 +143,7 @@ function vurst(world, V, dt, { many, up, next }) {
   if (V.legT > 0.35 && V.vowed !== 1) (V.vowed = 1), says(world, 'w_v');
   if (!V.boss?.dead) return;
   // (whatever's left down there comes up after you)
-  bossGone(world, V), says(world, 'five2'), burstAll(world, V), unseal(world, 0), next('middle', 3.5); // (and a breather, on the way up)
+  bossGone(world, V), says(world, 'five2'), burstAll(world, V), unseal(world, 0), reached(world, V, 1), next('middle', 3.5); // (and a breather, on the way up)
 }
 // The middle: the same again, all of it at once, as the veil goes
 function middle(world, V, dt, { many, next }) {
@@ -137,7 +152,7 @@ function middle(world, V, dt, { many, next }) {
 }
 // Fûtlong, and his Chaperones: there's no hurting him while there's one of them left (bosses.js)
 function call(world, V, n) {
-  for (let k = 0; k < n; k++) { if (V.boss) chaperone(world, V, postFor(world, V, V.boss, k + V.called), Math.PI, { ward: V.boss?.id ?? 0 }); }
+  for (let k = 0; k < n; k++) { if (V.boss) chaperone(world, V, postFor(world, V, V.boss), Math.PI, { ward: V.boss?.id ?? 0 }); }
 }
 function futlong(world, V, dt, { many, next }) {
   if (!V.started) {
@@ -155,7 +170,7 @@ function futlong(world, V, dt, { many, next }) {
   if (V.boss && !V.boss.dead && V.boss.do !== 'dying' && V.boss.stage > V.called) V.called = V.boss.stage, call(world, V, 1);
   if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
   if (!V.boss?.dead) return;
-  bossGone(world, V), says(world, 'five3'), burstAll(world, V), unseal(world, 1), next('plug', 1.5);
+  bossGone(world, V), says(world, 'five3'), burstAll(world, V), unseal(world, 1), reached(world, V, 2), next('plug', 1.5);
 }
 // Somebody gets there
 function plug(world, V, dt, { up, next }) {
@@ -218,7 +233,13 @@ export function fiveEvent(world, V, e) {
   if (e.k === 'kill') killed(world, V, e);
 }
 // From the bottom, you come to where they had you (ambush.js), and there's nobody there: the ones who had you were all thrown clear (the Groom, Dec 29: “don't have any enemies surrounding us to start with”)
-export const startAt = (V, k) => { const [x, y, z] = [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.2, y, z + Math.floor(k / 5) * 0.9]; };
+export const startAt = (V, k) => {
+  // (the middle: either side of the way up out of the tunnel; and the top: along the front of it)
+  if (V.from === 1) return [(k % 2 ? -1 : 1) * (3.7 + 1.35 * (Math.floor(k / 2) % 5)), 2, Z(28.7 + 1.1 * Math.floor(k / 10))];
+  if (V.from === 2) return [((k % 5) - 2) * 1.5, 4, Z(50.4 + 1.1 * Math.floor(k / 5))];
+  const [x, y, z] = [FRONT[0], 0, FRONT[1]];
+  return [x + ((k % 5) - 2) * 1.2, y, z + Math.floor(k / 5) * 0.9];
+};
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({

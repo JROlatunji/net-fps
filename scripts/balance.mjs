@@ -18,7 +18,7 @@ const SPONGE = 50; // s: however little he's killing anybody, he's never given m
 if (!isMainThread) {
   const { play } = await import('./test-gunfight-people.mjs');
   const { BALANCE: live } = await import('../js/cakebalance.js');
-  parentPort.on('message', ({ n, row, seed, skill }) => {
+  parentPort.on('message', ({ n, row, seed, skill, tier = 0 }) => {
     live[n] = row;
     const end = { n, seed, won: false, t: 0, at: 'bottom', why: 'limit', boss: {}, most: 0, left: 0 };
     const from = {};
@@ -32,7 +32,7 @@ if (!isMainThread) {
         if (V.act === 'clear') throw Object.assign(end, { won: true, why: 'won' });
         if (V.act === 'late') throw Object.assign(end, { why: 'late' });
         if (w.wipeT > 0) throw Object.assign(end, { why: 'wiped' });
-      });
+      }, tier);
     } catch (e) {
       if (e !== end) throw e;
     }
@@ -65,12 +65,14 @@ if (!isMainThread) {
   const MOST = 14;
   const party = async (n, row, seed) => {
     const lost = [0, 0, 0], all = [];
+    let tier = 0; // (it's the one you got to that you start from)
     for (let go = 1; go <= MOST; go++) {
       const e = lost.map(easeOf);
-      const r = await attempt({ n, row: { foes: row.foes.map((p, t) => p.map((q) => Math.max(1, Math.round(q * e[t])))), boss: row.boss.map((q, t) => q * e[t]) }, go, seed: seed * 100 + go, skill });
+      const r = await attempt({ n, row: { foes: row.foes.map((p, t) => p.map((q) => Math.max(1, Math.round(q * e[t])))), boss: row.boss.map((q, t) => q * e[t]) }, go, seed: seed * 100 + go, skill, tier });
+      r.from = tier;
       all.push(r);
       if (r.won) return { goes: go, lost, all };
-      lost[TIER[r.at]]++;
+      (tier = TIER[r.at]), lost[tier]++;
     }
     return { goes: MOST + 1, lost, all };
   };

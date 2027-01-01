@@ -830,6 +830,8 @@ export const CHECKPOINTS = [
   { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'space' }, // 23: level 3, its opening scene (level3.js STATION_CP)
   { x: 0, y: 0, z: 17.2, yaw: 0, row: 1.2, stage: 'leaps' }, // 24: and the jumps (level3.js LEAPS_CP)
   { x: 0, y: 0, z: -157.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: FIVE ? 'ambush' : 'nearly' }, // 25: the altar
+  { x: 0, y: 2, z: -210.6, yaw: 0, row: 1.2, stage: 'decks', room: 0, tier: 1 }, // 26: its last fight, from the middle tier: Fûtlong's (gunfight.js)
+  { x: 0, y: 4, z: -232.4, yaw: 0, row: 1.2, stage: 'decks', room: 0, tier: 2 }, // 27: and from the top: the hill
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)

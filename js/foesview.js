@@ -426,7 +426,17 @@ export class FoesView {
       case 'third': this.hear('sdRoar', 1.1, 0, 0.7, at), this.hear('crash', 1, 0.05, 0.7, at), at && this.crumble(at.setY(at.y + 3), [0xdff4ff, 0x8fd0ea, 0xffffff], 44, 7, 0.26); return true;
       case 'vanish': this.hear('sdFlinch', 1, 0, 0.6, at), at && this.crumble(at.setY(at.y + 2.6), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
       case 'gaze': { const g = this.boss && game.dogs.get(this.boss.id); if (g) this.gaze.mark(e.b, g); this.hear('clang', 0.9, 0, 1.6, at), this.hear('bell', 0.9, 0, 1.5, at); return true; }
-      case 'stare': { const from = this.boss && game.dogs.get(this.boss.id); if (from) this.gaze.loose(from); const big = this.gaze.lines.some((l) => l.many > 0); this.hear('sour', 1, 0, 0.55, at), this.hear('burn', 1, 0, 0.7, at), this.hear('sdRoar', big ? 1.3 : 0.6, 0, 0.5, at), this.hear('scream', big ? 1.6 : 0.8, 0, big ? 0.45 : 0.8, at), shake(big ? 0.6 : 0.2); return true; }
+      // (off they go: and it's loud, wherever you are. “There needs to be a sound that plays when a beam is fired and also when it hits something”: the Groom, Jan 2)
+      case 'stare': { const from = this.boss && game.dogs.get(this.boss.id); if (from) this.gaze.loose(from); const big = this.gaze.lines.some((l) => l.many > 0); this.hear('scream', big ? 1.5 : 0.9, 0, big ? 0.45 : 0.75), this.hear('burn', 0.9, 0.02, 0.6), this.hear('throw', 1.2, 0, big ? 0.4 : 0.7), big && (this.hear('sdRoar', 1.3, 0.04, 0.45), this.hear('thunder', 0.8, 0, 0.9)), shake(big ? 0.6 : 0.2); return true; }
+      case 'facehit': {
+        const p = V(e.x, e.y, e.z), big = e.big > 0;
+        this.gaze.faces.off(e.n, [e.x, e.y, e.z]);
+        this.hear('grenade', big ? 1.9 : 1, 0, big ? 0.55 : 1, e), this.hear('bomberBurst', big ? 1.5 : 0.6, 0.02, big ? 0.6 : 1.3, e), this.hear('scream', big ? 0.9 : 0.5, 0.05, big ? 0.7 : 1.4, e), big && this.hear('thunder', 0.9, 0.03, 0.7);
+        if (e.on === 'wall') this.hear('crash', big ? 1.3 : 0.6, 0.03, 0.8, e);
+        if (e.on === 'orb') this.hear('shieldBreak', big ? 1.3 : 0.6, 0.03, big ? 0.6 : 1.3, e);
+        this.crumble(p, [BURNING, 0xffffff, 0x7a1060], big ? 54 : 18, big ? 11 : 6, big ? 0.24 : 0.13), this.ring(p.clone(), BURNING, big ? 6.5 : 2.6, 0.4), big && this.ring(p.clone().setY(e.y + 0.3), 0xffffff, 4, 0.25);
+        shake(big ? 0.8 : 0.3); return true;
+      }
       case 'undone': this.hear('shieldBreak', 1.6, 0, 0.6, at), at && this.crumble(at.clone().setY(at.y + 1.4), [BURNING, 0xffffff, BURNING], 44, 10, 0.22), at && this.ring(at.clone().setY(at.y + 0.2), BURNING, 7, 0.45); return true;
       // (not enough of you: it's rattled her, and no more than that)
       case 'singed': (this.rungs ??= new Map()).set(e.id, 1), this.hear('clang', 1, 0, 0.9 + 0.5 * e.k, at), this.hear('shieldBreak', 0.4, 0.05, 1.8, at), at && this.crumble(at.clone().setY(at.y + 1.4), [BURNING, 0xffffff], 8, 5, 0.12); return true;
