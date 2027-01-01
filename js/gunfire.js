@@ -6,7 +6,7 @@
 // decksview.js has it. `mine` is you, at once; what comes back from the host about your own shots is only what they hit.
 import * as T from 'three';
 import { MAULS } from './feral.js';
-import { ARMS } from './guns.js';
+import { ARMS, NOPE } from './guns.js';
 import { KNEELER, WINDING } from './horde.js';
 import { Swarm } from './leapsswarm.js';
 import { createMix, loadBank } from './mix.js';
@@ -89,6 +89,7 @@ export class Gunfire {
     for (const [x, y, z, what, id, n, crit] of e.to) {
       const p = V(x, y, z);
       if (what === 3) { this.fx.push({ p, start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 }), this.mix?.miss(p, cam), this.view.foes?.ping(id, p); continue; } // (on a lid, or a dome)
+      if (n === NOPE) { this.nope(p, id, mine); continue; }
       if (what > 0) this.damage(p, { n: mine ? n : null, crit, dead: what === 2, color, mine });
       else if (what === 0 && !missed) (missed = true), mine && this.fx.push({ start: this.t, p, color, trail: true, miss: true, spent: true }), this.mix?.miss(p, cam);
       void id;
@@ -103,7 +104,7 @@ export class Gunfire {
     if (mine) this.mix?.slam(e.n, e.to.length), this.gun && (this.gun.shake = 1);
     else if (hand) this.mix?.at('slam', 0, e.n, hand, cam), this.fx.push({ start: this.t, p: hand, color, nova: e.n });
     for (const [x, y, z, what, id] of e.to) if (what === 3) this.fx.push({ p: V(x, y, z), start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 }), this.mix?.miss(V(x, y, z), cam), this.view.foes?.ping(id, V(x, y, z));
-    for (const [x, y, z, what, , n] of e.to) if (what !== 3) this.damage(V(x, y, z), { n: mine ? n : null, dead: what === 2, color, magic: true, from: hand, mine });
+    for (const [x, y, z, what, id, n] of e.to) if (what !== 3 && n === NOPE) this.nope(V(x, y, z), id, mine); else if (what !== 3) this.damage(V(x, y, z), { n: mine ? n : null, dead: what === 2, color, magic: true, from: hand, mine });
   }
   other(e) {
     const p = this.view.game.remote.get(e.p)?.group.position;
@@ -111,6 +112,15 @@ export class Gunfire {
     const at = V(p.x, p.y + 1.3, p.z);
     if (e.what === 'cast') this.mix?.at('cast', 0, e.n, at, this.view.game.camera);
     else this.mix?.at('load', 0, 0, at, this.view.game.camera);
+  }
+  // Nothing you've got gets through: somebody's shielding it. So that's what it says, where how much you'd done would be (the Groom, Jan 1: “have the damage numbers say "invulnerable" instead. This signals to the players they have to
+  // bring down the shields in another way”). Not on top of itself, however fast you're firing. No mark on your crosshair, either
+  nope(p, id, mine) {
+    this.fx.push({ p, start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 });
+    this.nopes ??= new Map();
+    if (!mine || (this.nopes.get(id) ?? -9) > this.t - 0.5) return;
+    this.nopes.set(id, this.t);
+    this.fx.push({ p, start: this.t, word: 1, n: 'invulnerable', color: '#ffffff', seed: 3 });
   }
   damage(p, { n, crit = 0, dead, color, magic = false, from = null, mine }) {
     if (mine) (this.last = this.t), (this.critical = Boolean(crit));
@@ -302,7 +312,7 @@ export class Gunfire {
       const f = fx[n],
         a = t - f.start;
       ctx.globalAlpha = 1;
-      if (a > 0.69) { fx.splice(n, 1); continue; }
+      if (a > (f.word ? 0.95 : 0.69)) { fx.splice(n, 1); continue; }
       const [x, y, deep] = xy(f.p);
       if (deep > 1) continue;
       const c = f.crit ? '#ffce64' : f.color;
@@ -346,9 +356,11 @@ export class Gunfire {
       }
       if (f.n) {
         ctx.globalAlpha = 1 - ease(a, 0.28, 0.55);
-        ctx.font = 'bold ' + max(9 / K, f.crit ? 20 : 15) + 'px Arial';
+        ctx.font = 'bold ' + max(9 / K, f.crit ? 20 : f.word ? 17 : 15) + 'px Arial';
         ctx.fillStyle = f.crit ? '#ffcf65' : '#fff';
-        ctx.fillText(f.n, x + 18 + seed(f.seed) * 32, y - 17 - 65 * a);
+        if (f.word) (ctx.globalCompositeOperation = 'source-over'), (ctx.globalAlpha = 1 - ease(a, 0.75, 0.95)), (ctx.lineJoin = 'round'), (ctx.lineWidth = 4), (ctx.strokeStyle = '#08060f'), ctx.strokeText(f.n, x + 18, y - 17 - 40 * a);
+        ctx.fillText(f.n, x + 18 + (f.word ? 0 : seed(f.seed) * 32), y - 17 - (f.word ? 40 : 65) * a);
+        ctx.globalCompositeOperation = 'lighter';
       }
       ctx.globalAlpha = 1;
     }

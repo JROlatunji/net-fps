@@ -86,7 +86,6 @@ function orbs(world, V, dt) {
     for (const o of V.f.all.values()) if (o.hid === f.id) n++;
     for (let i = 0; i < h.used && !n; i++) if (h.on[i] && h.kind[i] === KNEELER && Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) < f.R) n++;
     f.bare = n || !f.key ? 0 : (f.bare ?? 0) + dt;
-    if (f.fed) f.bare = 0; // (it's the wall that's holding it up)
     if (f.bare > 0.6 || (f.due -= dt) <= 0) burst(world, f);
   }
 }

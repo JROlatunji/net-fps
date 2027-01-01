@@ -21,7 +21,7 @@ const LONG = 9; // s it takes, about, from starting for it to there being nobody
 function plan(world, V) {
   if (V.plan_?.at === world.time) return V.plan_;
   const h = world.horde;
-  const orbs = (V.orbs ?? []).filter((f) => f.dome > 0 && !f.fed);
+  const orbs = (V.orbs ?? []).filter((f) => f.dome > 0);
   const inside = new Map(orbs.map((f) => [f.id, 0]));
   let open = 0;
   for (let i = 0; i < h.used; i++) {

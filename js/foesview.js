@@ -215,7 +215,7 @@ export class FoesView {
       }
       if (g.kind === WATCHER && a) {
         const [, , , , , up, x, y, z, R] = a; // (up: there's no getting into it till it's all there)
-        this.orbs.put(id, x, y, z, R, g.y + 0.35, up ? 9 : o.t, flags & FLAG.fed ? 1 : 0);
+        this.orbs.put(id, x, y, z, R, g.y + 0.35, up ? 9 : o.t);
       }
       const name = LORD[g.kind] ?? (g.kind === COUPLE ? (flags & FLAG.her ? 'her' : 'him') : NAMED[g.kind]);
       const T = this.troupes[name];
@@ -426,7 +426,7 @@ export class FoesView {
       case 'third': this.hear('sdRoar', 1.1, 0, 0.7, at), this.hear('crash', 1, 0.05, 0.7, at), at && this.crumble(at.setY(at.y + 3), [0xdff4ff, 0x8fd0ea, 0xffffff], 44, 7, 0.26); return true;
       case 'vanish': this.hear('sdFlinch', 1, 0, 0.6, at), at && this.crumble(at.setY(at.y + 2.6), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
       case 'gaze': { const g = this.boss && game.dogs.get(this.boss.id); if (g) this.gaze.mark(e.b, g); this.hear('clang', 0.9, 0, 1.6, at), this.hear('bell', 0.9, 0, 1.5, at); return true; }
-      case 'stare': { const big = this.gaze.lines.some((l) => l.many > 0); this.hear('sour', 1, 0, 0.55, at), this.hear('burn', 1, 0, 0.7, at), this.hear('sdRoar', big ? 1.3 : 0.6, 0, 0.5, at), shake(big ? 0.6 : 0.2); return true; }
+      case 'stare': { const from = this.boss && game.dogs.get(this.boss.id); if (from) this.gaze.loose(from); const big = this.gaze.lines.some((l) => l.many > 0); this.hear('sour', 1, 0, 0.55, at), this.hear('burn', 1, 0, 0.7, at), this.hear('sdRoar', big ? 1.3 : 0.6, 0, 0.5, at), this.hear('scream', big ? 1.6 : 0.8, 0, big ? 0.45 : 0.8, at), shake(big ? 0.6 : 0.2); return true; }
       case 'undone': this.hear('shieldBreak', 1.6, 0, 0.6, at), at && this.crumble(at.clone().setY(at.y + 1.4), [BURNING, 0xffffff, BURNING], 44, 10, 0.22), at && this.ring(at.clone().setY(at.y + 0.2), BURNING, 7, 0.45); return true;
       // (not enough of you: it's rattled her, and no more than that)
       case 'singed': (this.rungs ??= new Map()).set(e.id, 1), this.hear('clang', 1, 0, 0.9 + 0.5 * e.k, at), this.hear('shieldBreak', 0.4, 0.05, 1.8, at), at && this.crumble(at.clone().setY(at.y + 1.4), [BURNING, 0xffffff], 8, 5, 0.12); return true;

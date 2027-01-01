@@ -115,6 +115,8 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     if (L.t > 0) return;
     const f = nearestOrb(V, h.x[i], h.z[i]);
     if (f && Math.hypot(f.at[0] - h.x[i], f.at[2] - h.z[i]) < f.R + 3) return bite(world, V, L, f);
+    // (it's the first thing he does, whatever's left: “he always goes for a bubble as his first action. If we're fast enough we can pop all of them to starve him of a shield, but it's dangerous”: the Groom, Jan 2. And if you have, he's got nothing)
+    if (f) return (L.meal = f), say(world, 'marked', { id: f.id, long: 7 }), once(world, V, 'gulp4'), doing(L, 'charge', 9), (L.hits = new Set()), void say(world, 'charge', { id: L.id });
     return doing(L, 'go'), void (L.cd = 0.6);
   }
   if (L.do !== 'leap' && L.do !== 'charge') h.y[i] = Math.max(0, Math.min(2, groundUnder(h.x[i], h.z[i], 0.8, 0.2)));
@@ -235,10 +237,9 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', long: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
 }
-// He's down: beside the bubble that was waiting for him; and everything on the deck that's not a pillar's gone flying. And the wall's got nothing left to hold the other one up with
+// He's down: beside the bubble that was waiting for him; and everything on the deck that's not a pillar's gone flying
 function land(world, V, L) {
   CRATES.slice(0, SMASHED).forEach((_, n) => { if (world.gates[COVER_GATES[n]]) (world.gates[COVER_GATES[n]] = 0), say(world, 'smash', { n, id: L.id }); });
-  for (const f of V.orbs ?? []) f.fed = 0;
 }
 const pillar = (world, L, at) => {
   const n = COLUMNS.findIndex(([a, b, c, d], k) => world.gates[COLUMN_GATES[k]] && at[0] > a - 0.9 && at[0] < b + 0.9 && at[1] > Z(d) - 0.9 && at[1] < Z(c) + 0.9);

@@ -5,7 +5,7 @@
 //   Ghrill    leads her choir (concert.js). Shoot them and there's more; shoot her, and there isn't
 import { CARVER, CHAPERONE, CHASING, damageHotdog, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
 import { Z } from './tiers.js';
-import { G, burn, lock, out } from './gaze.js';
+import { G, burn, lock } from './gaze.js';
 import { U, guardVurst, stepVurst, wakeVurst } from './vurst.js';
 import { balanceFor } from './cakebalance.js';
 import { doing, face, ouch, say, slot } from './foes.js';
@@ -47,10 +47,11 @@ function lights(h, i) {
 // How much of a hit counts; and what happens when it's lost another third
 export function guardBoss(world, V, id, dmg, by, cause) {
   const L = V.boss;
-  if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'come' || L.do === 'dying') return 0;
+  if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'dying') return 0;
+  if (L.do === 'come' || L.do === 'emerge') return (V.f.nope = id), 0;
   if (L.what === 'vurst') return guardVurst(world, V, L, cause !== 'gun' && cause !== 'cast' ? dmg * 0.35 : dmg, cause === 'gun' && V.f.last?.by === by && V.f.last?.crit);
   // (with one of his Chaperones left, there's no hurting him at all: the Groom, Dec 29, “he could benefit from chaperones”)
-  if (looked(V, L)) { if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (looked(V, L)) { V.f.nope = id; if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
   const crit = cause === 'gun' && V.f.last?.by === by && V.f.last?.crit;
   if (cause !== 'gun' && cause !== 'cast') dmg *= 0.35;
   const open = L.what === 'futlong' ? ['wind', 'lock', 'stare'].includes(L.do) : true; // (whenever his eye is)
@@ -112,7 +113,7 @@ function futlong(world, V, L, i, dt, q, up) {
   if (L.do === 'lock') { if (L.t <= 0) doing(L, 'stare', G.fire), say(world, 'stare', { id: L.id }); return; }
   if (L.do === 'stare') {
     burn(world, V, L, i, dt, up), kick();
-    if (L.t <= 0) out(world, V, L, i), doing(L, 'rest', C.rest[s] * (looked(V, L) ? 0.5 : 1)); // (no waiting about while he's got somebody looking after him)
+    if (L.t <= 0) doing(L, 'rest', C.rest[s] * (looked(V, L) ? 0.5 : 1)); // (no waiting about while he's got somebody looking after him)
     return;
   }
   L.cd -= dt;
