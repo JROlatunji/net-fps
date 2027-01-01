@@ -736,6 +736,7 @@ Object.assign(LINES, {
   look4: ['Grace', 'His beam hit the shield, but it was too weak to break it! Try standing together, so more of the beams combine!', 'determined'],
   look5: ['Grace', 'It’s still too weak! Get closer together, line the beam up with the small one, and jump clear before it fires!', 'angry'],
   look6: ['Grace', 'The connection’s broken! Nothing’s shielding the big one now, so shoot him before another one gets to him!', 'determined'], // the last of them's gone: he's open
+  look7: ['Grace', 'The beam broke that bubble open, and now everyone inside’s after you! Try to keep it away from the bubbles!', 'panicked'], // (a joined one's gone off on a bubble: his, Jan 2)
   breath1: ['Grace', 'Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, the light of the cake restores your health!', 'panicked'], // (under two fifths of it left)
   breath2: ['Grace', 'There, the light of the cake’s healing you! It always will, if you can stay out of trouble for a few seconds!', 'relieved'], // (and it is)
 });

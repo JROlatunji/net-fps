@@ -7,6 +7,7 @@
 import { BURN_GATES, BURNS, TIERS, Z } from './tiers.js';
 import { CHAPERONE, SINGER, WATCHER, damageHotdog } from './horde.js';
 import { clearLine, groundUnder, solidAt } from './geo.js';
+import { once } from './overheard.js';
 import { burst, domeOver, ouch, say, slot } from './foes.js';
 
 export const G = {
@@ -165,7 +166,7 @@ function goesOff(world, V, L, b, n, { d, what, who }, [x, y, z], up, K) {
     else if (many >= want) say(world, 'undone', { id: who.id }), L.got.delete(who.id), damageHotdog(h, k, 1e6, x, z, 0, 0, world.events, null, 'gaze', world.time), (L.undone = (L.undone ?? 0) + 1);
     else say(world, 'singed', { id: who.id, k: Math.round((10 * many) / want) / 10 });
   }
-  if (what === 'orb' && b.thick) burst(world, who, true);
+  if (what === 'orb' && b.thick) burst(world, who, true), once(world, V, 'look7');
   // (what there is to hide behind's good for one joined one)
   if (what === 'wall' && b.thick) BURNS.forEach(([a, c, e, f], k) => { if (world.gates[BURN_GATES[k]] && x > a - 1.4 && x < c + 1.4 && z < Z(e) + 1.4 && z > Z(f) - 1.4) (world.gates[BURN_GATES[k]] = 0), say(world, 'smash', { n: 100 + k, id: L.id }); });
 }

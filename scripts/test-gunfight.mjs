@@ -555,7 +555,7 @@ const TESTS = {
     // (a bubble in the way of it, and what you were behind)
     { const { g, until } = start(2); const o = dropDome(g.w, g.V, [SPOT.J[0], 2, Z(SPOT.J[1])], SPOT.J[2], 1.7); (o.key = 'J'), (o.due = 99), g.put(USHER, SPOT.J[0], 2, SPOT.J[1] + 2.6, { hid: o.id });
       const apart = () => { g.at(0, 12.4, 2, 44), g.at(1, -20, 2, 34); }, both = () => { g.at(0, 12.4, 2, 44), g.at(1, 12.8, 2, 44.4); };
-      g.run(1.3, 30), until('lock', apart), until('rest', apart), assert.ok(o.dome > 0, 'a thin one opens nothing'), until('lock', both), until('rest', () => { g.at(0, -14, 2, 47.5), g.at(1, -15, 2, 47.5); }), assert.ok(!(o.dome > 0), 'and that one does'); 
+      g.run(1.3, 30), until('lock', apart), until('rest', apart), assert.ok(o.dome > 0, 'a thin one opens nothing'), until('lock', both), until('rest', () => { g.at(0, -14, 2, 47.5), g.at(1, -15, 2, 47.5); }), assert.ok(!(o.dome > 0), 'and that one does'), g.run(9, 30), assert.ok(g.seen.some((e) => e.k === 'say' && e.id === 'look7'), 'and she says so'); 
       const [x0, x1, , z1] = BURNS[3], hide = () => { g.at(0, (x0 + x1) / 2, 2, z1 - 2.2), g.at(1, (x0 + x1) / 2 + 0.6, 2, z1 - 2.2); };
       assert.equal(g.w.gates[BURN_GATES[3]], 1), until('lock', hide), until('rest', hide), assert.equal(g.w.gates[BURN_GATES[3]], 0, 'good for one'); }
     // (and every third of him, he has more of them out)

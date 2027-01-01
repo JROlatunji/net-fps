@@ -341,6 +341,7 @@ export const LENGTHS = {
  "look4": 5.78,
  "look5": 5.81,
  "look6": 5.54,
+ "look7": 5.9,
  "loot1": 2.35,
  "made1": 2.9,
  "made1b": 3.14,
