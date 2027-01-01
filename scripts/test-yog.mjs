@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {warnings,impact,manoeuvre} from '../js/yog-attacks.js';
+import {warnings,impact,manoeuvre,radius} from '../js/yog-attacks.js';
 import {Vec2} from 'planck';
 import {Drill} from '../js/drill.js';
 import {YogFight,preciseHit} from '../js/yog-fight.js';
@@ -53,9 +53,25 @@ assert.ok(run(0,()=>heading(0)).enemy.state.locked);
 assert.ok(!run(0,()=>heading(25)).enemy.state.success);
 assert.ok(!run(0,()=>heading(90),5).enemy.state.success);
 assert.ok(!run(1,()=>0).enemy.state.success);
-assert.ok(run(1,()=>heading(0)).enemy.state.success);
-// Known gap: a backward blast dodge from the shield seat no longer clears the column.
-// assert.ok(run(1,()=>heading(180)).enemy.state.success);
+for(const dir of [-1,1]){
+  const aim=heading(dir<0?180:0);
+  const dodge=run(1,()=>aim);
+  const s=dodge.enemy.state;
+  const distance=dodge.torso.getPosition().x-s.mark;
+  console.log('Shield blast dodge',distance.toFixed(2),'m');
+  assert.ok(s.success && distance*dir>radius && !dodge.down);
+  assert.equal(dodge.inputs[2],aim);
+}
+// Mixed votes, a released stick or a human leg must stop the fallback.
+for(const [seat,mask] of [[0,heading(0)],[0,0],[3,0]]){
+  const sim=start(1);
+  sim.enemy.startAttack();
+  const keys=Array(8).fill(0);
+  keys[2]=heading(180);
+  keys[seat]=mask;
+  const before=keys.slice();
+  assert.deepEqual(manoeuvre(sim,keys,(1<<2)|(1<<seat)),before);
+}
 const jump=run(2,s=>s.left<.9?heading(90):0);
 assert.ok(jump.enemy.state.jumped && jump.enemy.state.success);
 assert.ok(!impact({special:'blast',mark:jump.torso.getPosition().x},jump));
@@ -104,6 +120,7 @@ for(let tick=0;tick<10000 && state.phase!=='won';tick++){
 assert.ok(state.round<=7);
 assert.equal(state.phase,'won');
 assert.equal(state.broken,31);
+console.log('Victory after',state.round,'rounds, hull',state.hull+'/6');
 assert.ok(state.hull>=4);
 
 // Start each eye from a level stance to test the strike independently

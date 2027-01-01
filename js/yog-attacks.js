@@ -1,6 +1,6 @@
 // Shared timing for the host and the warning marks on each screen.
 import {Vec2} from 'planck';
-import {heading,radians} from './limbs.js';
+import {radians} from './limbs.js';
 import {spring} from './ragdoll.js';
 
 export const warnings={beam:5,blast:5,whip:4};
@@ -20,16 +20,21 @@ export function manoeuvre(sim,inputs,occupied){
   const pilots=voters.length?voters:inputs.map((_,i)=>i).filter(i=>occupied & (1<<i));
   const agrees=test=>pilots.length && pilots.every(i=>inputs[i]>=16 && test(radians(inputs[i])));
   // Human legs use the same lift/plant cycle as ordinary movement.
-  // Only the fallback crew without leg pilots needs an automatic dodge.
+  // With no leg pilots, the crew must agree on a direction and hold it.
   const pose=s.legCrew?inputs:Array(8).fill(0);
   if(s.special==='blast'){
     if(s.legCrew)return inputs;
     const dir=agrees(a=>Math.cos(a)>.65)?1:agrees(a=>Math.cos(a)<-.65)?-1:0;
+    // Keep the pilots' aim. Alternate lift and plant, reversing the
+    // thigh swing to step backwards. Releasing the call stops both legs.
     if(dir && s.left>0){
-      const lift=Math.floor(s.age*4.5)%2===0;
-      pose[6]=heading(lift?-90+45*dir:-90);
-      pose[3]=heading(lift?-90-35*dir:-83);
+      const lift=Math.floor(s.age/.6)%2===1;
+      inputs[3]=lift?1:2;
+      inputs[4]=lift?2:1;
+      inputs[6]=lift===(dir>0)?2:1;
+      inputs[7]=lift===(dir>0)?1:2;
     }
+    return inputs;
   }else{
     // Nobody shoves her into the air. The leg crew has to crouch and
     // straighten together; a late knee leaves a boot down or tips her.
