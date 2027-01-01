@@ -8,7 +8,7 @@
 // pushing the body back over the boot whenever it leans. Planting (or
 // pushing back) hands the step to the other leg. On the jump call the
 // empty seats copy the person's bend and straighten instead.
-import {axis} from './limbs.js';
+import {axis,followKnee} from './limbs.js';
 
 const legs=[[3,6],[4,7]];
 const hold=20;
@@ -77,4 +77,24 @@ export function crewLegs(sim,inputs,occupied,jump=false){
     }else stand(leg);
   });
   return inputs;
+}
+
+// Shared by practice and the room host. Each piloted leg sets its own
+// rhythm. Only an entirely empty opposite leg follows that rhythm.
+export function bridePartners(sim,inputs,occupied){
+  for(let i=0;i<8;i++)if(!(occupied & (1<<i)))inputs[i]=0;
+  if(sim.down)return;
+  const state=sim.enemy?.state;
+  if(state?.special==='whip' && !state.jumped && legs.some(pair=>pair.some(i=>occupied & (1<<i)))){
+    crewLegs(sim,inputs,occupied,true);
+    return;
+  }
+  let drivers=occupied;
+  for(const [k,h] of legs){
+    if((occupied & (1<<h)) && !(occupied & (1<<k))){
+      inputs[k]=inputs[h]&2?9:inputs[h]&1?2:0;
+      drivers|=1<<k;
+    }
+  }
+  for(const [k] of legs)if(drivers & (1<<k))followKnee(inputs,drivers,k);
 }

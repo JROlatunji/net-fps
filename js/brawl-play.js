@@ -1,3 +1,4 @@
+import {bridePartners} from './crew-legs.js';
 import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {YogFight} from './yog-fight.js';
@@ -231,10 +232,8 @@ export function playFight(view) {
       } else if (phase==='fight') {
         acc+=dt;
         while (acc>=STEP-1e-9) {
-          if (view.boss && (sim.down || sim.recovery || !legSeats.some(n=>(room.occupied & 1<<n) && inputs[n]))) {
-            // Release helper steps with the crew so the boots can plant.
-            for(const n of order)if(!(room.occupied & (1<<n)))inputs[n]=0;
-            beat=0;
+          if(view.boss){
+            bridePartners(sim,inputs,room.occupied);
           }else if (room.occupied!==255) {
             // Helpers wait for a person to move a leg. Give the team time
             // to pass through neutral between forward and back.
