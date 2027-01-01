@@ -17,5 +17,6 @@ Several at once, since Dec 26. `main` is what everybody shares, and it's what's 
 - **Commit small, and merge often:** `git fetch origin && git merge origin/main` before you start, every hour or so, and before you publish. In a conflict keep what both sides were for. If you can't tell, ask the Groom; don't guess.
 - **Lists that travel in the snapshot go by position** (`ACTS`, `MOVES`, `KINDS`, `CHECKPOINTS`, `LINES`' ids): add to the end, never in the middle, and never use a number or a name that's there already.
 - **After any line of dialogue changes,** run `scripts/placeholder-voices.py`. If `audio/placeholder/` conflicts, take either side and run it again.
+- **For small changes only run the tests that matter** (the Groom, Jan 1): the ones covering what you changed, and after a merge, what the merge touched too. The whole suite's for big changes.
 - **Publish only with** `scripts/release/ship.sh "what changed"`, after merging `origin/main` and with the tests passing on the merged code. It refuses if `main` has moved on: merge, test, and go again. Never push to `gh-pages` or `main` by hand.
 - **Say what you did** in one line at the end of `PROGRESS.md`. Both sides added one? Keep both.
