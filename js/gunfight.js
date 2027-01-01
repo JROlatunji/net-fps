@@ -164,7 +164,7 @@ function futlong(world, V, dt, { many, next }) {
   // (what Grace makes of it: grace.js look1 to look3)
   if (V.boss && !['come', 'dying'].includes(V.boss.do) && !V.boss.dead) {
     if (V.legT > 6.4 && !V.asked && !V.boss.undone) (V.asked = V.legT), once(world, V, 'look1');
-    else if (V.asked && !V.hinted && !V.boss.undone && V.legT > V.asked + 20) (V.hinted = 1), once(world, V, 'look2');
+    else if (V.asked && !V.hinted && !V.boss.undone && V.legT > V.asked + 20) (V.hinted = 1), once(world, V, world.players.size > 1 ? 'look2' : 'look6');
     if (V.boss.undone && !V.praised) (V.praised = 1), once(world, V, 'look3');
   }
   // (each third of him that goes, he has some more of them out: so it's together, and apart, and together again)

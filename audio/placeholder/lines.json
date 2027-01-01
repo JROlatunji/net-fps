@@ -3033,19 +3033,19 @@
   ""
  ],
  "look1": [
-  "Nothing’s getting through to him! It’s his chaperones, they won’t leave his side! How do we get rid of them?",
+  "You can’t hurt him while his chaperones are shielding him! And your guns don’t work on them! So what does?",
   "af_heart",
   1.12,
   ""
  ],
  "look2": [
-  "Look at the colour of their shields! That’s the colour his eye goes! So give him a reason to look at them, all of you, together!",
+  "Their shields are the same pink as his beam! Stand close together so his beams join up, and make him hit her with it!",
   "af_heart",
   1.12,
   ""
  ],
  "look3": [
-  "He did that to his own chaperone! Right, who’s next?",
+  "That’s how you do it! His own beam kills his chaperones!",
   "af_heart",
   1.12,
   ""
@@ -3105,25 +3105,31 @@
   ""
  ],
  "look4": [
-  "That hit her, and she’s still standing! It wasn’t enough of you! Get in close, and do it again!",
+  "His beam hit her, but it was too weak to kill her! At least half of you need to stand together!",
   "af_heart",
   1.12,
   ""
  ],
  "look5": [
-  "She’s not even singed! You’re all over the place! Stand together, like you actually like each other!",
+  "Still too weak! Get right next to each other, line her up, and jump clear before he fires!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look6": [
+  "Their shields are the same pink as his beam! Get his chaperone between you and him, and let him hit her!",
   "af_heart",
   1.12,
   ""
  ],
  "breath1": [
-  "Somebody’s barely holding on! Get behind something and catch your breath!",
+  "Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, your health comes back!",
   "af_heart",
   1.12,
   ""
  ],
  "breath2": [
-  "There, it’s coming back! A few seconds out of trouble, and you’re good as new!",
+  "Your health’s coming back! Any time you’re hurt, stay out of trouble for a few seconds and it fills right up!",
   "af_heart",
   1.12,
   ""

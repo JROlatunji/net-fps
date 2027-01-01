@@ -706,9 +706,9 @@ Object.assign(LINES, {
 // And Fûtlong's Chaperones (gunfight.js has when; each only the first two goes). What they're for is the Groom's (Jan 1: “Grace has to provide some commentary about how he's being protected, and questions how can we remove his chaperones?”).
 // The words are Claude's, NOT approved
 Object.assign(LINES, {
-  look1: ['Grace', 'Nothing’s getting through to him! It’s his chaperones, they won’t leave his side! How do we get rid of them?', 'panicked'], // he's in, and they've got him covered
-  look2: ['Grace', 'Look at the colour of their shields! That’s the colour his eye goes! So give him a reason to look at them, all of you, together!', 'determined'], // 20 s on, and nobody's worked it out
-  look3: ['Grace', 'He did that to his own chaperone! Right, who’s next?', 'relieved'], // the first of them's gone
+  look1: ['Grace', 'You can’t hurt him while his chaperones are shielding him! And your guns don’t work on them! So what does?', 'panicked'], // he's in, and they've got him covered
+  look2: ['Grace', 'Their shields are the same pink as his beam! Stand close together so his beams join up, and make him hit her with it!', 'determined'], // 20 s on, and nobody's worked it out
+  look3: ['Grace', 'That’s how you do it! His own beam kills his chaperones!', 'relieved'], // the first of them's gone
 });
 
 // Level 3's jumps: everybody who gets to the room at the bottom after the first (the first gets chk11). One each, till they've all been said (leapsrun.js). That there's one is the Groom's
@@ -729,10 +729,12 @@ Object.assign(LINES, {
   sing1: ['Grace', 'Wrong one again! I don’t think she’s singing for fun, you know. Try listening to her!', 'determined'],
 });
 
-// Level 3's last fight, his, Jan 2: when a beam of Fûtlong's goes off on a Chaperone and there weren't enough of you in it (bosses.js); and that your health comes back, if you leave off being hurt (overheard.js). The words are Claude's, NOT approved
+// Level 3's last fight, his, Jan 2: when a beam of Fûtlong's goes off on a Chaperone and there weren't enough of you in it (bosses.js); and that your health comes back, if you leave off being hurt (overheard.js). The words are Claude's, NOT approved. Say what's
+// happening, and then what to do about it (his, of the first go at these and look1 to look3: “Better more explicitly clear voice lines”)
 Object.assign(LINES, {
-  look4: ['Grace', 'That hit her, and she’s still standing! It wasn’t enough of you! Get in close, and do it again!', 'determined'],
-  look5: ['Grace', 'She’s not even singed! You’re all over the place! Stand together, like you actually like each other!', 'angry'],
-  breath1: ['Grace', 'Somebody’s barely holding on! Get behind something and catch your breath!', 'panicked'], // (under two fifths of it left)
-  breath2: ['Grace', 'There, it’s coming back! A few seconds out of trouble, and you’re good as new!', 'relieved'], // (and it is)
+  look4: ['Grace', 'His beam hit her, but it was too weak to kill her! At least half of you need to stand together!', 'determined'],
+  look5: ['Grace', 'Still too weak! Get right next to each other, line her up, and jump clear before he fires!', 'angry'],
+  look6: ['Grace', 'Their shields are the same pink as his beam! Get his chaperone between you and him, and let him hit her!', 'determined'], // (look2, if you're on your own)
+  breath1: ['Grace', 'Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, your health comes back!', 'panicked'], // (under two fifths of it left)
+  breath2: ['Grace', 'Your health’s coming back! Any time you’re hurt, stay out of trouble for a few seconds and it fills right up!', 'relieved'], // (and it is)
 });
