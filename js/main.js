@@ -30,6 +30,7 @@ const READABLE = params.get('readable') === '1';
 // (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
 // (?level=2: the lab, being built: level2.js)
 const pickMap = () => (level3 ? STATION : level2 ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
+let level4 = params.get('level') === '4';
 let level2 = params.get('level') === '2';
 let level3 = params.get('level') === '3'; // (level3.js)
 let CP = params.has('cp') ? Math.max(0, Math.min(level2 || level3 ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
@@ -135,7 +136,7 @@ const botPicks = {
 const ui = new UI({
   game,
   settings,
-  onShow: (name) => name === 'room' && showBots('room', botPicks, () => saveSettings(settings)),
+  onShow: (name) => name === 'room' && showBots('room', level4 ? null : botPicks, () => saveSettings(settings)),
   onSolo: startSolo,
   onResume: resume,
   onQuit: quitToMenu,
@@ -146,8 +147,8 @@ const ui = new UI({
     saveSettings(next);
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
-  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, map: pickMap(), startCp: CP, onStatus: toast })),
-  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ observer: true, map: pickMap(), startCp: CP, onStatus: toast })),
+  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ level4, name: playerName(), char: settings.character, map: pickMap(), startCp: CP, onStatus: toast })),
+  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ level4, observer: true, map: pickMap(), startCp: CP, onStatus: toast })),
   onRoomJoin: (code) => startCoop(async () => (await loadP2p()).joinGame({ code, name: playerName(), char: settings.character, onStatus: toast })),
   onHost: (hostSettings) =>
     startCoop((net) => net.hostGame({ game, map: pickMap(), settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),
@@ -156,10 +157,13 @@ const ui = new UI({
 });
 // Where a game you start or host begins (the Groom, Dec 25: “somewhat hidden but not a secret”): the line at the bottom of the main menu.
 // [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
+const brideStarts = [['Boss fight', -1], ['Combine replay', -2], ['Walk & jump tutorial', -3]];
+if (level4) CP = params.get('mode') === 'combine' ? -2 : params.get('mode') === 'lesson' ? -3 : -1;
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], [HEAP, 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
   { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1], ['The jumps', 24], ['The altar', 25]] },
+  { name: 'Level 4 · Bridezilla · Draft', level4: true, from: brideStarts },
 ];
 // (the right one from the start, or it's the first level's that gets fetched; and if it's straight into level 3's last fight, that's got its own from the first moment, so it's fetched now)
 function soundtrack() {
@@ -169,22 +173,23 @@ function soundtrack() {
 }
 if (level3) soundtrack();
 function startFrom(level, cp) {
-  level2 = level.level2;
+  level4 = Boolean(level.level4);
+  level2 = Boolean(level.level2);
   level3 = Boolean(level.level3);
   CP = cp;
   soundtrack();
   // (in the address too, so it's the same if you reload, or send it to somebody)
   const url = new URL(location.href);
-  for (const [k, v] of [['level', level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+  for (const [k, v] of [['mode', level4 ? (cp === -2 ? 'combine' : cp === -3 ? 'lesson' : null) : null], ['level', level4 ? 4 : level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   showStarts();
 }
 function showStarts() {
-  const at = STARTS.find((l) => l.level2 === level2 && Boolean(l.level3) === level3);
+  const at = STARTS.find((l) => Boolean(l.level4) === level4 && Boolean(l.level2) === level2 && Boolean(l.level3) === level3);
   const phase = at.from.find(([, cp]) => cp === CP);
-  game.titleLevel = BOT ? 1 : level3 ? 3 : level2 ? 2 : 1;
-  document.getElementById('eyebrow').textContent = level3 ? 'All Hail the Cake' : level2 ? 'No Quenches Please' : 'Hotdog Apocalypse';
-  document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
+  game.titleLevel = BOT ? 1 : level4 ? 4 : level3 ? 3 : level2 ? 2 : 1;
+  document.getElementById('eyebrow').textContent = level4 ? 'Bridezilla · Draft' : level3 ? 'All Hail the Cake' : level2 ? 'No Quenches Please' : 'Hotdog Apocalypse';
+  document.getElementById('start-at').textContent = level4 ? 'Level 4 · ' + phase[0] + ' · Draft' : !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
   document.getElementById('starts').replaceChildren(...STARTS.flatMap((level) => {
     const h = Object.assign(document.createElement('h3'), { textContent: level.name });
     const row = document.createElement('div');
@@ -193,14 +198,17 @@ function showStarts() {
       b.addEventListener('click', () => (startFrom(level, cp), ui.back()));
       row.append(b);
     }
+    if (level.level4) {
+      const notes = Object.assign(document.createElement('p'), { className: 'field-hint',
+        textContent: 'Draft playtest · Solo starts at your selection. Co-op combines the crew for the boss fight. Bots fill empty seats. The Wellington journey is still in planning.' });
+      return [h, row, notes];
+    }
     return [h, row];
   }));
-  const title = Object.assign(document.createElement('h3'), { textContent: 'Level 4 · Bridezilla · Draft' });
-  const row = document.createElement('div');
-  const play = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Open playtest' });
-  play.onclick = () => location.assign('level-4.html');
-  row.append(play);
-  document.getElementById('starts').append(title, row);
+  const room = document.querySelector('[data-screen="room"]');
+  room.querySelector('.eyebrow').textContent = level4 ? 'Level 4 · Draft · Up to 8 pilots' : 'Co-op · up to 16 players';
+  document.querySelector('[data-action="coop"] span').textContent = level4 ? '2–8 pilots · Boss fight' : '2–16 players';
+  document.querySelector('[data-action="solo"] span').textContent = level4 ? phase[0] : '1 player';
 }
 showStarts();
 
@@ -277,7 +285,31 @@ function lockFailed() {
   toast('Click Resume to capture the mouse.');
 }
 
+async function enterBride(room) {
+  if (state === 'bride' || state === 'loading-bride') return;
+  state = 'loading-bride';
+  ui.hide();
+  let mountBride;
+  try {
+    ({ mountBride } = await import('./level4.js'));
+  } catch (error) {
+    quitToMenu();
+    toast('Could not load Level 4. Please refresh and try again.');
+    console.error(error);
+    return;
+  }
+  if (room && session?.room !== room) return;
+  hud.hide();
+  state = 'bride';
+  game.setActive(false);
+  sound.setMusicVolume(0);
+  game.level4 = mountBride(game, room, CP, quitToMenu, settings);
+  game.resize();
+  if (session?.observer) stayAwake();
+}
+
 function startSolo() {
+  if (level4) return enterBride();
   sound.unlock();
   game.startSolo({ name: playerName() || guestName(settings.character), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character, map: pickMap() });
   if (game.net?.world) game.net.world.saucedFirst = params.has('sauced');
@@ -306,6 +338,7 @@ async function startCoop(open) {
     toast(reason);
     quitToMenu();
   });
+  if (session.room) return enterBride(session.room);
   game.startCoop(session);
   restoreBots();
   document.getElementById('pause-mode').textContent = 'Co-op';
@@ -402,7 +435,12 @@ function quitToMenu() {
   state = 'menu';
   touch?.hide();
   if (document.pointerLockElement) document.exitPointerLock();
-  game.toMenu();
+  if (game.level4) {
+    game.level4.close();
+    game.level4 = null;
+    game.resize();
+    sound.setMusicVolume(settings.music / 100);
+  } else game.toMenu();
   if (session) {
     session.leave().catch((e) => console.warn('leave:', e));
     session = null;

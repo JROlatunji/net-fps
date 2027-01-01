@@ -70,7 +70,7 @@ export class UI {
       starts: () => this.push('starts'),
       // (co-op by room code while NET's anchor is down; the NET server browser stays at ?net=1)
       coop: () => {
-        if (new URLSearchParams(location.search).has('net')) {
+        if (game.titleLevel !== 4 && new URLSearchParams(location.search).has('net')) {
           this.push('servers');
           this.browser.refresh();
         } else {

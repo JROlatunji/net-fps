@@ -1,4 +1,12 @@
-# Level 4: Yog-Sausoth
+# Level 4 · Bridezilla · Draft playtest
+
+In the main game, open the level picker at the bottom of the title screen and select Level 4, or open [the main game with Level 4 selected](https://jrolatunji.github.io/net-fps/?level=4). Choose **Play**, pick a guest and choose **Solo** or **Co-op**.
+
+- Solo starts at the selected boss fight, combine replay or walking and jumping tutorial.
+- For co-op, one person selects **Host a game** or **Host as observer (TV)**. Friends enter the four-letter code in the usual Co-op menu, even if they have a different level selected. The host selects **Play** when ready. Up to eight people pilot Bridezilla, with bots in empty seats.
+- This draft covers the combine and beach fight. The journey through Wellington and the transition from Level 3 are still undecided.
+
+The old playtest link forwards to the main game. The separate practice builds below are development tools.
 
 ## The Covenant · eight-player walking practice
 
