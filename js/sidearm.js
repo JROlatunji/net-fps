@@ -217,6 +217,11 @@ export class Sidearm {
       -0.257 + 0.04 * ads + 0.005 * sin(5 * t) + 0.017 * bob * cos(2 * foot) - 0.17 * punch - 0.29 * draw + tilt,
       -0.72 + 0.057 * kick - 0.09 * ads,
     );
+    // (struck out of loading: down from wherever it had got to, not there at once)
+    const { held } = this;
+    const k = held && !this.loading ? 1 - ease(t - held.t, 0, 0.17) : 0;
+    if (k > 0) root.position.addScaledVector(held.at, k), (root.rotation.x += held.turn[0] * k), (root.rotation.y += held.turn[1] * k), (root.rotation.z += held.turn[2] * k);
+    this.rest = { at: root.position.clone(), turn: root.rotation.toArray() };
     return { age: u, combo, aspect: s, ads, gait: bob * sin(foot), kick };
   }
 
@@ -242,6 +247,8 @@ export class Sidearm {
     this.update(dt, c, p < 1);
     const age = this.t - this.shot;
     const palm = arm.set((root) => this.pose(root), this.t, exp(-age * 20), of.holds - this.am, p);
+    // (how far loading it has moved it: pose)
+    if (p < 1) this.held = { t: this.t, at: arm.root.position.clone().sub(this.rest.at), turn: [arm.root.rotation.x, arm.root.rotation.y, arm.root.rotation.z].map((v, j) => v - this.rest.turn[j]) };
     if (palm) this.palm.copy(palm);
     const did = arm.shield.step(c.hp, c.maxHp, dt, this.t);
     if (did) this.guns?.shield(did);

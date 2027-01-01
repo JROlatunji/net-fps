@@ -495,3 +495,4 @@ errors, real frame rate.
 - Dec 31: **level 3's last fight: a mob to start with, and Vurst's armour** (his): the bubble goes down his throat and sets on him as plates you shoot off; they trickle out of the bubbles; Grace says what he's up to; and each one he eats makes him worse. `js/vurstarmour.js`, `js/overheard.js`, `js/ranks.js`. Balanced again.
 - Dec 31: **a Chaperone's got a gold line to each one she's shielding,** and whoever's left her bubble hasn't got a shield any more (`js/rites.js`).
 - Jan 1: **nobody's shielded without a line to whoever's doing it** (his rule): Fûtlong too, and the glass shells that came from nobody are gone.
+- Jan 1: **F gets you out of loading** (his): you strike at once, and the loading's lost, so it starts again from the beginning. `js/guns.js`; the gun comes down from where it had got to, `js/sidearm.js`.

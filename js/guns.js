@@ -56,10 +56,10 @@ export function stepTrigger(c, input) {
   (c.am ??= a.holds), (c.mlSeen ??= input.ml), (c.swSeen ??= input.sw);
   c.ca = Math.min(9, (c.ca ?? 9) + dt);
   const load = () => { if (c.am < a.holds && !(c.rl > 0)) (c.rl = a.reload), (c.left = 0), out.push('load'); };
-  // (a strike stops the rest of a burst, but there's no getting out of loading with one)
+  // (a strike stops the rest of a burst, and gets you out of loading: that's lost, and there's only what was left in it. The Groom, Jan 1)
   if (input.ml !== c.mlSeen) {
     c.mlSeen = input.ml;
-    if (!(c.rl > 0) && c.ca >= M.again) (c.co = c.ca < M.chain ? ((c.co ?? 0) + 1) % 3 : 0), (c.ca = 0), (c.landed = false), (c.left = 0), out.push('cast');
+    if (c.ca >= M.again) (c.rl = 0), (c.co = c.ca < M.chain ? ((c.co ?? 0) + 1) % 3 : 0), (c.ca = 0), (c.landed = false), (c.left = 0), out.push('cast');
   }
   if (!c.landed && c.ca >= M.lands && c.ca < M.busy) (c.landed = true), out.push('land');
   const busy = c.ca < M.busy;

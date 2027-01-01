@@ -112,7 +112,7 @@ for (const who of PLAYER_IDS) {
   g.run(every + 0.05, () => ({ sw: 1, atk: true })), g.run(0.7, () => ({ sw: 1 })), g.run(0.1, () => ({ sw: 2 }));
   assert.ok(g.P(0).c.rl > 0, who + ': R');
 }
-// the gauntlet: each lands when it should, once, on as many as it can reach; no round used, no getting out of loading; one after another go palm, arc, nova
+// the gauntlet: each lands when it should, once, on as many as it can reach; no round used, and it gets you out of loading; one after another go palm, arc, nova
 {
   const g = make(['groom']);
   g.fight();
@@ -140,12 +140,19 @@ for (const who of PLAYER_IDS) {
   assert.equal(c.am, am, 'and not a round used');
   go(2), at.ml++, go(0.3), assert.equal(c.co, 0, 'leave it too long and it starts again');
   go(1);
-  // loading: nothing gets you out of it; and a strike stops a burst
+  // loading: a strike gets you out of it, at once, and it isn't loaded; fire or R and it starts again from the beginning; and a strike stops a burst
   go(0.3, { atk: true }), go(0.6);
   const n = seen.filter((e) => e.what === 'cast').length;
-  at.sw++, go(0.2), at.ml++, go(0.5);
-  assert.ok(c.rl > 0 && seen.filter((e) => e.what === 'cast').length === n, 'still loading');
-  go(3), assert.equal(c.am, ARMS[0].holds);
+  const [was, blasts] = [c.am, seen.filter((e) => e.what === 'blast').length];
+  assert.ok(was < ARMS[0].holds);
+  at.sw++, go(ARMS[0].reload - 0.1), assert.ok(c.rl > 0), at.ml++, go(1 / 60);
+  assert.ok(!(c.rl > 0) && seen.filter((e) => e.what === 'cast').length === n + 1, 'struck, and not loading');
+  assert.ok(!('rl' in worldEntities(g.w)['c:p0']), 'and everybody knows');
+  go(3), assert.equal(c.am, was, 'not loaded'), assert.equal(seen.filter((e) => e.what === 'blast').length, blasts + 1, 'and it landed');
+  at.sw++, go(ARMS[0].reload - 0.1), assert.equal(c.am, was), go(0.2), assert.equal(c.am, ARMS[0].holds);
+  // (with nothing in it, and fire held down: struck, then loading again)
+  (c.am = 0), go(0.3, { atk: true }), assert.ok(c.rl > 0), at.ml++, go(0.3, { atk: true }), assert.ok(!(c.rl > 0) && c.am === 0);
+  go(0.5, { atk: true }), assert.ok(c.rl > 0), go(2), assert.equal(c.am, ARMS[0].holds);
   go(1 / 60, { atk: true }), at.ml++, go(0.6);
   assert.equal(c.am, ARMS[0].holds - 1, 'one of the three, and then the strike');
 }
