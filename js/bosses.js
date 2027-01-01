@@ -5,7 +5,7 @@
 //   Ghrill    leads her choir (concert.js). Shoot them and there's more; shoot her, and there isn't
 import { CARVER, CHAPERONE, CHASING, damageHotdog, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
 import { Z } from './tiers.js';
-import { G, burn, lock, out } from './gaze.js';
+import { G, burn, lock } from './gaze.js';
 import { U, guardVurst, stepVurst, wakeVurst } from './vurst.js';
 import { balanceFor } from './cakebalance.js';
 import { doing, face, ouch, say, slot } from './foes.js';
@@ -113,7 +113,7 @@ function futlong(world, V, L, i, dt, q, up) {
   if (L.do === 'lock') { if (L.t <= 0) doing(L, 'stare', G.fire), say(world, 'stare', { id: L.id }); return; }
   if (L.do === 'stare') {
     burn(world, V, L, i, dt, up), kick();
-    if (L.t <= 0) out(world, V, L, i), doing(L, 'rest', C.rest[s] * (looked(V, L) ? 0.5 : 1)); // (no waiting about while he's got somebody looking after him)
+    if (L.t <= 0) doing(L, 'rest', C.rest[s] * (looked(V, L) ? 0.5 : 1)); // (no waiting about while he's got somebody looking after him)
     return;
   }
   L.cd -= dt;

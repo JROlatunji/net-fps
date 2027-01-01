@@ -425,14 +425,14 @@ const TESTS = {
   },
   // shoot somebody who's shielded, and it says so, and not how much it would have been; and once the shield's gone, it's how much (his, Jan 1)
   nope() {
-    const last = (g) => g.seen.filter((e) => e.what === 'shot').at(-1).to[0];
+    const on = (g, id) => { const l = g.seen.filter((e) => e.what === 'shot').flatMap((e) => e.to).filter((q) => q[4] === id); assert.ok(l.length, 'some of them get there'); return l.map((q) => q[5]); };
     const g = game(['groom', 'maid'], 'middle'); g.w.players.forEach((p) => (p.c.invincible = true)), g.quiet(), g.at(0, 0, 2, 40), g.at(1, 9, 2, 30);
     Object.assign(g.V, { leg: 'futlong', started: false, legT: 0, spent: 125 }), g.run(6, 30);
     const L = g.V.boss, i = () => slot(g.h, L.id), at = () => [g.h.x[i()], g.h.y[i()] + 3, g.h.z[i()]];
-    g.at(0, 0, 2, 44), g.run(0.05), g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.equal(last(g)[4], L.id), assert.equal(last(g)[5], NOPE, 'Fûtlong, with a Chaperone');
-    const she = [...g.V.f.all.values()].find((f) => tied(g.V, f)), k = g.i(she); g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 3), g.run(0.4), g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 3), g.shoot(0, [g.h.x[k], g.h.y[k] + 1.4, g.h.z[k]], 0.1); assert.equal(last(g)[4], she.id), assert.equal(last(g)[5], NOPE, 'and her');
+    g.at(0, 0, 2, 44), g.run(0.05), g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.ok(on(g, L.id).every((n) => n === NOPE), 'Fûtlong, with a Chaperone');
+    const she = [...g.V.f.all.values()].find((f) => tied(g.V, f)), k = g.i(she); g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 3), g.run(0.4), g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 3), g.shoot(0, [g.h.x[k], g.h.y[k] + 1.4, g.h.z[k]], 0.1); assert.ok(on(g, she.id).every((n) => n === NOPE), 'and her');
     g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 1.6), (g.input.p0 = { ml: 1 }), g.run(0.5), assert.ok(g.seen.filter((e) => e.what === 'blast').at(-1).to.some((q) => q[4] === she.id && q[5] === NOPE), 'nor the gauntlet');
-    damageHotdog(g.h, k, 1e6, 0, 0, 0, 0, g.w.events, null, 'gaze', 0), g.run(0.4), g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.equal(last(g)[4], L.id), assert.ok(last(g)[5] > 0, 'and with nobody, it hurts');
+    damageHotdog(g.h, k, 1e6, 0, 0, 0, 0, g.w.events, null, 'gaze', 0), g.shoot(0, at(), 0.1), g.run(2), g.seen.length = 0, g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.ok(on(g, L.id).every((n) => n > 0), 'and with nobody, it hurts');
   },
   // dying on one tier makes that one easier, and not the others
   easier() {
@@ -484,8 +484,8 @@ const TESTS = {
       return { g, L, hers, until };
     };
     // (following you, it hurts nobody; and it's marked before it does)
-    { const { g, L, until } = start(1); g.P(0).c.invincible = false; const hp = () => g.P(0).c.hp, stand = () => g.at(0, 3, 2, 39);
-      until('wind', stand); const was = hp(); for (let t = 0; t < 1.9; t += 0.05) g.at(0, 3 + 2 * Math.sin(t * 3), 2, 39), g.run(0.05, 30); assert.equal(hp(), was, 'only looking');
+    { const { g, L, until } = start(1); g.P(0).c.invincible = false; const hp = () => g.P(0).c.hp, stand = () => g.at(0, 0, 2, 39);
+      until('wind', stand); const was = hp(); for (let t = 0; t < 1.9; t += 0.05) g.at(0, 2 * Math.sin(t * 3), 2, 39), g.run(0.05, 30); assert.equal(hp(), was, 'only looking');
       until('lock', stand), assert.equal(g.what('gaze').length, 1); g.run(0.3, 30), assert.equal(hp(), was, 'not yet'); const a = L.beams[0].a; g.at(0, 8, 2, 39), until('stare', () => g.at(0, 8, 2, 39)), g.run(0.5, 30), assert.equal(L.beams[0].a, a, 'it stays where it stopped'), assert.equal(hp(), was, 'so you can be out of it');
       until('lock', stand), until('stare', stand), g.run(0.6, 30), assert.ok(hp() < was - 25, 'or not'); }
     // (four of you: one's not enough, and two are; and nothing else does it)

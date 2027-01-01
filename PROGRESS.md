@@ -502,3 +502,4 @@ errors, real frame rate.
 - Jan 1: **level 3's last fight: every bubble on tier 1 can be popped from the start** (his): pop them all before Vurst's down and he never gets a shield, but you've all of them to fight. More of them inside for 4 to 7 of you. Balanced again.
 - Jan 1: **shoot something that's shielded and it says “invulnerable”**, where the damage number would be (his): `NOPE` in `js/guns.js`, `js/gunfire.js`.
 - Jan 1: **Grace tells you to listen to Ghrill, after three wrong portals** (his): as you come back out of the third, and every third after that; to everybody. `sing1` (Claude's words, NOT approved), `GUESSES` in `js/leapsrun.js`, `scripts/test-sing.mjs`.
+- Jan 1: **Fûtlong's beam is the Choir's wailing face, in magenta** (his): `js/gazefaces.js`.

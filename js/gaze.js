@@ -10,10 +10,10 @@ import { clearLine, groundUnder, solidAt } from './geo.js';
 import { burst, domeOver, ouch, say, slot } from './foes.js';
 
 export const G = {
-  track: [2.7, 2.3, 2], lock: 0.6, fire: 0.85, // s: following you, doing nothing; stopped, and the deck's marked; and burning. (each third of him)
+  track: [2.7, 2.3, 2], lock: 0.5, fire: 1.3, v: 36, tail: 4, // s: following you, doing nothing; stopped, and the deck's marked; and it's let go: a face, off down each of them at v m/s, and you don't want to be there as it goes by, nor for so many m behind it (gazefaces.js). (each third of him)
   near: 3.1, // m: that close to the middle of you, and you're one of them
-  thin: { wide: 0.4, dps: 62 }, thick: { wide: 1.15, dps: 150 }, // m either side
-  far: 62, them: 420,
+  thin: { wide: 0.45, dmg: 46 }, thick: { wide: 1.15, dmg: 105 }, // m either side
+  far: 46, them: 360,
 };
 export const BURNING = 0xff35c0; // his eye, when it hurts; and a Chaperone's shield
 // How many of you it takes: half of everybody, and more than one. (Or all there are left, if there aren't that many still up)
@@ -90,22 +90,23 @@ const along = (b, x, z) => x * -Math.sin(b.a) + z * -Math.cos(b.a);
 export function lock(world, V, L, i, up) {
   const h = world.horde;
   L.beams = looks(up.map((p) => ({ id: p.id, x: p.m.x, z: p.m.z })), world.players.size).map((o) => ({ a: Math.atan2(-(o.x - h.x[i]), -(o.z - h.z[i])), thick: o.thick, n: o.ids.length }));
-  (L.lit = new Set()), (L.sore = {});
+  (L.lit = new Set()), (L.hurt = {}), (L.gone = []);
   say(world, 'gaze', { id: L.id, long: G.lock, b: L.beams.map((b) => [Math.round(b.a * 1000) / 1000, b.thick ? b.n : 0]) });
 }
-// And it's burning
+// And it's let go: whoever it's going by
 export function burn(world, V, L, i, dt, up) {
   const h = world.horde;
   const at = [h.x[i], h.z[i]];
   const eye = (b) => [at[0] - Math.sin(b.a) * 0.6, h.y[i] + 5.5, at[1] - Math.cos(b.a) * 0.6];
-  const on = (b, x, z, more = 0) => { const [u, v] = [x - at[0], z - at[1]]; const d = along(b, u, v); return d > 0.5 && d < G.far && across(b, u, v) < (b.thick ? G.thick : G.thin).wide + more; };
-  for (const p of up) {
+  const front = Math.min(G.far, (G.fire - L.t) * G.v);
+  const on = (b, x, z, more = 0, before = 0) => { const [u, v] = [x - at[0], z - at[1]]; const d = along(b, u, v); return d > 0.5 && d < front + before + 0.6 && d > front - G.tail - before && across(b, u, v) < (b.thick ? G.thick : G.thin).wide + more; };
+  // (whatever you were behind took it for you, and it's only good for one: so you're all right for as long as it's going by)
+  const behind = (b, x, z) => L.gone.some((o) => { const [u, v] = [x - at[0], z - at[1]]; const d = along(b, u, v); return o.b === b && d > o.d && d < o.d + 5 && Math.abs(across(b, u, v)) < o.half + 1.5; });
+  for (const p of up) for (const b of L.beams) {
+    const { dmg } = b.thick ? G.thick : G.thin;
     // (not twice over, if there are two of them on you: whichever's worse)
-    let dps = 0;
-    for (const b of L.beams) { const k = (b.thick ? G.thick : G.thin).dps; if (k > dps && on(b, p.m.x, p.m.z, 0.35) && clearLine(...eye(b), p.m.x, p.m.y + 1.1, p.m.z) && !domeOver(V, p.m.x, p.m.y + 1, p.m.z)) dps = k; }
-    if (!dps) continue;
-    L.sore[p.id] = (L.sore[p.id] ?? 0) + dps * dt;
-    if (L.sore[p.id] >= 5) ouch(world, p, Math.floor(L.sore[p.id]), at[0], at[1], true), (L.sore[p.id] = 0);
+    if (dmg <= (L.hurt[p.id] ?? 0) || !on(b, p.m.x, p.m.z, 0.35) || behind(b, p.m.x, p.m.z) || !clearLine(...eye(b), p.m.x, p.m.y + 1.1, p.m.z) || domeOver(V, p.m.x, p.m.y + 1, p.m.z)) continue;
+    ouch(world, p, dmg - (L.hurt[p.id] ?? 0), at[0], at[1], true), (L.hurt[p.id] = dmg);
   }
   // (his Chaperones: however many of them are on her, one way or another. Enough, and that's the end of her; and if it isn't, you can see it's done something)
   for (const f of [...V.f.all.values()]) {
@@ -121,25 +122,19 @@ export function burn(world, V, L, i, dt, up) {
     if (!b.thick) continue;
     // (any bubble it touches)
     for (const f of V.orbs ?? []) if (f.dome > 0 && on(b, f.at[0], f.at[2], f.R * 0.8)) burst(world, f, true);
-    // (and whoever else is his)
-    for (const f of [...V.f.all.values()]) {
-      if (f.kind === WATCHER || f.kind === SINGER) continue;
-      const n = slot(h, f.id);
-      if (n < 0 || !on(b, h.x[n], h.z[n], 0.5) || L.lit.has(f.id)) continue;
-      if (f.kind !== CHAPERONE && clearLine(...eye(b), h.x[n], h.y[n] + 1.1, h.z[n])) damageHotdog(h, n, G.them * dt, at[0], at[1], 0, 0, world.events, null, 'boom', world.time);
-    }
-    for (let n = 0; n < h.used; n++) if (h.on[n] && !V.f.all.has(h.id[n]) && h.id[n] !== L.id && on(b, h.x[n], h.z[n], 0.4) && clearLine(...eye(b), h.x[n], h.y[n] + 0.8, h.z[n])) damageHotdog(h, n, G.them * dt, at[0], at[1], 0, 0, world.events, null, 'boom', world.time);
+    // (and whoever else is his, once each)
+    const got = (id, n, r, up_) => { if (!L.lit.has(id) && on(b, h.x[n], h.z[n], r) && clearLine(...eye(b), h.x[n], h.y[n] + up_, h.z[n])) L.lit.add(id), damageHotdog(h, n, G.them, at[0], at[1], 0, 0, world.events, null, 'boom', world.time); };
+    for (const f of [...V.f.all.values()]) { const n = f.kind === WATCHER || f.kind === SINGER || f.kind === CHAPERONE ? -1 : slot(h, f.id); if (n >= 0) got(f.id, n, 0.5, 1.1); }
+    for (let n = 0; n < h.used; n++) if (h.on[n] && !V.f.all.has(h.id[n]) && h.id[n] !== L.id) got(h.id[n], n, 0.4, 0.8);
+    // (and what there is to hide behind)
+    BURNS.forEach(([x0, x1, z0, z1], n) => {
+      if (!world.gates[BURN_GATES[n]]) return;
+      const [x, z] = [(x0 + x1) / 2 - at[0], Z((z0 + z1) / 2) - at[1]];
+      const half = Math.abs(((x1 - x0) / 2) * Math.cos(b.a)) + Math.abs(((z1 - z0) / 2) * Math.sin(b.a));
+      const d = along(b, x, z);
+      if (d > 0 && d < front && across(b, x, z) < half + G.thick.wide * 0.6) (world.gates[BURN_GATES[n]] = 0), L.gone.push({ b, d, half }), say(world, 'smash', { n: 100 + n, id: L.id });
+    });
   }
-}
-// It's out. Whatever you were behind, if it was a joined one, was good for one of those
-export function out(world, V, L, i) {
-  const h = world.horde;
-  for (const b of L.beams ?? []) if (b.thick) BURNS.forEach(([x0, x1, z0, z1], n) => {
-    if (!world.gates[BURN_GATES[n]]) return;
-    const [x, z] = [(x0 + x1) / 2 - h.x[i], Z((z0 + z1) / 2) - h.z[i]];
-    const half = Math.abs(((x1 - x0) / 2) * Math.cos(b.a)) + Math.abs(((z1 - z0) / 2) * Math.sin(b.a));
-    if (along(b, x, z) > 0 && across(b, x, z) < half + G.thick.wide * 0.6) (world.gates[BURN_GATES[n]] = 0), say(world, 'smash', { n: 100 + n, id: L.id });
-  });
 }
 // Where to stand so that it goes through her, and not through a bubble: [x, y, z]. For whoever's only pretending to be somebody
 export function aimAt(world, V, L, f) {

@@ -2,6 +2,7 @@
 // everybody who's in it; it goes from blue to what it is when it burns (the Groom, Jan 1: “it needs telegraphing with color”), stops, and the deck's marked along where it'll go; and then it burns. The look and the sounds are Claude's, NOT approved.
 import * as THREE from 'three';
 import { groundUnder, rayWall } from './geo.js';
+import { GazeFaces } from './gazefaces.js';
 import { BURNING, G, looks } from './gaze.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -19,15 +20,7 @@ export class GazeView {
     Object.assign(this, { foes, lines: [], t: 0, was: 0 });
     this.strip = new THREE.InstancedMesh(foes.keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), foes.keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide })), MOST);
     (this.strip.frustumCulled = false), (this.strip.count = 0), (this.strip.renderOrder = 3), foes.root.add(this.strip);
-    const rod = foes.keep(new THREE.CylinderGeometry(1, 1, 1, 9, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
-    const solid = [BURNING, 0xffa6e6].map((color, k) => foes.keep(new THREE.MeshBasicMaterial({ color, fog: false, side: THREE.DoubleSide, transparent: true, opacity: k ? 1 : 0.86, depthWrite: false })));
-    this.blasts = Array.from({ length: 34 }, (_, n) => { const m = new THREE.Mesh(rod, solid[n % 2]); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4 + (n % 2)), (m.userData.moves = true), foes.root.add(m); return m; });
-  }
-  // (one of them, burning: solid, and not light on top of light, or it'd come out white and it wouldn't be the colour it's got to be)
-  blast(n, from, to, r) {
-    const m = this.blasts[n];
-    if (!m) return;
-    (m.visible = true), m.position.copy(from), m.lookAt(to), m.scale.set(r, r, from.distanceTo(to));
+    this.faces = new GazeFaces(foes);
   }
   eye(g, a, p) { return p.set(g.x - Math.sin(a) * 0.6, g.y + 5.55, g.z - Math.cos(a) * 0.6); }
   // It's stopped: along each of them, as far as it goes, and not behind anything
@@ -51,12 +44,14 @@ export class GazeView {
     });
     (this.strip.count = n), (this.strip.instanceMatrix.needsUpdate = true);
   }
+  // and it's let go (foesview.js)
+  loose(g) { this.faces.loose(this.lines, _a.set(g.x, g.y + 5.55, g.z)); }
   // who: [{ id, x, y, z }], everybody who's up. me: which of them's you
   update(g, o, stage, who, me, dt, many = who.length) {
     const { foes, strip } = this;
     this.t += dt;
     const what = g && o ? o.do : '';
-    for (const m of this.blasts) m.visible = false;
+    this.faces.update(dt, this.t);
     if (what !== 'lock' && what !== 'stare') strip.count = 0;
     if (!what) return;
     if (what === 'wind') {
@@ -96,11 +91,7 @@ export class GazeView {
         if (!end) continue;
         const from = this.eye(g, a, _a);
         if (!lit) foes.beam(from, end, many ? 0.06 : 0.025, 0.4 + 0.28 * (Math.floor(o.t * 14) % 2), MARK);
-        else {
-          const r = (many ? 0.5 + 0.04 * Math.min(8, many) : 0.13) * (1 - 0.35 * u) + 0.03 * Math.sin(this.t * 60);
-          this.blast(2 * n, from, end, r), this.blast(2 * n + 1, from, end, r * 0.3);
-        }
-        if (lit && many) Object.assign(foes.lamps[3], { k: 1.8 }), foes.lamps[3].p.copy(end);
+        if (lit && many) { const b = this.faces.all.find((q) => q.id === n); if (b) Object.assign(foes.lamps[3], { k: 2 }), foes.lamps[3].c?.set?.(BURNING), foes.lamps[3].p.copy(b.p); }
       }
     }
   }
