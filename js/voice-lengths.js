@@ -478,6 +478,7 @@ export const LENGTHS = {
  "shout2": 3.86,
  "sick1": 1.9,
  "sick2": 4.03,
+ "sing1": 4.03,
  "sourA1": 4.15,
  "sourA2": 2.64,
  "sourA3": 2.35,
