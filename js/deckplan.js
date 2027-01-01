@@ -1,7 +1,7 @@
 // One approach, one arena. The rail is the return point for anyone knocked overboard.
 // The story of level 3's last fight, and everything anybody says in it, is MISSING FOR NOW, on purpose (the Groom, Dec 28): so that he can get the gameplay and the layout right first. Off, there's
 // nobody talking, nothing at the top of the screen, no cake going over, no magnet and nothing to do at the altar: it's over when the three are dead. ?story=1 is how it was. docs/level-3.md
-import { COLUMN_GATES, COVER_GATES, FIVE_BOUNDS, FIVE_NAV, TIERS, VEIL_GATES, WALK_GATES, Z, layTiers } from './tiers.js';
+import { BURN_GATES, COLUMN_GATES, COVER_GATES, FIVE_BOUNDS, FIVE_NAV, TIERS, VEIL_GATES, WALK_GATES, Z, layTiers } from './tiers.js';
 export const STORY = /[?&]story=1/.test(globalThis.location?.search ?? '');
 // And the last fight's a gunfight (docs/level-3-gunfight.md; the Groom, Dec 28): five minutes, three tiers and a hill to hold. gunfight.js runs it, tiers.js is where it is. ?fight=0 is how it was, on one deck
 export const FIVE = !STORY && !/[?&](guns|fight)=0/.test(globalThis.location?.search ?? '');
@@ -19,7 +19,7 @@ const TALL = 3.4;
 // Only deckIn1 and deckRoom have geometry. Keep previous gate indices stable in snapshots.
 export const IN = ['deckIn1', 'deckIn2', 'deckIn3'];
 export const OUT = ['deckOut1', 'deckOut2'];
-export const DECK_GATES = [...IN, ...OUT, 'deckRoom', ...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES];
+export const DECK_GATES = [...IN, ...OUT, 'deckRoom', ...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES];
 // The room you're all in before the first of them (the Groom, Dec 27): just like the one at the bottom of the leap of faith (leaps.js, section 11), but none of the jumps are here. The way on's
 // blown open a moment after you've come to in it. Drawn by anteroom.js. rail: the magnet's holder, as it was in there
 export const ROOM = { x0: -7.4, x1: 7.4, z0: -169.4, z1: -152.4, high: 5.4, door: 1.9, gate: 'deckRoom', opens: 1.6, rail: [0, 0, -154.9] };

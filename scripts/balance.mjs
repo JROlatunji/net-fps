@@ -11,7 +11,7 @@ import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
 
 const PARTS = ['bottom', 'vurst', 'middle', 'futlong', 'hill'];
 const BOSSES = ['vurst', 'futlong', 'ghrill'];
-const LAST = (n) => (n > 1 ? [42, 26, 35] : [32, 22, 22]); // s each of them ought to be there, once he's in (not so long, on your own)
+const LAST = (n) => (n > 1 ? [42, 44, 35] : [32, 38, 22]); // s each of them ought to be there, once he's in (not so long, on your own)
 const LOST = [1.0, 1.4, 1.1]; // goes lost on each tier, for a party that takes 4.5 of them. (Fewer on the first than you'd think: he says he dies there far more than these do, Dec 31. So there it's got to be them that have it easy)
 const SPONGE = 50; // s: however little he's killing anybody, he's never given more health to make up for it once he's lasting this long
 

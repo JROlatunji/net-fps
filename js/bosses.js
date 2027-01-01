@@ -3,12 +3,12 @@
 //   Vurst     has a file of his own: vurst.js
 //   Fûtlong   looks. It's a burning lane that swings across the tier. While his eye's open you can shoot it, and enough of that shuts it
 //   Ghrill    leads her choir (concert.js). Shoot them and there's more; shoot her, and there isn't
-import { CARVER, CHAPERONE, CHASING, SPACER, damageHotdog, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
-import { clearLine, eachBox } from './geo.js';
+import { CARVER, CHAPERONE, CHASING, damageHotdog, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
 import { Z } from './tiers.js';
+import { G, burn, lock, out } from './gaze.js';
 import { U, guardVurst, stepVurst, wakeVurst } from './vurst.js';
 import { balanceFor } from './cakebalance.js';
-import { burst, doing, nearestOrb, ouch, domeOver, face, say, slot, wrap } from './foes.js';
+import { doing, face, ouch, say, slot } from './foes.js';
 
 export const B = {
   vurst: { third: U.third }, // (vurst.js has the rest)
@@ -53,7 +53,7 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   if (looked(V, L)) { if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
   const crit = cause === 'gun' && V.f.last?.by === by && V.f.last?.crit;
   if (cause !== 'gun' && cause !== 'cast') dmg *= 0.35;
-  const open = L.what === 'futlong' ? L.do === 'stare' : true;
+  const open = L.what === 'futlong' ? ['wind', 'lock', 'stare'].includes(L.do) : true; // (whenever his eye is)
   if (!open) dmg *= 0.12;
   else if (!crit) dmg *= 0.55;
   const floor = L.max - L.part * (L.stage + 1);
@@ -99,56 +99,26 @@ function futlong(world, V, L, i, dt, q, up) {
     return;
   }
   if (L.do === 'dying') { if (L.t <= 0) (L.dead = true), (h.hp[i] = 1), damageHotdog(h, i, 1e9, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'spent', world.time); return; }
-  if (L.do === 'shut' || L.do === 'rest') { if (L.t <= 0) doing(L, 'go'), (L.cd = C.rest[s] * 0.5); return; }
+  if (L.do === 'shut' || L.do === 'rest') { if (L.t <= 0) doing(L, 'go'), (L.cd = 0.3); return; }
   if (!q) return;
   const kick = () => { if (q.d < C.kick[0] && q.m.y > 3 && (L.kicked ?? -9) < world.time - 1.6) (L.kicked = world.time), say(world, 'kick', { id: L.id }), knock(world, h, i, q.p, C.kick[2], C.kick[3]); };
   const eye = [h.x[i] - Math.sin(h.yaw[i]) * 0.6, h.y[i] + 5.5, h.z[i] - Math.cos(h.yaw[i]) * 0.6];
   if (L.do === 'wind') {
-    // (every other time, it's a bubble you've left that he's looking for, if there is one: and that's it open)
-    const to = L.orb?.dome > 0 ? { x: L.orb.at[0], z: L.orb.at[2] } : q.m;
-    face(h, i, to.x - h.x[i], to.z - h.z[i], L.orb ? 4 : 2, dt);
-    if (L.t > 0) return;
-    // (from one side of you to the other; and back again, the last time)
-    const at = Math.atan2(-(to.x - h.x[i]), -(to.z - h.z[i]));
-    L.way = world.rand() < 0.5 ? 1 : -1;
-    (L.from = at - L.way * C.wide[s]), (L.to = at + L.way * C.wide[s]), (L.long = C.long[s]), (L.aim = L.from);
-    return doing(L, 'stare', L.long), void say(world, 'stare', { id: L.id });
+    // (all of you at once, and it only follows you: gaze.js)
+    face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 1.2, dt);
+    if (L.t <= 0) doing(L, 'lock', G.lock), lock(world, V, L, i, up);
+    return;
   }
+  if (L.do === 'lock') { if (L.t <= 0) doing(L, 'stare', G.fire), say(world, 'stare', { id: L.id }); return; }
   if (L.do === 'stare') {
-    const u = 1 - L.t / L.long;
-    L.aim = L.from + (L.to - L.from) * (s === 2 ? 1 - Math.abs(1 - 2 * u) : u);
-    h.yaw[i] += wrap(L.aim - h.yaw[i]) * Math.min(1, dt * 7);
-    for (const p of up) {
-      const d = Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i]);
-      const off = Math.abs(wrap(Math.atan2(-(p.m.x - h.x[i]), -(p.m.z - h.z[i])) - L.aim));
-      if (d > C.range || off > C.lane + 0.55 / Math.max(1, d) || !clearLine(...eye, p.m.x, p.m.y + 1.1, p.m.z) || domeOver(V, p.m.x, p.m.y + 1, p.m.z)) continue;
-      const o = (L.sore ??= {});
-      o[p.id] = (o[p.id] ?? 0) + C.dps * dt;
-      if (o[p.id] >= 4) ouch(world, p, Math.floor(o[p.id]), eye[0], eye[2], true), (o[p.id] = 0);
-    }
-    for (const f of V.orbs ?? []) if (f.dome > 0 && !f.torn) {
-      const [x, z] = [f.at[0] - h.x[i], f.at[2] - h.z[i]];
-      if (Math.abs(wrap(Math.atan2(-x, -z) - L.aim)) < C.lane) burst(world, f, true);
-    }
-    // (and he doesn't look out for his own)
-    for (const f of [...V.f.all.values()]) {
-      const n = f.kind === SPACER ? slot(h, f.id) : -1;
-      if (n < 0) continue;
-      const [x, z] = [h.x[n] - h.x[i], h.z[n] - h.z[i]];
-      const d = Math.hypot(x, z);
-      if (d < C.range && Math.abs(wrap(Math.atan2(-x, -z) - L.aim)) < C.lane + 0.5 / Math.max(1, d) && clearLine(...eye, h.x[n], h.y[n] + 1.1, h.z[n])) damageHotdog(h, n, C.them * dt, h.x[i], h.z[i], 0, 0, world.events, null, 'boom', world.time);
-    }
-    kick();
-    if (L.t <= 0) doing(L, 'rest', C.rest[s]);
+    burn(world, V, L, i, dt, up), kick();
+    if (L.t <= 0) out(world, V, L, i), doing(L, 'rest', C.rest[s] * (looked(V, L) ? 0.5 : 1)); // (no waiting about while he's got somebody looking after him)
     return;
   }
   L.cd -= dt;
   face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 1.8, dt);
   kick();
-  if (L.cd > 0) return;
-  L.orb = (L.looks = (L.looks ?? 0) + 1) % 2 === 0 ? nearestOrb(V, h.x[i], h.z[i]) : null;
-  if (L.orb) say(world, 'marked', { id: L.orb.id, long: C.wind + 1.7 });
-  doing(L, 'wind', C.wind), say(world, 'windup', { id: L.id });
+  if (L.cd <= 0) doing(L, 'wind', G.track[s]), say(world, 'windup', { id: L.id });
 }
 
 // Up over the steps with her arms out, keeping time. She's not in anything, and you can shoot her whenever you like: it's that, or see to everybody else

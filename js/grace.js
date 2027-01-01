@@ -701,3 +701,11 @@ Object.assign(LINES, {
   gulp5: ['Grace', 'That was his! Oh, he did not like that!', 'relieved'], // somebody's popped it before he could have it
   gulp6: ['Grace', 'That’s another one! Who keeps leaving them out for him?!', 'angry'], // and he's had another
 });
+
+// And Fûtlong's Chaperones (gunfight.js has when; each only the first two goes). What they're for is the Groom's (Jan 1: “Grace has to provide some commentary about how he's being protected, and questions how can we remove his chaperones?”).
+// The words are Claude's, NOT approved
+Object.assign(LINES, {
+  look1: ['Grace', 'Nothing’s getting through to him! It’s his chaperones, they won’t leave his side! How do we get rid of them?', 'panicked'], // he's in, and they've got him covered
+  look2: ['Grace', 'Look at the colour of their shields! That’s the colour his eye goes! So give him a reason to look at them, all of you, together!', 'determined'], // 20 s on, and nobody's worked it out
+  look3: ['Grace', 'He did that to his own chaperone! Right, who’s next?', 'relieved'], // the first of them's gone
+});
