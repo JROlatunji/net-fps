@@ -12,6 +12,7 @@ import { rayWall } from './geo.js';
 import { Flybys } from './flybys.js';
 import { Hub } from './hub.js';
 import { WayOn } from './roundway.js';
+import { Ahead } from './ahead.js';
 import { garden, layGarden } from './garden.js';
 import { Answers } from './answersview.js';
 import { Otherworld, otherworldly } from './otherworld.js';
@@ -374,7 +375,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.machine(tone);
     this.holes(tone);
     this.hub = new Hub(this, tone);
-    { const D = J.DOOR; this.wayOn = new WayOn(this, [D.x0 - 0.1, D.y0, (D.z0 + D.z1) / 2]); } // (the way on to the module, out of the room in there)
+    { const D = J.DOOR; this.wayOn = new WayOn(this, [D.x0 - 0.1, D.y0, (D.z0 + D.z1) / 2]), (this.ahead = new Ahead(this, [386.3, D.y0, (D.z0 + D.z1) / 2])); } // (the way on to the module, out of the room in there)
     // all of it, in two goes
     const g = this.cube.clone();
     g.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(([, t]) => t)), 4));
@@ -969,6 +970,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (!this.root.visible) return d.st === 'decks' ? undefined : (this.jet?.keep(null), void suitHands(this.game, false)); // (the decks have the same suits: decksview.js)
     { const k = this.rends.list.findIndex((o) => o.door); const when = d.lp?.r?.[k]; this.hub.update(when ? Math.max(0, (this.T ?? 0) - when) : -1); }
     this.wayOn.update(d.lp?.of > 0 && d.lp.n >= d.lp.of, dt, this.game.camera.position.distanceTo(this.wayOn.root.position) < 60);
+    { const p = this.game.camera.position; this.ahead.update(p.x > 346 && p.y < -80 && p.y > -92, time); }
     const clock = this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T;
     // (it's night down there by the time you get to the leap of faith: all there is to see is one small light)
     { const n = clamp((this.game.camera.position.x - 279) / 22); const k = 1 - 0.9 * n * n * (3 - 2 * n); for (const c of ['earth', 'green', 'rim']) this.uni[c].value.set(this.look[c]).multiplyScalar(k); }

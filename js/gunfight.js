@@ -118,7 +118,7 @@ function bottom(world, V, dt, { many, up, next }) {
   }
   while (V.loose?.length && V.loose[0][0] <= V.legT) comeOut(world, V, V.loose.shift()[1]);
   trickle(world, V, dt, many, up);
-  if (V.legT > 0.7 && !V.told) (V.told = 1), world.dir.total % AGAIN || says(world, 'five1');
+  if (V.legT > 0.7 && !V.told) (V.told = 1), world.dir.total % AGAIN || world.time - (world.dir.lastSay?.five1 ?? -999) < 120 || says(world, 'five1'); // (nor if she's just said it, on your way out of the airlock: ambush.js)
   if (V.legT > 16 && V.told === 1 && (V.orbs ?? []).some((f) => f.dome > 0)) (V.told = 2), once(world, V, 'gulp1');
   if (V.spent >= T.vurst) next('vurst');
 }

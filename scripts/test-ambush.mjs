@@ -19,6 +19,8 @@ AMBUSH_SAYS.forEach(([t, id], n) => {
 });
 for (const [t, id] of DRESS_SAYS) assert.ok(LINES[id] && t + lineTime(id) < DRESSING - ARMING - 0.3 + 2.05, `${id} is done before the gun`);
 assert.ok(AMBUSH_NOISES.every(([t]) => t < A.end));
+// (there's nobody there, till it's all gone quiet; and then there's time to be dragged all the way back)
+assert.ok(A.swarm - A.quiet > 2 && A.mark - A.drag > 5 && A.quiet - A.pull > 3);
 const times = Object.values(A);
 // the song: as the cake comes up on you, and your gun's still there on the first beat of a bar of it (2 s)
 assert.ok(SONG > A.turn && SONG < A.turn + 0.6);
@@ -55,6 +57,8 @@ for (const many of [1, 4, 16]) {
   // (there's a mob of them in front of you, and they come for you; and most of the rest are in the bubbles, and stop there. His, Dec 31)
   const far = () => { const h = w.horde; const l = new Map(); for (let i = 0; i < h.used; i++) if (h.on[i]) l.set(h.id[i], Math.min(...all.map((p) => Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i])))); return l; };
   const first = far(); run(9); const then = far();
+  // (she's said to get the magnet up there, on your way out of the airlock: so she doesn't say it again now. The Groom, Jan 1)
+  assert.equal(seen.filter((e) => e.k === 'say' && e.id === 'five1').length, 1, 'once');
   assert.ok([...then].some(([id, d]) => first.get(id) - d > 3 || (!first.has(id) && d < 14)), 'and then they come');
   run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are

@@ -78,6 +78,7 @@ import { DRESSING, GUNS } from './guns.js';
 import { A as RUSHED, AMBUSH_NOISES, AMBUSH_SAYS, DRESS_SAYS } from './ambush.js';
 import { NEAR, NEAR_NOISES, NEAR_SAYS, OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterLeaps, packLeaps, stepLeaps } from './leapsrun.js';
+import { quickest } from './leapstimes.js';
 import { FIVE, STORY as DECK_STORY } from './deckplan.js';
 import { deckCp, deckEvent, enterDecks, packDecks, stepDecks } from './decks.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
@@ -918,7 +919,7 @@ const STAGE_STEP = {
   },
   // The jumps (leapsrun.js), how far that's got you (nearly.js), and then the altar (decks.js)
   leaps(w, d, dt) {
-    stepLeaps(w, d, dt, { over: () => (enter(w, FIVE ? 'ambush' : 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
+    stepLeaps(w, d, dt, { over: () => ((d.lead = quickest(w)), enter(w, FIVE ? 'ambush' : 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
   },
   // (and how you get from the jumps to being able to shoot: ambush.js. Then you transform)
   ambush(w, d, dt) {
@@ -1964,6 +1965,7 @@ export function packDirector(world) {
     ...(['chem', 'bride'].includes(d.stage) && d.c ? { cm: packChem(d.c) } : {}),
     ...(d.stage === 'bride' && d.c ? { br: packBride(d.c) } : {}),
     ...(d.stage === 'leaps' && d.lv ? { lp: packLeaps(d, [...world.players.values()]) } : {}),
+    ...(d.stage === 'ambush' && d.lead ? { ld: d.lead } : {}), // (who's got the magnet, if Jamal's not here: ambushview.js)
     ...(d.stage === 'decks' && d.dk ? { dk: packDecks(d) } : {}),
     t: Math.round(d.t * 10) / 10, ...(d.stage === 'nearly' && world.wait ? { wt: 1 } : {}),
     cp: world.checkpoint,

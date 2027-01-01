@@ -1,6 +1,7 @@
 // The board at the bottom of level 3's jumps: everybody's time and falls, in order (js/leapstimes.js). node scripts/test-board.mjs
 import assert from 'node:assert/strict';
 import { leaps } from '../js/leaps.js';
+import { quickest } from '../js/leapstimes.js';
 import { LEAPS_CP, STATION } from '../js/level3.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
@@ -38,6 +39,9 @@ tb = board();
 assert.deepEqual(tb.map(([id]) => id), ['late', 'a', 'b', 'c'], 'quickest first: ' + JSON.stringify(tb));
 assert.ok(tb[0][1] < 10 && tb[2][2] === 2 && tb[3][1] < 0);
 assert.ok(JSON.stringify(tb).length < 120, 'not much to send');
+// and who gets the magnet, if Jamal's not with you: whoever was quickest, and nobody's bot if there's anybody real
+assert.equal(quickest(w), 'late');
+P('late').bot = true, assert.equal(quickest(w), 'a'), delete P('late').bot;
 // never more than eight on it
 for (let n = 0; n < 6; n++) addPlayer(w, 'more' + n, undefined, 'mother'), ids.push('more' + n);
 run(0.5);

@@ -19,3 +19,9 @@ export function packTimes(all) {
   const at = ({ lv }) => lv.took ?? 1e6 - lv.rail;
   return { tb: on.sort((a, b) => at(a) - at(b) || a.lv.falls - b.lv.falls).slice(0, MOST).map(({ id, lv }) => [id, lv.took === undefined ? -Math.max(0.1, tenth(lv.from)) : tenth(lv.took), lv.falls]) };
 }
+
+// Who did it quickest: they've got the magnet after that, if Jamal isn't here (his, Jan 1; ambushview.js). Anybody real before any bot
+export function quickest(world) {
+  const all = [...world.players.values()].filter((p) => p.lv?.took !== undefined).sort((a, b) => Boolean(a.bot) - Boolean(b.bot) || a.lv.took - b.lv.took);
+  return all[0]?.id;
+}

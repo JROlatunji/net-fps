@@ -181,6 +181,13 @@ function lay() {
   box(117.4, 120.5, 7.9, 8.3, -88, -84.9, 'inside'), box(117.4, 120.5, 11.3, 11.7, -88, -84.9, 'inside'), box(117.4, 120.5, 7.9, 11.7, -84.9, -84.5, 'inside');
   front(2, 8.3, -88, -82.6), front(8.3, 11.3, -84.9, -82.6), front(11.3, 13.7, -88, -82.6), front(13.7, 16.4, -88, -87.2), front(13.7, 16.4, -84.4, -82.6), front(16.4, 17.6, -88, -82.6), box(120.2, 120.3, 13.7, 16.4, -87.2, -84.4, 'glass');
   slab(120.5, 137.5, 2.4, 17.2, -88, 'floor'), box(120.5, 137.5, 2, 2.4, -88, -82.6, 'pale'), box(120.5, 137.5, 17.2, 17.6, -88, -82.6, 'pale'), box(120.1, 137.9, 2, 17.6, -82.6, -82.2, 'pale'), across(137.5, 2, 17.6, -88, -82.6, 7.9, 11.7, -88, -84.6, 'pale', 0.6);
+  // (and a window either side of the door in it, to see the module through: his, Jan 1. So that wall's round the edges of them. ahead.js is what's out there)
+  for (const [r0, r1, out, side] of [[3.2, 7.4, 2, 7.9], [12.2, 16.4, 17.6, 11.7]]) {
+    const wall = B.findIndex((b) => b.m === 'pale' && Math.abs(b.y0 + 88) < 0.01 && Math.abs(b.y1 + 82.6) < 0.01 && Math.abs(b.x0 - w(137.5, 0)[0]) < 0.01 && Math.abs(b.z0 - w(0, Math.min(out, side))[2]) < 0.01);
+    B.splice(wall, 1);
+    const [a, b] = [Math.min(out, side), Math.max(out, side)];
+    box(137.5, 138.1, a, r0, -88, -82.6, 'pale'), box(137.5, 138.1, r1, b, -88, -82.6, 'pale'), box(137.5, 138.1, r0, r1, -88, -87.2, 'pale'), box(137.5, 138.1, r0, r1, -83.4, -82.6, 'pale'), box(137.75, 137.85, r0, r1, -87.2, -83.4, 'glass');
+  }
   slab(137.5, 157.5, 7.9, 11.7, -88, 'floor'), box(138.1, 157.5, 7.5, 7.9, -88, -84.6, 'inside'), box(138.1, 157.5, 11.7, 12.1, -88, -84.6, 'inside'), box(138.1, 157.5, 7.5, 12.1, -84.6, -84.2, 'inside');
   for (const r of [3.3, 16.3]) box(123, 135, r - 0.5, r + 0.5, -88, -87.5, 'bed');
   const DOOR = { ...span(137.6, 138, 7.9, 11.7), y0: -88, y1: -84.6 };
