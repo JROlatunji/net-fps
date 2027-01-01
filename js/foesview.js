@@ -6,7 +6,6 @@ import { B, BOSSES } from './bosses.js';
 import { bellow } from './bellow.js';
 import { DOING, FLAG, NAMED, wander } from './foes.js';
 import { Strands } from './strands.js';
-import { GazeView } from './gazeview.js';
 import { VurstView } from './vurstview.js';
 import { VeilOrbs } from './veilorb.js';
 import { ChoirSong } from './choirsong.js';
@@ -44,7 +43,7 @@ export class FoesView {
     this.troupes = Object.fromEntries(Object.entries(MANY).map(([k, n]) => { const t = new Troupe(game, L.cult, this.air, k, n); this.root.add(t.root); return [k, t]; }));
     this.franks = new SpaceFranks(game, this.root);
     this.own = [];
-    this.shots(), this.glass(), this.dirt(), this.rites(), (this.vurst = new VurstView(this)), (this.gaze = new GazeView(this)), (this.wards = new Strands(this.root, 64));
+    this.shots(), this.glass(), this.dirt(), this.rites(), (this.vurst = new VurstView(this)), (this.wards = new Strands(this.root, 64));
     this.lamps = [0, 1, 2, 3].map(() => Object.assign(view.lamp(V(0, -9999, 0), HOT, 7, 2), { k: 0 }));
     this.root.traverse((o) => (o.userData.moves = true));
   }
@@ -65,8 +64,9 @@ export class FoesView {
     this.glow = Array.from({ length: 96 }, () => this.view.sprite(HOT, 6));
     const g = this.keep(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
     const beam = () => { const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock, k: { value: 0 }, c: { value: new THREE.Color(HOT) } }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform float k; uniform vec3 c; varying vec3 vL; void main() { float a = k * (.7 + .3 * sin(vL.z * 60. - time * 40.)); a = ceil(a * 5.) / 5.; gl_FragColor = vec4(mix(c, vec3(1.), max(0., k - .7) * 2.) * a, 1.); }' }))); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4); this.root.add(m); return m; };
-    this.beams = Array.from({ length: 40 }, beam);
+    this.beams = Array.from({ length: 18 }, beam);
     // where Fûtlong's looking: a strip of it, along whatever's under it
+    this.lane = make(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT }), 70, 3);
     this.rings = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(this.ringGeo ??= this.keep(new THREE.RingGeometry(0.86, 1, 20).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT, side: THREE.DoubleSide }))); m.visible = false; this.root.add(m); return Object.assign(m, { t: 9, big: 1, long: 0.5 }); });
   }
   // --- What a Chaperone's put round them, and the deck on fire (rites.js) ---
@@ -239,17 +239,14 @@ export class FoesView {
       }
       if (g.kind === COUPLE) pairs.set(id, g);
       if (what === 'sing' && a && to) this.beam(_u.set(g.x - Math.sin(g.yaw) * 0.4, g.y + 1.65, g.z - Math.cos(g.yaw) * 0.4), _w.set(to.x, to.y + 1.15, to.z), 0.02 + 0.05 * clamp(o.t / 2), 0.25 + 0.75 * clamp(o.t / 2) ** 2);
+      if (what === 'stare') this.stare(g, boss);
       // (all he's got left, straight up)
       if (isBoss && name === 'starer' && what === 'dying' && o.t > 0.15 && o.t < 2.4) this.beam(_u.set(g.x + Math.sin(g.yaw) * 0.4, g.y + 5.9, g.z + Math.cos(g.yaw) * 0.4), _w.set(g.x + Math.sin(g.yaw) * 14 + 3 * Math.sin(o.t * 5), g.y + 60, g.z + Math.cos(g.yaw) * 14), 0.3 + 0.08 * Math.sin(this.t * 40), 1 - clamp((o.t - 2.1) / 0.3));
       if (isBoss && this.held && what !== 'dying') this.ward.setMatrixAt(wards++, _m.compose(_p.set(g.x, g.y + 2.7, g.z), _q2.identity(), _s.set(1.9, 2.8, 1.9)));
       if (isBoss && what === 'stun') { const s = this.spot(); if (s) s.position.set(g.x - Math.sin(g.yaw) * 1.5, g.y + 2.5, g.z - Math.cos(g.yaw) * 1.5), s.scale.setScalar(3.4 + 0.7 * Math.sin(this.t * 11)), s.material.color.set(0xffffff); }
     }
     this.vurst.update(boss, boss && game.dogs.get(boss.id), boss && this.all.get(boss.id), dt, time);
-    {
-      const at = boss?.what === 'futlong' && game.dogs.get(boss.id);
-      const up = at ? [...new Set([game.net?.myId, ...game.remote.keys()])].filter((id) => id && !(id === game.net?.myId && game.obs) && !(id === game.net?.myId ? game.combat : game.lastView?.['c:' + id])?.down).map((id) => { const p = this.view.where(id); return p && { id, x: p.x, y: p.y, z: p.z }; }).filter(Boolean) : [];
-      this.gaze.update(at, at && this.all.get(boss.id), boss?.stage ?? 0, up, game.net?.myId, dt);
-    }
+    if (boss?.do !== 'stare') this.lane.count = 0;
     for (const id of this.all.keys()) if (!seen.has(id)) this.all.delete(id);
     for (const id of this.lost) if (!game.dogs.has(id)) this.lost.delete(id);
     (this.ward.count = wards), (this.ward.instanceMatrix.needsUpdate = true);
@@ -313,6 +310,27 @@ export class FoesView {
     return s;
   }
   // Where he's looking: out of his eye, down on to the deck, and along it
+  stare(g, boss) {
+    const aim = (this.aim = (this.aimAt === boss.n ? this.aim + Math.atan2(Math.sin(boss.aim - this.aim), Math.cos(boss.aim - this.aim)) * 0.35 : boss.aim));
+    this.aimAt = boss.n;
+    const [s, c] = [-Math.sin(aim), -Math.cos(aim)];
+    const from = _u.set(g.x + s * 0.6, g.y + 5.6, g.z + c * 0.6);
+    let n = 0;
+    let end = null;
+    for (let d = 3; d < 62 && n < 70; d += 0.9) {
+      const [x, z] = [g.x + s * d, g.z + c * d];
+      const y = groundUnder(x, z, 9);
+      if (y < -1) continue;
+      // (not behind anything: that's where you want to be)
+      const l = Math.hypot(d, 5.6 - 0.6 - (y - g.y));
+      if (rayWall(from.x, from.y, from.z, x - from.x, y + 0.5 - from.y, z - from.z, l) < l - 1.4) continue;
+      const w = 0.7 + 0.1 * Math.sin(this.t * 30 + d);
+      this.lane.setMatrixAt(n++, _m2.compose(_p.set(x, y + 0.04, z), _q2.setFromAxisAngle(Y, aim), _s.set(w + d * 0.022, 1, 0.92)));
+      if (d < 26) end = _w.set(x, y + 0.5, z);
+    }
+    (this.lane.count = n), (this.lane.instanceMatrix.needsUpdate = true);
+    if (end) this.beam(from, end, 0.26 + 0.05 * Math.sin(this.t * 40), 0.95), Object.assign(this.lamps[3], { k: 1.4 }), this.lamps[3].p.copy(end);
+  }
   throwing(k, dt) {
     const at = { bolt: 0, ball: 0, bunch: 0 };
     let lamp = 0;
@@ -418,9 +436,7 @@ export class FoesView {
       case 'kick': this.hear('sdLand', 1, 0, 0.7, at), shake(0.4); return true;
       case 'third': this.hear('sdRoar', 1.1, 0, 0.7, at), this.hear('crash', 1, 0.05, 0.7, at), at && this.crumble(at.setY(at.y + 3), [0xdff4ff, 0x8fd0ea, 0xffffff], 44, 7, 0.26); return true;
       case 'vanish': this.hear('sdFlinch', 1, 0, 0.6, at), at && this.crumble(at.setY(at.y + 2.6), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
-      case 'gaze': { const g = this.boss && game.dogs.get(this.boss.id); if (g) this.gaze.mark(e.b, g); this.hear('clang', 0.9, 0, 1.6, at), this.hear('bell', 0.9, 0, 1.5, at); return true; }
-      case 'stare': { const big = this.gaze.lines.some((l) => l.many > 0); this.hear('sour', 1, 0, 0.55, at), this.hear('burn', 1, 0, 0.7, at), this.hear('sdRoar', big ? 1.3 : 0.6, 0, 0.5, at), shake(big ? 0.6 : 0.2); return true; }
-      case 'undone': this.hear('shieldBreak', 1.6, 0, 0.6, at), at && this.crumble(at.clone().setY(at.y + 1.4), [WARD, 0xffffff, WARD], 36, 9, 0.2); return true;
+      case 'stare': this.hear('sour', 1, 0, 0.55, at), this.hear('burn', 0.8, 0.1, 0.7, at); return true;
       case 'smash': this.hear('boxBreak', 1.4, 0, 0.7, at), this.hear('crash', 1.1, 0, 0.8, at), shake(0.6); return false; // (tiersview.js has the crate)
       case 'sing': this.note(e, at, mine); return true;
       case 'flat': this.quiet(e.id), this.hear('sour', 0.9, 0, 1.5, at), at && this.crumble(at.setY(at.y + 1.6), [0xffffff, 0x9fe0ff], 12, 3); return true;

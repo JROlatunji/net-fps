@@ -55,7 +55,7 @@ export function chaperoneStep(world, V, f, i, dt) {
     if (Math.hypot(to.x - h.x[i], to.z - h.z[i]) > 0.8) walk(world, h, i, 'chap' + f.id, to, C.run, dt, 0.4);
   }
   if (f.flock && Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) > 5) walk(world, h, i, 'chap' + f.id, { x: at[0], y: h.y[i], z: at[2] }, C.run, dt, 0.4);
-  f.near = Boolean(f.ward) || Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) < C.reach;
+  f.near = Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) < C.reach;
   if (f.do !== 'watch') doing(f, 'watch');
   face(h, i, at[0] - h.x[i], at[2] - h.z[i], 4, dt);
 }

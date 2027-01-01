@@ -36,10 +36,6 @@ const PLACES = {
   t2left: [[10, 2, -212], [-14, 2.6, -222], go('middle', 230, 'window.__game.net.world.gates.veil0 = 0; w.tick(2.2);'), 0.05],
   t2top: [[0, 7.5, -209.5], [0, 1.4, -224], go('middle', 230, 'window.__game.net.world.gates.veil0 = 0; w.tick(1.2);'), 0.02],
   t2boss: [[-4, 2, -213], [0, 5.4, -234], go('futlong', 160, "window.__game.net.world.gates.veil0 = 0; for (let k = 0; k < 90 && V.boss?.do !== 'stare'; k++) w.tick(0.2); w.tick(1);"), 0.05],
-  g1: [[6, 2, -212], [-1, 5, -232], go('futlong', 160, 'window.__game.net.world.gates.veil0 = 0; for (let k = 0; k < 90 && V.boss?.do !== "wind"; k++) w.tick(0.1); w.tick(1.2);'), 0.03],
-  g2: [[6, 2, -212], [-1, 5, -232], go('futlong', 160, 'window.__game.net.world.gates.veil0 = 0; for (let k = 0; k < 120 && V.boss?.do !== "lock"; k++) w.tick(0.1); w.tick(0.25);'), 0.03],
-  g3: [[6, 2, -212], [-1, 5, -232], go('futlong', 160, 'window.__game.net.world.gates.veil0 = 0; for (let k = 0; k < 140 && V.boss?.do !== "stare"; k++) w.tick(0.1); w.tick(0.2);'), 0.03],
-  g4: [[0, 2, -211.5], [0, 4.4, -230], go('middle', 230, 'window.__game.net.world.gates.veil0 = 0; w.tick(1.4);'), 0.03],
   t1kneel: [[0, 0, -189], [2, 2.2, -203], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(9.4); V.boss.shield = 0.1; w.hit(); w.tick(2.3);'), 0.03],
   t1run: [[2, 0, -190], [8, 2.4, -203], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(5.6); V.boss.shield = 1; V.bossGuard && 0; window.__game.net.world.horde && (V.boss.shield = 0); V.boss.do = "stun"; V.boss.t = 0.05; V.boss.meal = V.orbs.find((o) => o.key === "D" && o.dome > 0); w.tick(1.1);'), 0.03],
   // (the bigger level, and then four fifths of it: Dec 30)

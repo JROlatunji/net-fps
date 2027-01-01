@@ -13,7 +13,6 @@ import { clearLine, groundUnder, rayWall, solidAt } from './geo.js';
 import { nextStep } from './nav.js';
 import { ISLES, SPOTS, WRECKS, Z, edge, settle, shift } from './tiers.js';
 import { postOf } from './lidwall.js';
-import { tied } from './gaze.js';
 import { R as RITES, alight, candle, chaperoneStep, wisher, stepRites, unwatched, warded } from './rites.js';
 
 export const P = {
@@ -30,7 +29,7 @@ export const P = {
   mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
-export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again', 'eat', 'lock'];
+export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again', 'eat'];
 export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048, hid: 4096, fed: 8192 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple', [CHAPERONE]: 'chaperone', [CANDLE]: 'candle', [WISHER]: 'wisher' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
@@ -164,7 +163,7 @@ export function guard(world, V, id, dmg, by, cause) {
   const crit = Boolean(last?.crit);
   if (f.kind === WATCHER && f.do === 'come') return 0; // (its glass isn't down yet)
   if (f.fed) { if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; } // (the wall's holding it up)
-  if (warded(V, f) || (tied(V, f) && cause !== 'gaze')) { if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (warded(V, f)) { if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
   if (f.do === 'out') dmg *= 0.08; // (he's not all here yet)
   if (f.shell > 0) {
     f.shell -= dmg;
@@ -792,7 +791,7 @@ export function pull(world, V, what) {
 export function packFoes(V) {
   const F = V.f;
   return {
-    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.fed ? FLAG.fed : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (warded(V, f) || tied(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
+    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.fed ? FLAG.fed : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (f.kind !== CHAPERONE && warded(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
     sh: F.shots.map((b) => [b.id, b.k, ...b.p.map(r1), b.land ? 1 : 0]),
     ...(F.goo.length ? { go: F.goo.map((g) => [g.id, r1(g.x), r1(g.y), r1(g.z), r1(g.t)]) } : {}),
   };

@@ -194,7 +194,6 @@ function starer(P, R, o) {
       return;
     }
     case 'wind': { const k = ramp(o.t, 0, 0.7); P.turn(CHEST, -0.32 * k), P.turn(HEAD, -0.35 * k), both(P, R, 0.4 * k, 0.6 * k, 0.8 * k); return; }
-    case 'lock': P.turn(CHEST, -0.3 + 0.03 * shake(o.t)), P.turn(HEAD, -0.3 + 0.02 * shake(o.t)), both(P, R, 0.45, 0.75, 0.7); return;
     case 'stare': P.turn(CHEST, 0.22 + 0.01 * shake(o.t)), P.turn(HEAD, 0.12, 0, 0.02 * shake(o.t)), arm(P, R, 0, 0.5, 0.85, 0.2), arm(P, R, 1, 0.2, 0.3, 0.2); return;
     case 'shut': { const k = ramp(o.t, 0, 0.12) * (1 - ramp(o.t, 1.3, 1.8)); P.turn(CHEST, 0.75 * k + 0.06 * sin(o.t * 12) * k), P.turn(HEAD, 0.55 * k, 0.4 * sin(o.t * 9) * k), arm(P, R, 0, 2.5 * k, -0.5 * k, 1.1 * k), arm(P, R, 1, 0.8 * k, -0.6 * k, 1.5 * k), squat(P, R, 0.12 * k); return; }
   }
