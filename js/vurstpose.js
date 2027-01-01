@@ -134,6 +134,21 @@ const AGAIN = [
   [0.48, 'lin', { y: 0.8 }],
   [0.62, 'hit', { y: -0.15, z: 0.9, sq: 0.9, hip: [0.22, 0, 0], chest: [0.98, 0, 0], head: [-0.4, 0, 0], ...both([0.5, -0.1, -0.35], [0.6, 0, -0.45]), r: 0.2, l: -0.3 }],
 ];
+// (at a bubble, vurst.js U.eat: he throws himself at it with every arm he's got; pulls; and then his head goes back and it goes down him. And it's on him: he tells you about it)
+const EAT = [
+  [0, 'lin', { sq: 0.2, chest: [0.3, 0, 0], ...both([0.4, 0.5, 0], [0.4, 0.7, 0]) }],
+  [0.24, 'out', { z: -0.3, y: 0.2, sq: 0, chest: [-0.4, 0, 0], head: [-0.3, 0, 0], ...both([1.1, 1.1, -0.4], [1, 1.35, -0.4]), r: 0.4 }],
+  [0.42, 'hit', { z: 0.75, y: 0, sq: 0.5, hip: [0.15, 0, 0], chest: [0.62, 0, 0], head: [-0.7, 0, 0], ...both([0.75, 0.75, -0.6], [1.05, 0.95, -0.6]), r: 0.3, l: -0.35 }],
+  [1.2, 'soft', { z: 0.5, sq: 0.45, chest: [0.4, 0, 0], head: [-0.6, 0, 0], ...both([0.8, 0.6, -0.1], [1.1, 0.8, -0.1]) }],
+  [1.62, 'soft', { z: 0.25, sq: 0.3, chest: [0.1, 0, 0], head: [-0.7, 0, 0], ...both([1, -0.2, 0.9], [1.3, -0.2, 0.9]) }],
+  [1.8, 'hit', { z: 0, sq: 0, y: 0.15, hip: [-0.1, 0, 0], chest: [-0.5, 0, 0], head: [-0.85, 0, 0], ...both([1.2, -0.3, 1.1], [1.5, -0.25, 1]), r: 0, l: 0 }],
+  // (and he holds his arms out and watches it go on)
+  [2.1, 'soft', { y: 0, sq: 0.3, hip: [0, 0, 0], chest: [0.2, 0, 0], head: [0.4, 0, 0], ...both([0.2, 1, -0.2], [0.3, 1.25, -0.2]) }],
+  [2.65, 'soft', { sq: 0.4, chest: [0.3, 0, 0], head: [0.35, 0, 0] }],
+  [2.82, 'hit', { sq: 0, y: 0.25, hip: [-0.1, 0, 0], chest: [-0.7, 0, 0], head: [-0.75, 0, 0], ...both([0.5, 1.25, -0.5], [0.8, 1.5, -0.4]) }],
+  [3.1, 'soft', { y: 0.1, chest: [-0.6, 0, 0] }],
+  [3.3, 'soft', { ...NONE }],
+];
 // (up off his knees; every arm he's got flung out, and his head back, roaring, for as long as it lasts; and then down, on to his knees, and on to his face)
 const DYING = [
   [0, 'lin', { sq: 1.15, z: -0.4, chest: [0.4, 0, 0], head: [0.4, 0, 0] }],
@@ -176,7 +191,12 @@ export function vurst(P, R, o) {
     case 'rend': set(P, R, key(t, REND)), P.turn(CHEST, 0.05 * shake(o.t, clamp((t - 0.5) / 0.1) * (t < 0.98 ? 1 : 0))); return;
     case 'leap': set(P, R, key(o.t, LEAP)); return;
     case 'after': set(P, R, key(t, AFTER[o.was] ?? RAISED)); return;
-    case 'stun': set(P, R, key(o.t, STUN)), P.turn(CHEST, 0.05 * sin(o.t * 3.4) + 0.012 * shake(o.t), 0, 0), P.turn(HEAD, 0.05 * sin(o.t * 3.4 + 0.6), 0.1 * sin(o.t * 1.3)); return;
+    case 'stun': set(P, R, key(o.t, STUN)), P.turn(CHEST, 0.05 * sin(o.t * 3.4) + 0.012 * shake(o.t), 0, 0), P.turn(HEAD, 0.05 * sin(o.t * 3.4 + 0.6), 0.1 * sin(o.t * 1.3)); {
+      // (there's another one: and he's got his hands out for it)
+      const k = o.hungry ? clamp((o.t - 1) / 0.5) * (0.92 + 0.08 * sin(o.t * 13)) : 0;
+      if (k) P.turn(CHEST, -0.15 * k), P.turn(HEAD, -0.75 * k), R.arms.forEach(([a, b, e], n) => { P.turn(a, (n % 2 ? -1.35 : -1.95) * k, 0, -0.4 * e * k), P.turn(b, 0.35 * k); });
+    } return;
+    case 'eat': set(P, R, key(o.t, EAT)), P.turn(CHEST, 0.05 * shake(o.t, clamp((o.t - 0.45) / 0.1) * (1 - clamp((o.t - 1.7) / 0.1)) + clamp((o.t - 2.82) / 0.05) * (1 - clamp((o.t - 3.1) / 0.1)))); return;
     case 'getup': set(P, R, key(o.t, GETUP)), P.turn(CHEST, 0.05 * shake(o.t, clamp((o.t - 0.98) / 0.06) * (1 - clamp((o.t - 1.3) / 0.1)))); return;
     case 'dying': set(P, R, key(o.t, DYING)), P.turn(CHEST, 0.07 * shake(o.t, 1 - clamp((o.t - 2.1) / 0.2))), P.turn(HEAD, 0.05 * shake(o.t + 2, 1 - clamp((o.t - 2.1) / 0.2)), 0.12 * sin(o.t * 5) * (1 - clamp((o.t - 2.1) / 0.2))); return;
   }

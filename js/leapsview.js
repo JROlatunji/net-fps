@@ -6,6 +6,7 @@ import { CHOIR, CULTIST, devotee } from './horde.js';
 import { leaps } from './leaps.js';
 import { DecksView } from './decksview.js';
 import { dressed } from './leapslook.js';
+import { LeapsBoard } from './leapsboard.js';
 import { inRoom } from './leapsrun.js';
 import { Ambush } from './ambushview.js';
 import { Nearly } from './nearly.js';
@@ -26,6 +27,7 @@ export class Station extends Opening {
   update(d, dt, time, posOf, dogs, gateOn) {
     super.update(d, dt, time);
     this.leaps.update(d, dt, time);
+    if (d.lp?.tb) (this.board ??= new LeapsBoard(this.game, this.leaps.root)).update(d.lp.tb, this.leaps.T ?? d.lp.T);
     // (how far you've got, between them and the fights: nearly.js)
     if (d.st === 'nearly') this.nearly ??= new Nearly(this);
     this.nearly?.update(d, dt, time);
@@ -54,6 +56,7 @@ export class Station extends Opening {
     return this.leaps.root.visible || this.decks?.on ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
+    this.board?.dispose();
     this.game.ps1.fine = false;
     this.ambush?.dispose();
     this.nearly?.dispose();

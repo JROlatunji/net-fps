@@ -8,8 +8,9 @@ import { W } from './homeward.js';
 import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
-import { BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
+import { BURNS, BURN_GATES, BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
+import { BigModule, FRONT, SEAT } from './bigmodule.js';
 import { T as RULES } from './gunfight.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -84,13 +85,12 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     for (const z of [z0 - 0.02, z1 + 0.02]) for (let x = x0 + 0.15; x < x1 - 0.1; x += 0.42) { const long = 0.2 + 0.7 * some(x * 7 + z, 4); box(x - 0.17, x + 0.17, y + h - long, y + h - 0.04, Z(z) - 0.04, Z(z) + 0.04, tone(1.35)); }
   };
   const chapel = (c) => c[1] < -12.5 && c[2] < TIERS[0][3];
-  const pewed = CRATES.map((c, i) => [c, i]).filter(([, i]) => i >= SMASHED);
+  const pewed = CRATES.map((c, i) => [c, i]).filter(([, i]) => i >= SMASHED + BURNS.length);
   for (const [c] of pewed) chapel(c) ? pew(c) : c[2] > TIERS[1][2] && c[2] < TIERS[2][2] ? table(c) : crate(c, LOW);
   BLOCKS.forEach((c, i) => {
     const [x0, x1, z0, z1] = c;
     const y = floorOf(z0);
     // (the chapel's wall, with its windows out; the aisle's columns; and stacks of whatever came with the catering)
-    if (i === 0) { for (let z = z0; z < z1 - 0.1; z += 3) box(x0, x1, y, y + TALL + 1.8 * some(z, 3), Z(Math.min(z1, z + 0.9)), Z(z), tone(0.7)), box(x0, x1, y, y + TALL * 0.42, Z(Math.min(z1, z + 3)), Z(z + 0.9), tone(0.55)), box(x0 - 0.05, x1 + 0.05, y + TALL * 0.42, y + TALL * 0.42 + 0.1, Z(Math.min(z1, z + 3)), Z(z + 0.9), tone(1.4)); box(x0, x1, y + TALL - 0.16, y + TALL, Z(z1), Z(z0), tone(1.3)); return; }
     crate(c, TALL);
   });
   // the porch, and the catering stacks: solid, with a top to get up on, and steps up one end
@@ -102,7 +102,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     view.lamp(V((x0 + x1) / 2, HIGH + 1, Z((z0 + z1) / 2)), n ? 0xffc070 : L.look.neon, 11, 1.7);
   });
   // the top table: long enough for everybody who isn't coming
-  { const [x0, x1, z0, z1] = TABLE; table(TABLE); for (let k = 0; k < 9; k++) { const x = x0 + 0.9 + k * 0.88; if (some(k, 3) > 0.25) can([x, 2 + LOW, Z(z0 + 0.7)], [x, 2 + LOW + 0.14, Z(z0 + 0.7)], 0.24, 1.6); } void x1, z1; view.lamp(V(0, 6, Z(37.5)), 0xffd9a0, 13, 1.6); }
+  { const [x0, x1, z0, z1] = TABLE; table(TABLE); for (let k = 0; k < 9; k++) { const x = x0 + 0.9 + k * 0.88; if (some(k, 3) > 0.25) can([x, 2 + LOW, Z(z0 + 0.7)], [x, 2 + LOW + 0.14, Z(z0 + 0.7)], 0.24, 1.6); } void x1, z1; view.lamp(V(0, 6, Z(46.4)), 0xffd9a0, 13, 1.6); }
   // the organ, in two halves: all pipes
   for (const [x0, x1, z0, z1] of ORGANS) {
     box(x0, x1, 4, 4 + HIGH, Z(z1), Z(z0), tone(0.4)), box(x0 - 0.08, x1 + 0.08, 4 + HIGH - 0.14, 4 + HIGH, Z(z1) - 0.08, Z(z0) + 0.08, tone(1.4));
@@ -124,24 +124,25 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     view.lamp(V((x0 + x1) / 2, y + 1.6, Z(z1 - 1.5)), 0xffc070, 10, 1.8);
   }
   // the steps up the far end of the walkways. (The walkways themselves come down, a length at a time: they're below)
-  for (const x0 of [WALKS[0][0], WALKS[3][0]]) for (let k = 0; k < STEPS; k++) { const y = (HIGH * (STEPS - k)) / STEPS; const z = WALK_END + 0.42 * k; box(x0, x0 + 3, 0, y - 0.05, Z(z + 0.42), Z(z), tone(0.5)), box(x0, x0 + 3, y - 0.06, y, Z(z + 0.42), Z(z), tone(k % 2 ? 1 : 1.3, 4)); }
+  for (const x0 of WALKS.length ? [WALKS[0][0], WALKS[3][0]] : []) for (let k = 0; k < STEPS; k++) { const y = (HIGH * (STEPS - k)) / STEPS; const z = WALK_END + 0.42 * k; box(x0, x0 + 3, 0, y - 0.05, Z(z + 0.42), Z(z), tone(0.5)), box(x0, x0 + 3, y - 0.06, y, Z(z + 0.42), Z(z), tone(k % 2 ? 1 : 1.3, 4)); }
   // What goes, when Vurst goes through it: each of them a thing of its own
   const alone = (make) => { const from = list.length; make(); return list.splice(from); };
   view.crates = [
-    ...CRATES.slice(0, SMASHED).map((c) => alone(() => crate(c, LOW))),
+    // (pews on the chapel's side, and crates on the other)
+    ...CRATES.slice(0, SMASHED).map((c) => alone(() => (c[1] < -8 && c[1] - c[0] > 2 ? pew(c) : crate(c, LOW)))),
     ...WALKS.map(([x0, x1, z0, z1]) => alone(() => {
       for (let z = z0; z < z1 - 0.1; z += 1.5) box(x0, x1, HIGH - 0.35, HIGH - 0.01 * Math.floor(3 * some(z + x0)), Z(Math.min(z1, z + 1.46)), Z(z), tone(0.9 + 0.4 * some(z * 3 + x0, 2), 4));
       for (const x of [x0, x1 - 0.4]) box(x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 2.45), Z(z0 + 2.05), tone(0.8)), beam([x + 0.2, 1.2, Z(z0 + 2.25)], [x + 0.2, HIGH - 0.3, Z(z0 + 0.7)], 0.14, tone(0.7)), beam([x + 0.2, 1.2, Z(z0 + 2.25)], [x + 0.2, HIGH - 0.3, Z(z0 + 3.8)], 0.14, tone(0.7));
       for (const x of [x0, x1]) box(x - 0.07, x + 0.07, HIGH - 0.14, HIGH + 0.02, Z(z1), Z(z0), tone(1.7));
     })),
-    // the columns: and the first two have half of an arch each, what there is left of it
+    // the pillars: all there is left when he's come down
     ...COLUMNS.map(([x0, x1, z0, z1], i) => alone(() => {
       const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
-      for (let y = 0.5; y < 5.1; y += 1.55) { const w = 0.56 + 0.05 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.12, x + w - 0.12, y, y + 1.52, Z(z) - w - 0.07, Z(z) + w + 0.07, tone(1.15)); }
-      box(x0, x1, 0, 0.5, Z(z1), Z(z0), tone(1.2)), box(x0, x1, 5.15, 5.65, Z(z1), Z(z0), tone(1.4));
-      const at = (u) => [-4.95 * Math.cos(Math.PI * u), 5.6 + 2.4 * Math.sin(Math.PI * u), Z(z)];
-      if (i < 2) for (let k = i ? 6 : 0; k < (i ? 9 : 5); k++) beam(at(k / 9), at((k + 1) / 9), 0.42, tone(1.3));
+      for (let y = 0.6; y < 5.1; y += 1.55) { const w = 1.02 + 0.06 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.2, x + w - 0.2, y, y + 1.52, Z(z) - w - 0.08, Z(z) + w + 0.08, tone(1.2)), box(x - w - 0.08, x + w + 0.08, y, y + 1.52, Z(z) - w + 0.2, Z(z) + w - 0.2, tone(1.2)); }
+      box(x0, x1, 0, 0.6, Z(z1), Z(z0), tone(1.25)), box(x0, x1, 5.15, 5.7, Z(z1), Z(z0), tone(1.5));
     })),
+    // and what there is on the middle tier, till Fûtlong's looked at it
+    ...BURNS.map((c) => alone(() => (chapel(c) ? pew(c) : table(c)))),
   ];
   // What's floating off either side: whole pieces of the station, torn off. Lit along the edges, so you can see where you're coming down; and a strip of light on the near one, on the way
   for (const [i, { e, y, box: [x0, x1, z0, z1], wall, low, step, spots }] of ISLES.entries()) {
@@ -164,14 +165,8 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     for (let k = 0; k < 7; k++) beam([x + 3 * (some(i + k, 1) - 0.5), y - 0.6, Z(z + 3 * (some(i + k, 2) - 0.5))], [x + 7 * (some(i + k, 3) - 0.5), y - 2 - 2.5 * some(i + k, 4), Z(z + 7 * (some(i + k, 5) - 0.5))], 0.12 + 0.2 * some(k, 6), tone(0.5 + 0.5 * some(k, 7)));
     view.lamp(V(x, y + 1.6, Z(z)), L.look.neon, 8, 1.6);
   });
-  // the module: tall, and round, with a flat front to it, and that's where it goes in
-  const M = MODULE;
-  const end = Z(MODULE.z0 + 0.6);
-  can([0, -26, end - 12], [0, 14.5, end - 12], 9.6, 1), can([-28, 3, end - 13], [28, 3, end - 13], 3.6, 0.8), can([-9.2, 13.4, end - 3], [9.2, 13.4, end - 3], 1.2, 0.9);
-  for (let x = M.x0; x < M.x1 - 0.1; x += 3) for (let y = 3; y < M.high - 0.1; y += 3) if (!(Math.abs(x + 1.5) < 3 && y > 7)) box(x + 0.04, x + 2.96, y + 0.04, y + 2.96, Z(M.z0) - 0.6, Z(M.z0) - 0.06 * some(x * 3 + y, 5), tone(0.7 + 0.45 * some(x + y * 5, 6)));
-  box(M.x0, M.x1, 0, M.high, Z(M.z1), Z(M.z0) - 0.3, tone(0.4));
-  for (const x of [M.x0, M.x1]) box(x - 0.3, x + 0.3, 3, M.high + 0.4, Z(M.z0) - 0.5, Z(M.z0) + 0.25, tone(1.3));
-  box(M.x0, M.x1, M.high, M.high + 0.5, Z(M.z0) - 0.7, Z(M.z0) + 0.3, tone(1.3));
+  // (the module's bigmodule.js.) The length of the station that it's on the end of
+  can([-28, 1, Z(MODULE.z0 + 27)], [28, 1, Z(MODULE.z0 + 27)], 3.6, 0.8);
   // what it's all stood on; and solar wings, a long way out
   can([-37, -8, Z(13)], [37, -8, Z(13)], 5.5, 0.8), can([-29, -7, Z(39)], [29, -7, Z(39)], 5, 0.75), can([0, -8, Z(-6)], [0, -8, Z(68)], 5, 0.7);
   for (const e of [-1, 1]) for (const z of [10, 37, 62]) {
@@ -181,7 +176,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
   // light: along the edges of each tier, and up the sides of the steps
   for (const [x0, x1, z0, z1, y] of TIERS) for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 2, (z0 + z1) / 2, z1 - 2]) view.lamp(V(x, y + 1.4, Z(z)), L.look.neon, 13, 1.7).burn = x + z * 3;
   for (const [z, y] of [[4, 0], [14, 0], [23, 0], [33, 2], [44, 2], [52, 4], [61, 4]]) for (const e of [-1, 1]) view.lamp(V(e * 7, y + 3.6, Z(z)), 0x6f9fd8, 17, 0.95);
-  for (const [x, z, y] of [[-21, 16, 0], [22, 10, 0], [-17, 38, 2], [17.6, 37, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
+  for (const [x, z, y] of [[-22, 14, 0], [22, 14, 0], [0, 13, 0], [-17, 38, 2], [17.6, 37, 2]]) view.lamp(V(x, y + 4, Z(z)), 0x6f9fd8, 20, 0.9);
 }
 // And the cult's candles: up both sides of the Aisle, all the way
 export function tiersCandles() {
@@ -194,8 +189,9 @@ export function tiersCandles() {
   return at.filter(([x, , z]) => ![...CRATES, ...BLOCKS, ...COLUMNS, TABLE].some(([a, b, c, d]) => x > a - 0.2 && x < b + 0.2 && z < Z(c) + 0.2 && z > Z(d) - 0.2));
 }
 
-const FALLS = [...COVER_GATES, ...WALK_GATES, ...COLUMN_GATES]; // (what Vurst can have down, in the order `smash` says them)
+const FALLS = [...COVER_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES]; // (what Vurst can have down, in the order `smash` says them)
 const DOWN = [...CRATES.slice(0, SMASHED), ...WALKS, ...COLUMNS];
+BURNS.forEach((c, n) => (DOWN[100 + n] = c)); // (Fûtlong's: gaze.js)
 const view_ = (t, id) => t.view.foes?.all.get(id);
 export class TiersView {
   // mesh: decksview.js still()'s: a list of blocks, as one thing
@@ -222,18 +218,14 @@ export class TiersView {
     this.map.magFilter = this.map.minFilter = THREE.NearestFilter;
     this.map.generateMipmaps = false, (this.map.colorSpace = THREE.SRGBColorSpace);
     const board = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(7.6, 2.85)), this.keep(new THREE.MeshBasicMaterial({ map: this.map, fog: false })));
-    board.position.set(0, 10.2, Z(MODULE.z0) + 0.32);
+    board.position.set(0, 12.6, Z(MODULE.z0) + 0.62);
     const frame = new THREE.Mesh(this.view.L.cube, this.keep(this.game.lambert({ color: 0x39424d })));
-    frame.scale.set(8.1, 3.3, 0.4), frame.position.set(0, 10.2, Z(MODULE.z0) + 0.05);
+    frame.scale.set(8.1, 3.3, 0.4), frame.position.set(0, 12.6, Z(MODULE.z0) + 0.3);
     this.root.add(frame, board);
-    // where it goes in: a socket, with four quarters of light round it
-    const at = (this.at = V(PLUG.x, PLUG.y + 1.25, Z(MODULE.z0) + 0.3));
-    const dark = this.keep(this.game.lambert({ color: 0x2a323c }));
-    const cup = new THREE.Mesh(this.keep(new THREE.CylinderGeometry(0.62, 0.8, 0.5, 12, 1, true).rotateX(Math.PI / 2)), dark);
-    const back = new THREE.Mesh(this.keep(new THREE.CircleGeometry(0.62, 12)), this.keep(new THREE.MeshBasicMaterial({ color: 0x12061f, fog: false })));
-    cup.position.copy(at), back.position.copy(at).setZ(at.z - 0.1), (dark.side = THREE.DoubleSide);
-    this.root.add(cup, back);
-    this.arcs = [0, 1, 2, 3].map((n) => { const m = new THREE.Mesh(this.keep(new THREE.RingGeometry(1.02 + 0.34 * n, 1.2 + 0.34 * n, 28)), this.keep(new THREE.MeshBasicMaterial({ color: VIOLET, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.position.copy(at).setZ(at.z + 0.02 * n), (m.renderOrder = 3); this.root.add(m); return m; });
+    // where it goes in: the holster on the front, with four quarters of light round it
+    this.module = new BigModule(this.game, this.root, Z(MODULE.z0), (o) => this.keep(o));
+    const at = (this.at = V(PLUG.x, SEAT, Z(MODULE.z0) + 0.1));
+    this.arcs = [0, 1, 2, 3].map((n) => { const m = new THREE.Mesh(this.keep(new THREE.RingGeometry(2.3 + 0.56 * n, 2.62 + 0.56 * n, 40)), this.keep(new THREE.MeshBasicMaterial({ color: VIOLET, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.position.copy(at).setZ(at.z + 0.02 * n), (m.renderOrder = 3); this.root.add(m); return m; });
     this.halo = this.view.sprite(VIOLET, 6);
     this.lamp = this.view.lamp(at.clone().add(V(0, 0.4, 1.4)), 0xa838ff, 14, 2.2);
     // the magnet, once it's in
@@ -245,10 +237,10 @@ export class TiersView {
       o.updateMatrixWorld(true);
       o.traverse((q) => { if (!q.isMesh) return; if (/Line|Field/.test(q.name) || q.parent?.name === 'Field') return void (q.visible = false); q.material = this.keep(this.game.lambert({ map: q.material.map ?? null, color: q.material.color ?? 0xffffff, side: THREE.DoubleSide, emissive: 0x3a1650 })); box.union(new THREE.Box3().setFromObject(q)); });
       const size = box.getSize(V());
-      const k = 1.25 / Math.max(size.x, size.y, size.z);
+      const k = 1.9 / Math.max(size.x, size.y, size.z);
       o.scale.multiplyScalar(k), o.position.sub(box.getCenter(V()).multiplyScalar(k)), this.magnet.add(o);
     }
-    this.magnet.position.copy(at).setZ(at.z + 0.35), (this.magnet.visible = false), this.root.add(this.magnet);
+    this.magnet.position.copy(at).setZ(Z(MODULE.z0) + FRONT.z), (this.magnet.visible = false), this.root.add(this.magnet);
     // its field: loops of it, out and round and back
     this.lines = Array.from({ length: 9 }, (_, n) => {
       const a = (n / 9) * Math.PI * 2;
@@ -360,7 +352,9 @@ export class TiersView {
     to(this.u, 'k', this.k, 9), to(this.u, 'on', hill && k.in ? 1 : 0), to(this.u, 'back', hill && k.bk ? 1 : 0, 10), to(this.u, 'show', hill || waiting ? 1 : won ? Math.max(0, 1 - this.since) : 0.12, 3);
     this.arcs.forEach((m, n) => { const u = clamp(this.k * 4 - n); const beat = hill && !k.bk ? 0.12 * Math.sin(time * (6 + 10 * this.k)) : 0; m.material.opacity = (waiting ? 0.35 + 0.35 * Math.sin(time * 5 - n * 0.9) : 0.1) + 0.75 * (u >= 1 ? 1 : u * (0.6 + 0.4 * Math.sin(time * 18))) + beat, m.material.color.set(hill && k.bk && u > 0 && u < 1 ? FIRE : VIOLET); });
     const plugged = hill || won;
+    this.module.update(this.k, { on: plugged, back: hill && k.bk, ready: waiting }, time);
     this.magnet.visible = plugged;
+    this.load(plugged, dt);
     if (plugged) (this.magnet.rotation.z += dt * (0.6 + 7 * this.k)), this.magnet.scale.setScalar(1 + 0.35 * this.k + 0.03 * Math.sin(time * 30) * this.k);
     this.lines.forEach((m, n) => { m.visible = plugged; if (plugged) (m.rotation.z = time * (0.3 + 0.5 * this.k) * (n % 2 ? 1 : -1)), m.scale.setScalar((0.5 + 1.5 * this.k) * (0.8 + 0.3 * ((time * 0.7 + n / 9) % 1))), (m.material.opacity = (0.2 + 0.6 * this.k) * (1 - ((time * 0.7 + n / 9) % 1))); });
     (this.halo.visible = true), this.halo.position.copy(this.at).setZ(this.at.z + 0.9), this.halo.scale.setScalar(waiting ? 5 + 1.6 * Math.sin(time * 5) : 3.4 + 9 * this.k ** 1.5), (this.halo.material.opacity = 0.75);
@@ -381,6 +375,13 @@ export class TiersView {
     }
     this.sparkle.instanceMatrix.needsUpdate = true;
     void game;
+  }
+  // The magnet's in somebody's pocket till then (the Groom, Jan 1: you don't see it with anybody). Whoever gets there first, out it comes, and straight in
+  load(plugged, dt) {
+    this.flown = plugged ? (this.flown ?? 9) + dt : 9; // (9: it's been in there a while, if you've only just got here)
+    const u = soft(this.flown / 0.7), seat = _p.copy(this.at).setZ(Z(MODULE.z0) + FRONT.z);
+    this.magnet.position.copy(seat);
+    if (u < 1 && this.pocket) this.magnet.position.lerpVectors(this.pocket, seat, u), (this.magnet.position.y += 1.2 * Math.sin(Math.PI * u)), this.magnet.scale.multiplyScalar(mix(0.05, 1, u));
   }
   // The numbers
   tell(s, won) {
@@ -455,7 +456,7 @@ export class TiersView {
       view.hear('shieldBreak', 1.5, 0, 0.55, { x: 0, z }), view.hear('bell', 0.9, 0.1, 1.5, { x: 0, z }), view.hear('sdRumble', 0.6, 0, 1.5, { x: 0, z }), (game.shake = Math.max(game.shake ?? 0, 0.4));
       return true;
     }
-    if (e.what === 'plug') { view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
+    if (e.what === 'plug') { const at = view.where(e.p); (this.pocket = at ? V(at.x, at.y + 1, at.z) : null), (this.flown = 0); view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
     if (e.what === 'charged') {
       // (and that's it: the music stops, dead. Silence, and a cake)
       const s = game.sound;

@@ -3,7 +3,7 @@
 // them: that had keys and targets of its own, and this has you, and what the host says you've fired.
 import * as THREE from 'three';
 import { build } from './arsenal.js';
-import { PAINTS, plated } from './ringpaint.js';
+import { PAINTS, plated, ringed } from './ringpaint.js';
 import { forged } from './forge.js';
 import { ARMS, KNEELER_AT, along, fan, faceOf, stepTrigger } from './guns.js';
 import { rayWall } from './geo.js';
@@ -21,7 +21,7 @@ export const HEAVY = [2, 3, 7, 8, 10, 12];
 const parts = new Map();
 const REST = { age: 99, combo: 0, aspect: 1, ads: 0, gait: 0, kick: 0 };
 export function makeArm(game, i) {
-  const it = build(i);
+  const it = ringed(build(i), ARMS[i].who);
   const set = (pose, t, k, spent, p) => {
     const action = pose(it.root);
     it.root.updateMatrix();
@@ -54,7 +54,7 @@ export function makeArm(game, i) {
 const still = new Map();
 export function heldArm(game, i) {
   if (!still.has(i)) {
-    const it = build(i);
+    const it = ringed(build(i), ARMS[i].who);
     it.animate(1, false, REST);
     for (const fn of it.moving) fn(0, 0, 0);
     if (it.cork) it.cork.visible = false;
@@ -217,6 +217,11 @@ export class Sidearm {
       -0.257 + 0.04 * ads + 0.005 * sin(5 * t) + 0.017 * bob * cos(2 * foot) - 0.17 * punch - 0.29 * draw + tilt,
       -0.72 + 0.057 * kick - 0.09 * ads,
     );
+    // (struck out of loading: down from wherever it had got to, not there at once)
+    const { held } = this;
+    const k = held && !this.loading ? 1 - ease(t - held.t, 0, 0.17) : 0;
+    if (k > 0) root.position.addScaledVector(held.at, k), (root.rotation.x += held.turn[0] * k), (root.rotation.y += held.turn[1] * k), (root.rotation.z += held.turn[2] * k);
+    this.rest = { at: root.position.clone(), turn: root.rotation.toArray() };
     return { age: u, combo, aspect: s, ads, gait: bob * sin(foot), kick };
   }
 
@@ -242,6 +247,8 @@ export class Sidearm {
     this.update(dt, c, p < 1);
     const age = this.t - this.shot;
     const palm = arm.set((root) => this.pose(root), this.t, exp(-age * 20), of.holds - this.am, p);
+    // (how far loading it has moved it: pose)
+    if (p < 1) this.held = { t: this.t, at: arm.root.position.clone().sub(this.rest.at), turn: [arm.root.rotation.x, arm.root.rotation.y, arm.root.rotation.z].map((v, j) => v - this.rest.turn[j]) };
     if (palm) this.palm.copy(palm);
     const did = arm.shield.step(c.hp, c.maxHp, dt, this.t);
     if (did) this.guns?.shield(did);

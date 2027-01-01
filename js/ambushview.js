@@ -14,6 +14,9 @@ import { fightSong, levelSong } from './levelsong.js';
 import { Swarm } from './leapsswarm.js';
 import { HOME, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
+import { roundWay } from './roundway.js';
+import { guestRole } from './party.js';
+import { SHOTS as EASY, TooEasy } from './tooeasy.js';
 import { suitUp } from './spacesuit.js';
 import { BLOCKS, COLUMNS, CRATES, FLIGHTS, ORGANS, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z, floorAt } from './tiers.js';
 
@@ -22,7 +25,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const SHOTS = ['burn', 'shut', 'doors', 'look', 'all', 'rush', 'hit', 'mark', 'change', 'glow', 'near', 'turn', 'lift'];
+const SHOTS = ['burn', 'shut', 'doors', ...EASY, 'mark', 'change', 'glow', 'near', 'turn', 'lift'];
 const GOLD = 0xffd98a;
 const WIDE = [0.74, 0.56]; // m: how big it is on you, the hotdog and the cake
 const DOOR = Z(0); // the doors out on to the bottom tier
@@ -43,7 +46,6 @@ const seat = (off) => OVER.clone().setY(OVER.y + HEART).addScaledVector(SUN, -of
 const FAR = [94, 64]; // m from her, when it happens, and at the end
 const DRIFT = 2.6; // m/s: she never stops
 const cakeAt = (T) => { const from = A.glow - 2; const u = clamp((T - from) / (A.eclipse - from)); return OVER.clone().addScaledVector(ACROSS, -70 * (1 - u) ** 1.3 + DRIFT * (Math.max(T, from) - A.eclipse)); };
-const ONE = [0.7, Z(14.2)]; // the one you see look round
 
 // Everybody who's worshipping: in rows, all over all three tiers, with their backs to you. The Aisle's kept clear, and so is where you'll be
 const SEA = [];
@@ -54,18 +56,14 @@ for (const [x0, x1, z0, z1, y] of TIERS) for (let z = Math.max(12.4, z0 + 1); z 
   if ([...CRATES, ...BLOCKS, ...COLUMNS, ...ROOFS, ...ORGANS, TABLE, [TUNNEL.x0, TUNNEL.x1, TUNNEL.down, TUNNEL.up], ...WALKS].some(([a, b, c, d]) => px > a - 0.6 && px < b + 0.6 && pz > c - 0.6 && pz < d + 0.6)) continue;
   if (FLIGHTS.some(([a, b, n]) => px > a - 0.4 && px < b + 0.4 && pz > TIERS[n][3] - 5.6 && pz < TIERS[n][3] + 0.6)) continue;
   if ((Math.abs(px) < 1.5 && pz < TIERS[2][2]) || some(id, 5) < 0.12) continue;
-  if (Math.hypot(px - ONE[0], Z(pz) - ONE[1]) < 2) continue;
   SEA.push({ id: some(id, 9), n: id, x: px, y, z: Z(pz), yaw: Math.PI + 0.3 * (some(id, 6) - 0.5), tilt: 0, size: 0.94 + 0.14 * some(id, 7), look: new THREE.Quaternion(), bow: 0, reach: 0 });
 }
-SEA.push({ id: 0.61, n: 999, x: ONE[0], y: 0, z: ONE[1], yaw: Math.PI, tilt: 0, size: 1, look: new THREE.Quaternion(), bow: 0, reach: 0 });
 for (const o of SEA) o.off /* (m from where you'll be. Not `far`: devoted.js uses that) */ = Math.hypot(o.x - FX, o.z - FZ);
 SEA.sort((a, b) => a.off - b.off);
 SEA.forEach((o, k) => {
   o.k = k;
   if (k >= RUNNERS) return;
-  // (off it goes, the nearest first; and where it ends up, in a crowd all round all of you)
-  o.go = A.rush + 0.25 * some(k, 11) + 0.012 * o.off;
-  o.there = Math.max(A.hit + (k < 10 ? 0.02 * k : 0.15 + 1.5 * (k / RUNNERS) + 0.3 * some(k, 12)), o.go + o.off / 17);
+  // (where it ends up, in a crowd all round all of you. How it gets there: tooeasy.js)
   o.a = some(k, 13) * 6.2832;
   o.out = 0.35 + 3.4 * some(k, 14) ** 1.3;
 });
@@ -79,7 +77,7 @@ export class Ambush {
     game.scene.add(this.root);
     const { L } = view;
     this.sea = new Devoted(game, SEA.length + 24);
-    this.swarm = new Swarm(game, L.cult, RUNNERS + 4, { uniforms: L.air_, glsl: L.airGlsl });
+    this.swarm = new Swarm(game, L.cult, SEA.length + 4, { uniforms: L.air_, glsl: L.airGlsl });
     this.root.add(this.sea.root, this.swarm.root);
     const add_ = (o) => this.keep(new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o }));
     this.warm = view.tiers.hot.map((l) => l.c.clone());
@@ -96,15 +94,10 @@ export class Ambush {
       return Object.assign(o, { glow: m });
     });
     this.night = ['low', 'mid', 'high'].map((k) => L.uni[k]?.value).filter(Boolean).map((v) => ({ v, c: v.clone() }));
-    // the doors, in two
-    const hull = new THREE.Color(L.look.hull);
-    const tone = (k) => [hull.r * k, hull.g * k, hull.b * k, 0];
-    this.leaves = [-1, 1].map((e) => {
-      const box = (x0, x1, y0, y1, d, k) => [new THREE.Matrix4().compose(V(e * (x0 + x1) / 2, (y0 + y1) / 2, 0), new THREE.Quaternion(), V(x1 - x0, y1 - y0, d)), tone(k)];
-      const m = view.meshOf([box(0.03, 2.2, 0, 3.4, 0.26, 0.95), box(0.03, 0.2, 0, 3.4, 0.36, 1.7), box(0.4, 1.9, 0.35, 1.45, 0.34, 0.5), box(0.4, 1.9, 1.95, 3.05, 0.34, 0.5), box(0.2, 2.2, 1.6, 1.8, 0.4, 1.4)]);
-      m.removeFromParent(), this.root.add(m);
-      return m;
-    });
+    this.easy = new TooEasy(this);
+    // the door: the same round one as all the others (roundway.js)
+    this.door = roundWay(game);
+    this.door.position.set(0, 0, DOOR - 0.45), this.root.add(this.door);
     // the cakes that go round you, once she's saved you (finemark.js)
     this.rings = new CakeRings(game, this.root);
     // the light that puts a stop to it: a ring of it, out over everything; and up through all of you
@@ -124,16 +117,17 @@ export class Ambush {
     return o;
   }
 
-  // Everybody, in their suits, with Jamal in front in the middle
-  board() {
-    const all = Object.values(this.game.net?.roster?.() ?? {}).slice(0, 16);
+  // Everybody, in their suits, with Jamal in front in the middle; or if he's not here, whoever was first through the jumps: and it's them who's got the magnet (his, Jan 1). lead: who that is (director.js)
+  board(lead) {
+    const all = Object.entries(this.game.net?.roster?.() ?? {}).map(([id, o]) => ({ ...o, id })).slice(0, 16);
     if (!all.length) all.push({ char: 'groom' });
-    all.sort((a, b) => (b?.char === 'groom') - (a?.char === 'groom'));
+    const first = (o) => (guestRole(o?.char) === 'groom' ? 2 : o?.id === lead ? 1 : 0);
+    all.sort((a, b) => first(b) - first(a));
     all.forEach((info, n) => {
       const a = castModel(info?.char) ?? castModel('groom');
       if (!a) return;
       const f = this.game.crewFigure(a);
-      Object.assign(f, { bones: new Map(), was: new Map(), n });
+      Object.assign(f, { bones: new Map(), was: new Map(), n, char: info?.char });
       f.root.traverse((o) => ((o.userData.shared = true), o.isBone ? f.bones.set(o.name.replace(/\W/g, ''), o) : o.name === 'Rage' && (o.visible = false)));
       f.update(0.01), f.root.updateMatrixWorld(true);
       const y = (b) => (f.bones.get(b) ? V().setFromMatrixPosition(f.bones.get(b).matrixWorld).y : 0);
@@ -171,6 +165,7 @@ export class Ambush {
     S.root.visible = S.cover.visible = false;
     S.dawn.visible = S.rays.visible = false;
     for (const o of [...this.glare, ...this.aura]) o.visible = false;
+    this.easy.hide(), (this.view.tiers.hill.visible = true), (this.view.wax.visible = this.view.flames.visible = true);
     for (const f of this.view.tiers?.flames ?? []) f.visible = false;
     // (and the fight has back what it lent)
     for (const o of [this.view.swarm.root, this.view.pray.root, this.view.points.root]) o.visible = true;
@@ -186,7 +181,7 @@ export class Ambush {
   update(d, dt, time) {
     if (d.st !== 'ambush') return this.leave();
     const { station: S, view, game } = this;
-    if (!this.on) (this.on = true), S.lend(), this.board();
+    if (!this.on) (this.on = true), S.lend(), this.board(d.ld);
     const T = (this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt);
     this.shot = SHOTS.findLast((s) => T >= A[s]) ?? 'burn';
     this.s = T - A[this.shot];
@@ -206,10 +201,10 @@ export class Ambush {
       this.shine(T, time);
       view.shineOn(this.eye ?? game.camera.position, time);
     }
-    // the chant, till they've seen you. And the music, till then
-    const loud = T < A.look ? mix(0.12, 0.8, soft((T - A.shut) / (A.bang - A.shut + 1.5))) * (burn ? 0 : 1) : 0;
-    chant(game.sound, loud, T < A.bang ? 700 : 9000, T - CHANT.from);
-    if (T < A.eclipse) levelSong(game.sound, 1000 + time, false, T > A.look);
+    // (nobody's chanting, till they've got you. And there's music, till it goes quiet)
+    const loud = 0.75 * soft((T - A.drag - 0.6) / 1.4) * (1 - soft((T - A.mark + 0.6) / 0.6));
+    chant(game.sound, loud, 9000, T - CHANT.from);
+    if (T < A.eclipse) levelSong(game.sound, 1000 + time, false, T > A.quiet - 0.4);
     // and the fight's, from the top, as you see what's on you (it's there and waiting by then: game.js updateEars). She's talking as it does: so it's under her, but not far, and up as she's done
     if (T >= SONG) { if (!this.sung) (this.sung = true), this.ease(SONG + 0.1 + HERS - T); fightSong(game.sound, T - SONG); }
     else this.sung = false;
@@ -227,7 +222,14 @@ export class Ambush {
     for (const o of [view.swarm.root, view.pray.root, view.points.root]) o.visible = false;
     for (const o of [...view.marks, ...view.gazes, ...view.hymns]) o.visible = false;
     for (const o of [...view.eyeLamps, ...view.hymnLamps, ...view.endLamps, view.pointLamp]) o.k = 0;
-    tiers.update({ cl: 300, lg: 0 }, 'in', dt, time, () => true);
+    // (five minutes, all the way through; and it's all lit up and waiting for the magnet, till there's no chance of that)
+    tiers.clock = 300 + dt;
+    tiers.update({ cl: 300, lg: T > A.bang && T < A.drag + 3.2 ? 4 : 0 }, 'in', dt, time, () => true);
+    tiers.hill.visible = false;
+    // (and none of the cult's candles, while there's nobody there: the Groom, Jan 1. They're back once you are, at the start, with all of them round you)
+    view.wax.visible = view.flames.visible = T >= A.mark;
+    // (nothing in the way, till they've got you; and then up it goes, behind you)
+    for (const m of tiers.sheets) (m.visible = T > A.drag + 3.4), (m.u.gone.value = 1 - soft((T - A.drag - 3.4) / 1.6));
     // (and it's lit up violet, where you've got to get to)
     const call = soft((T - A.bang - 0.8) / 1.5) * (0.8 + 0.2 * Math.sin(time * 3.2));
     tiers.halo.scale.setScalar(5 + 13 * call), (tiers.lamp.k = 0.7 + 2.4 * call), (tiers.lamp.r = 14 + 12 * call);
@@ -242,10 +244,11 @@ export class Ambush {
       (s.visible = calm < 0.98), s.position.set(x + Math.sin(a) * 12, y - 7 + 16 * u, z + Math.cos(a) * 8 + 6), s.scale.set(12 + 4 * some(i), 21 + 7 * some(i, 2), 1);
       s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = 0.75 * (1 - 0.8 * u) * (1 - calm));
     });
-    // the doors: shut; and then they aren't
+    // the door: it shakes; and then it's rolled out of the way, all at once
     const go = T - A.bang;
-    const open = go < 0 ? 0 : Math.min(1, (go / 0.16) ** 2) - 0.1 * Math.exp(-go * 7) * Math.abs(Math.sin(go * 24)) * (go > 0.16 ? 1 : 0);
-    this.leaves.forEach((m, n) => m.position.set((n ? 1 : -1) * 2.45 * open + (go < 0 ? 0.004 * Math.sin(time * 47 + n) : 0), 0, DOOR - 0.45));
+    const open = clamp(go / 0.42) ** 1.5;
+    this.door.roll(open), (this.door.position.x = go < 0 ? 0.006 * Math.sin(time * 47) : 0);
+    this.door.visible = this.game.camera.position.z > DOOR + 1.5; // (not once you're through it)
     for (const o of view.doors) o.m.visible = false, (o.shut = false);
     if (go > 0 && !this.blown && go < 0.5) { this.blown = true; for (const e of [-1, 1]) view.burst(V(e * 2.1, 1.8, DOOR - 0.5), 0xffb458, 22, 5, 0.16); }
     if (go < 0) this.blown = false;
@@ -259,7 +262,7 @@ export class Ambush {
 
   // How far one of you's been knocked down (0 to 1), and how far they've been picked up again
   downed(f, T) {
-    return soft((T - A.hit - 0.12 - 0.22 * some(f.n, 31)) / 0.42);
+    return soft((T - A.grab - 0.3 - 0.35 * some(f.n, 31)) / 0.42);
   }
   people(T, dt, time) {
     const { station: S } = this;
@@ -272,25 +275,21 @@ export class Ambush {
       const w = (hz, p = 0) => Math.sin(time * hz + p + n * 2.3);
       for (const [b, q] of f.was) b.quaternion.copy(q);
       f.was.clear();
-      // to the doors, and out of them, and as far as you get
-      const start = A.bang + 0.12 + 0.05 * n;
-      const stop = A.bang + 5.4;
-      const k = clamp((T - start) / (stop - start));
-      const along = k * k * (3 - 2 * k) * 0.45 + k * 0.55;
-      const speed = T > start && k < 1 ? 5.4 * Math.min(1, (1 - k) * 5) : 0;
-      const x = mix(f.from[0], f.to[0], soft((T - start - 0.9) / 2.6));
-      const z = mix(f.from[1], f.to[1], along);
+      // out of the door, and all the way up, and all the way back (tooeasy.js)
+      const way = this.easy.place(f, n, T);
+      const [x, z, speed] = [way.x, Z(way.m), way.speed];
       const down = this.downed(f, T);
       const up = soft((T - A.lift - 0.1 * some(n, 32)) / 1.7);
-      const thrown = Math.sin(Math.PI * clamp((T - A.hit - 0.12 - 0.22 * some(n, 31)) / 0.42)) * 0.5;
+      const thrown = Math.sin(Math.PI * clamp((T - A.grab - 0.3 - 0.35 * some(n, 31)) / 0.42)) * 0.5;
       f.locomote(speed, false), f.update(dt);
       const lying = down * (1 - up);
-      f.root.position.set(x + 0.02 * bad * w(43), floorAt(x, z, 2) + 0.27 * lying + thrown + 1.15 * up + 0.05 * up * w(2), z + (down ? 0.75 * down - 0.75 * up : 0) - 0.8 * lying);
-      f.root.rotation.set(-1.52 * lying - 0.22 * up, Math.PI + (n ? 0.22 * (some(n, 33) - 0.5) * 2 : 0) * lying, 0.05 * lying * w(1.7), 'YXZ');
+      f.root.position.set(x + 0.02 * bad * w(43), (T < A.mark ? way.y : floorAt(x, z, 2)) + 0.27 * lying + thrown + 1.15 * up + 0.05 * up * w(2), z + (down ? 0.75 * down - 0.75 * up : 0) - 0.8 * lying);
+      f.root.rotation.set(-1.52 * lying - 0.22 * up, Math.PI + this.easy.yaw(n, T, down) + (n ? 0.22 * (some(n, 33) - 0.5) * 2 : 0) * lying, 0.05 * lying * w(1.7), 'YXZ');
       f.root.visible = true;
       f.root.updateMatrixWorld(true);
       // (at the doors, looking at them; back a step, once they've all turned round; on your back, fighting them off; and it gets into your arms and legs)
-      const back = soft((T - A.all - 0.3 - 0.4 * some(n, 34)) / 0.5) * (1 - down);
+      const back = 0;
+      if (T < A.mark) this.easy.pose(f, n, T, way, (b, x, z) => turn(f, b, x, z), w, down);
       const fight = down * (1 - soft((T - A.mark - 0.5) / 0.6));
       const held = down * soft((T - A.mark - 0.5) / 0.6) * (1 - up);
       const snap = (a) => soft((T - A.change - a - 0.25 * some(n, 35)) / 0.08) * (1 - cured);
@@ -348,22 +347,28 @@ export class Ambush {
       this.sparks.setMatrixAt(i, _m.compose(_v, this.game.camera.quaternion, _s.setScalar(at ? (1 - t) * (0.5 + some(i, 45)) : 0)));
     }
     this.sparks.instanceMatrix.needsUpdate = true;
+    this.easy.carry(this.crew[0], T, time), this.easy.stand(T, time);
   }
 
   // All of them. On their knees, till one of them looks round; and the rest; and then they're on you, till they're thrown off
   cult(T, time) {
     const { swarm: W, lie } = this;
     const [list, eye] = [[], this.eye ?? V()];
-    const pray = (o) => { const t = ((((Math.min(T, A.look) - CHANT.from) / CHANT.beat) % 2) + 2) % 2; const late = 0.12 * o.id; return soft((t - late) / 0.3) * (1 - soft((t - 1.05 - late) / 0.5)); };
     const wave = this.reach(T);
     W.begin();
     // (not through the camera, while you're looking down on it)
     const clear = this.shot === 'mark' || this.shot === 'change' || this.shot === 'glow' || this.shot === 'turn';
     const far = this.shot === 'change' && this.s > SPLIT[2];
-    const space = this.shot === 'lift' ? 3.4 : this.shot === 'hit' ? 2.2 : this.shot === 'glow' ? 3 : far ? 2.6 : clear ? 1.7 : 0.75;
+    const space = this.shot === 'lift' ? 3.4 : this.shot === 'grab' ? 1.9 : this.shot === 'drag' ? 2.3 : this.shot === 'glow' ? 3 : far ? 2.6 : clear ? 1.7 : 0.75;
     for (const o of SEA) {
-      if (o.k < RUNNERS && T > o.go) {
-        const k = clamp((T - o.go) / (o.there - o.go));
+      // (till they've got you down at the bottom, it's all in tooeasy.js. Nobody, to begin with)
+      if (T < A.mark) {
+        const p = this.easy.come(o, T, o.k < RUNNERS, time);
+        if (!p) continue;
+        if (p !== 'home') { if (p.at.distanceTo(eye) > space) W.put(p.at, p.way.normalize(), p.up.normalize(), 0.92 + 0.16 * some(o.k, 16), p.gait, some(o.k, 5), true); continue; }
+      }
+      if (o.k < RUNNERS) {
+        const k = 1;
         const wide = [lie.w + o.out + (clear ? 0.35 : 0), lie.d + o.out + (clear ? 0.5 : 0)];
         const swirl = o.a + 0.25 * Math.sin(time * 1.1 + o.id * 9);
         const [tx, tz] = [lie.x + Math.sin(swirl) * wide[0], lie.z + Math.cos(swirl) * wide[1]];
@@ -393,15 +398,13 @@ export class Ambush {
         W.put(_v.set(x, Math.max(y, -3) + 0.05 + 0.12 * mad * Math.abs(Math.sin(time * 11 + o.k)), z), way.normalize(), _n, size, k < 1 ? 1 : 0.15 + 0.6 * mad, some(o.k, 5), true);
         continue;
       }
-      // (it stops dead, wherever they'd got to; and round come their heads, the nearest first)
-      const mine = o.n === 999;
-      const at = A.all - 0.45 + 0.032 * o.off + 0.5 * o.id;
-      const round = mine ? [0, 0.5, 0.95, 1.35, 1.7, 2].reduce((a, t) => a + soft((T - A.look - 0.5 - t) / 0.16), 0) / 6 : [0, 0.22, 0.4].reduce((a, t) => a + soft((T - at - t) / 0.1), 0) / 3;
+      // (stood where they've got to, looking at you)
+      const round = 1;
       const light = soft((T - A.eclipse - 0.5 - 0.6 * o.id) / 0.9);
       const r = Math.hypot(o.x - lie.x, o.z - lie.z);
       const t = Math.max(0, wave - r) / 17;
       if (t > 1.2) continue;
-      o.bow = mix(pray(o) * (mine ? 0 : 1), 0, round), (o.reach = mix(0.35, -0.35, round));
+      (o.bow = 0), (o.reach = -0.35);
       if (light) (o.bow = light * 0.95), (o.reach = mix(o.reach, 0.2, light));
       // (its body's still facing the other way)
       const side = o.id < 0.5 ? 1 : -1;
@@ -429,8 +432,8 @@ export class Ambush {
       o.look.setFromEuler(_e.set(0.75, o.yaw, 0.1 * Math.sin(time * 5 + n), 'YXZ'));
       list.push(o);
     });
-    this.sea.blaze.value = 1 + 0.75 * soft((T - A.all) / 1.2) * (1 - soft((T - A.eclipse) / 0.8));
-    this.sea.first.value = 1 + (this.shot === 'look' ? 0.5 * soft((this.s - 2.35) / 0.2) : 0);
+    this.sea.blaze.value = 1 + 0.75 * (1 - soft((T - A.eclipse) / 0.8));
+    this.sea.first.value = 1;
     this.sea.draw(list, time, eye);
   }
   // Where you're looking from as she lights up, and what at
@@ -569,30 +572,8 @@ export class Ambush {
       at(fly(keys, go, 1).toArray(), fly(keys, go, 4).toArray(), (go > 0 ? 0.05 * Math.exp(-go * 5) : 0) + 0.012 * (1 - soft((go - 2) / 1)));
       light(0.9, [0xbfd2ff, 0.8, 20, 30, 40], [[0xffb060, (go > 0 ? 30 * Math.exp(-go * 1.5) : 0) + 5, 12, 0, 2.6, DOOR + 4], [0x8fd0ff, 26, 16, 0, 4.5, FZ + 1], [0xb060ff, 60, 26, 0, 7, Z(62)]]);
       fov = mix(68, 60, soft((go - 2) / 2));
-    } else if (shot === 'look') {
-      // right behind one of them; and there's a bone in it
-      const k = soft(s / 2.4);
-      at([ONE[0] - 0.62 + 0.24 * k, 1.98 - 0.08 * k, ONE[1] + mix(2.3, 1.5, k)], [ONE[0] + 0.05, 1.78, ONE[1]], 0.004);
-      light(0.55, [0xffe2b8, 0.4, -30, 24, 10], [[0x4fbdea, 24, 18, 0, 3, ONE[1] - 6], [0xa8e8ff, 8 * soft((s - 2.2) / 0.3), 6, ONE[0], 2, ONE[1] + 1.4]]);
-      fov = 46;
-    } else if (shot === 'all') {
-      // from in among you: every one of them, all the way up
-      const k = s / (A.rush - A.all);
-      at([0.85 - 0.3 * k, 2.35, FZ + 4.2 - 0.9 * soft(k)], [0, 2.75, FZ - 24], 0.004 + 0.006 * k);
-      light(0.7, [0xbfd2ff, 0.5, 20, 30, 40], [[0x9fe4ff, 34, 15, 0, 3.6, FZ - 3], [0x4fbdea, 60, 26, 0, 6, Z(27)], [0xffb060, 6, 8, 0, 2.6, FZ + 5]]);
-      fov = mix(56, 44, soft(k));
-    } else if (shot === 'rush') {
-      // low down, in the way of it
-      const k = s / (A.hit - A.rush);
-      at([mix(0.5, 0.2, k), mix(1.55, 1.35, k), FZ + mix(-1.3, -0.4, k)], [0, mix(1.9, 1.45, k), FZ - 14], 0.012 + 0.05 * k * k);
-      light(0.7, [0xbfd2ff, 0.7, 20, 30, 40], [[0x9fe4ff, 40, 16, 1, 3, FZ - 4], [0x7fd4f4, 40, 20, -4, 4, FZ - 14]]);
-      fov = 66;
-    } else if (shot === 'hit') {
-      const k = s / (A.mark - A.hit);
-      const bump = 0.07 * Math.exp(-(((s - 0.35) / 0.18) ** 2));
-      at([lie.x + lie.w * 0.7 + (tall ? 3 : 1.5), mix(3, 3.9, k), lie.z - (tall ? 6 : 4.4) - 0.4 * k], [lie.x + 0.2, mix(0.95, 0.2, soft(k * 1.4)), lie.z + 0.1], 0.014 + bump);
-      light(0.75, [0xbfd2ff, 0.7, 20, 30, 40], [[0xdfe8ff, 26, 12, lie.x + 3, 4, FZ - 2], [0x7fd4f4, 26, 12, lie.x - 4, 2.6, FZ + 1], [0xffb060, 8, 10, 0, 2.8, DOOR + 0.5]]);
-      fov = 58;
+    } else if (EASY.includes(shot)) {
+      fov = this.easy.film(shot, s, T, { at, light, tall, crew: this.crew });
     } else if (shot === 'mark') {
       // from right over the top of you all, turning
       const k = s / (A.change - A.mark);
@@ -620,9 +601,9 @@ export class Ambush {
         fov = 44;
       } else if (n === 2) {
         const h = bone('Head');
-        at([h.x + mix(0.95, 0.6, soft(k)), h.y + mix(0.75, 0.86, k), h.z + mix(0.05, 0.22, k)], [h.x, h.y + 0.05, h.z + 0.12], 0.003 + 0.008 * k + 0.02 * jolt);
+        at([h.x + mix(0.8, 0.34, soft(k)), h.y + mix(0.78, 0.92, k), h.z + mix(0.05, 0.02, k)], [h.x, h.y + 0.05, h.z + mix(0.1, 0.13, k)], 0.003 + 0.008 * k + 0.02 * jolt);
         light(0.7, [0xbfd2ff, 0.6, 10, 40, -170], [[0xffeee0, 3.6, 5, h.x + 0.5, h.y + 1.3, h.z - 0.8], [0x5fc8f0, 3, 4, h.x - 0.9, h.y + 0.7, h.z + 0.5]]);
-        fov = mix(42, 34, k);
+        fov = mix(42, 31, k);
       } else {
         at([him.x + mix(1.15, 0.55, k), mix(1.3, 1.75, k), him.z - mix(0.7, 0.45, k)], [him.x + 0.04, 0.5, him.z + 1.12], 0.006 + 0.03 * jolt);
         light(0.7, [0xbfd2ff, 0.5, 10, 40, -170], [[0xffe6d8, 14, 10, him.x + 1.6, 3, him.z - 0.6], cold, [0xff5a40, 7, 8, him.x - 2, 1.4, him.z + 2]]);
@@ -692,6 +673,7 @@ export class Ambush {
 
   dispose() {
     this.leave();
+    this.easy.dispose();
     this.root.removeFromParent(), this.swarm.dispose(), this.rings.dispose();
     for (const o of this.own) o.dispose();
   }

@@ -6,8 +6,11 @@ import * as THREE from 'three';
 const NOISE = `float hash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
     return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
-const SHROUD_V = `uniform float time; varying vec3 vN, vP, vL;
-  void main() { vL = position; vec3 q = position * (1. + .035 * sin(position.y * 6. + time * 1.7 + position.x * 4.) * (1. - .5 * position.y)); vec4 v = modelViewMatrix * vec4(q, 1.); vP = v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; }`;
+const SHROUD_V = `uniform float time, suck; uniform vec3 to; varying vec3 vN, vP, vL;
+  void main() { vL = position; vec3 q = position * (1. + .035 * sin(position.y * 6. + time * 1.7 + position.x * 4.) * (1. - .5 * position.y));
+    // (going down somebody's throat: whatever's nearest goes first, and it winds up as it goes)
+    if (suck > 0.) { float d = distance(q, to) / (length(to) + 1.); float t = clamp(suck * 2.1 - 1.1 * d, 0., 1.); t = t * t * (3. - 2. * t); vec3 p = q - to; float a = 2.6 * t * suck, c = cos(a), s = sin(a); p = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); q = to + p * (1. - .97 * t) + vec3(0., .16 * sin(t * 3.14) , 0.); }
+    vec4 v = modelViewMatrix * vec4(q, 1.); vP = v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; }`;
 const SHROUD_F = `uniform float time, beat, inn, k, seed, size; uniform vec4 hits[4]; varying vec3 vN, vP, vL; ${NOISE}
   void main() {
     vec3 p = vL + seed;
@@ -23,7 +26,7 @@ const SHROUD_F = `uniform float time, beat, inn, k, seed, size; uniform vec4 hit
     // (where it's been shot: it goes in, and it closes up)
     for (int i = 0; i < 4; i++) { float d = distance(vL, hits[i].xyz), t = hits[i].w; if (t < 1.) glow += (1. - t) * (1.1 * smoothstep(.09, 0., abs(d - t * .6)) + .8 * smoothstep(.16, 0., d) * step(t, .3)); }
     glow = floor(min(glow, 1.3) * 9. + .12) / 9.;
-    float solid = mix(.93, .5, hole) * mix(1., .55, inn) * k; // (dark enough that all you can see of who's in there is the shape of them)
+    float solid = mix(.62, .3, hole) * mix(1., .6, inn) * k; // (thin enough to see who's in there, and count them: the Groom's plan, Dec 31. It was a lot darker)
     // (the light's added on top of the dark: it's light, and not milk)
     vec3 dark = mix(vec3(.0, .004, .014), vec3(.012, .045, .085), slow);
     gl_FragColor = vec4(dark * solid + mix(vec3(.16, .6, 1.), vec3(.8, .96, 1.), smoothstep(.35, 1.1, glow)) * glow * mix(1., .6, inn) * k, solid);
@@ -59,7 +62,7 @@ export class VeilOrbs {
     const uv = 'varying vec2 vU; void main() { vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
     const card = 'varying vec2 vU; void main() { vU = position.xy; vec4 v = modelViewMatrix * vec4(0., 0., 0., 1.); v.xy += position.xy * length(modelMatrix[0].xyz); v.xyz *= 1. - 1. / max(2., length(v.xyz)); gl_Position = projectionMatrix * v; }';
     this.all = Array.from({ length: many }, (_, n) => {
-      const u = { time: L.clock, beat: { value: 0 }, inn: { value: 0 }, k: { value: 1 }, seed: { value: n * 7.3 }, size: { value: 1 }, hits: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 9, 0, 1)) } };
+      const u = { time: L.clock, beat: { value: 0 }, inn: { value: 0 }, k: { value: 1 }, seed: { value: n * 7.3 }, size: { value: 1 }, suck: { value: 0 }, to: { value: new THREE.Vector3() }, hits: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 9, 0, 1)) } };
       const root = new THREE.Group();
       const part = (geo, vertexShader, fragmentShader, order, more) => { const m = new THREE.Mesh(geo, foes.keep(new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }))); (m.renderOrder = order), (m.frustumCulled = false), root.add(m); return m; };
       // (the far side of it, and then the near one. Its heart's drawn a metre nearer than it is: it's what's holding it that would hide it)
@@ -68,7 +71,7 @@ export class VeilOrbs {
       floor.rotation.x = -Math.PI / 2, (floor.position.y = 0.012), floor.scale.setScalar(1.8);
       const heart = part(flat, card, HEART_F, 7, add);
       (root.visible = false), foes.root.add(root);
-      return Object.assign(root, { u, heart, who: null, used: false, shut: null });
+      return Object.assign(root, { floor, u, heart, who: null, used: false, shut: null });
     });
     this.t = 0;
   }
@@ -80,7 +83,7 @@ export class VeilOrbs {
   put(id, x, y0, z, R, y, t) {
     const o = this.all.find((q) => q.who === id) ?? this.all.find((q) => q.who === null);
     if (!o) return;
-    (o.who = id), (o.used = true), (o.shut = null), (o.visible = true);
+    (o.who = id), (o.used = true), (o.shut = null), (o.visible = true), (o.u.suck.value = 0), o.floor.scale.setScalar(1.8);
     o.R = R, (o.u.size.value = R);
     const k = ease(t / 1.05);
     o.position.set(x, y0, z), o.scale.setScalar(R * Math.max(0.02, k));
@@ -100,10 +103,17 @@ export class VeilOrbs {
     const o = this.all.find((q) => q.who === id);
     if (o) o.marked = this.t + t;
   }
+  // Something's eating it (vurst.js): at: his mouth; u: how far it's gone, 0 to 1. It strains towards him, and then it's drawn out of the deck and in
+  gulp(id, at, u) {
+    const o = this.all.find((q) => q.who === id);
+    if (o) (o.gulped = { at, u });
+  }
+  where(id) { return this.all.find((q) => q.who === id && q.used) ?? null; }
   // Its heart's gone: what's left of it falls in on where that was
   end(dt, eye) {
     for (const o of this.all) {
       if (o.who === null) continue;
+      if (!o.used && o.gulped) { (o.gulped = null), (o.who = null), (o.visible = false); continue; } // (it's all inside him)
       if (!o.used) {
         o.shut = (o.shut ?? 0) + dt;
         const k = 1 - Math.min(1, o.shut / 0.34);
@@ -114,6 +124,18 @@ export class VeilOrbs {
       const mad = o.marked > this.t;
       if (!mad) o.marked = 0;
       o.u.beat.value = mad ? 1.6 + 1.2 * Math.sin(this.t * 34) : thump(this.t + o.u.seed.value);
+      if (o.gulped) {
+        const { at, u } = o.gulped;
+        // (it strains, and then it's off the deck and in; and its heart's the last of it to go)
+        o.u.to.value.copy(at).sub(o.position).divideScalar(o.R), (o.u.suck.value = Math.max(0.001, u ** 1.9));
+        const last = Math.max(0, (u - 0.55) / 0.45) ** 2;
+        o.heart.position.set(0, o.high / o.R, 0).lerp(o.u.to.value, last), o.heart.scale.setScalar(((3 + 2.4 * u) * (1 - 0.55 * last) + 0.5 * Math.sin(this.t * 41)) / o.R);
+        o.floor.scale.setScalar(1.8 * (1 - u) + 0.01);
+        o.u.beat.value = 2.2 + Math.sin(this.t * 46), (o.u.k.value = 1), (o.gulped = u < 1 ? o.gulped : null);
+        for (const h of o.u.hits.value) h.w = Math.min(1, h.w + dt * 1.8);
+        o.u.inn.value = 0;
+        continue;
+      }
       o.u.inn.value = eye.distanceTo(o.position) < o.R ? 1 : 0;
       if (o.u.inn.value && o.used) o.heart.scale.setScalar(1.7 / o.R); // (in there with it, it's not to blind you)
       for (const h of o.u.hits.value) h.w = Math.min(1, h.w + dt * 1.8);

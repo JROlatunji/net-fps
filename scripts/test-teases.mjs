@@ -49,10 +49,10 @@ function game(roles, bot) {
   // what the story's got to say goes ahead of it, and is never lost
   g.fall('p1');
   assert.equal(g.teased().length, 3);
-  const next = J.RAILS[4];
+  const next = J.RAILS[5];
   Object.assign(g.w.players.get('p0').m, { x: next[0], y: next[1], z: next[2], vx: 0, vy: 0, vz: 0, g: 1 }), g.run(10);
-  const chk = g.said.filter((e) => /^chk/.test(e.id)).slice(-2);
-  assert.ok(chk[0].id === 'chk5' && chk[0].cut && chk[1].id === 'chk5b', 'a checkpoint’s lines talk over it: ' + JSON.stringify(chk));
+  const chk = g.said.filter((e) => /^chk/.test(e.id)).slice(-1);
+  assert.ok(chk[0]?.id === 'chk6' && chk[0].cut, 'a checkpoint’s line talks over it: ' + JSON.stringify(chk));
 }
 // every one before any of them again; and his are only for him
 for (const [role, list] of [['mother', TEASES], ['groom', ALL]]) {

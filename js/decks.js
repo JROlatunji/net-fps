@@ -1,5 +1,6 @@
 // The altar encounter. One arena, from the entrance to the magnet.
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
+import { breathing } from './overheard.js';
 import { ALTAR, DECKS, DECKS_CP, FIVE, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
 import { T as FIVES, fiveEvent, guardFive, layFive, packFive, plugged, startAt, stepFive, stillAt } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
 import { inside as onTier } from './tiers.js';
@@ -26,7 +27,7 @@ export function enterDecks(world, d) {
   d.goes = d.dk?.n === d.deck ? (d.goes ?? 0) + 1 : 0;
   lay(world, d, d.deck);
 }
-export const deckCp = () => DECKS_CP;
+export const deckCp = (d) => DECKS_CP + (FIVE ? d?.tier ?? 0 : 0); // (one for each tier: the Groom, Jan 2)
 
 function lay(world, d, n) {
   const h = world.horde;
@@ -94,7 +95,7 @@ export function readyDeck(world, p) {
 
 // Nobody's after you yet; or they've stopped, to watch the cake go by; or it's all over (horde.js calm)
 export const deckCart = (world) => (FIVE ? plugged(world, world.dir.dk) : null); // (what some of the Kneelers are after: gunfight.js)
-export const deckCalm = (world) => { const V = world.dir.dk; return FIVE && V?.act === 'fight' ? stillAt(V, [...world.players.values()].filter((p) => !p.c.down)) : Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
+export const deckCalm = (world) => { const V = world.dir.dk; return FIVE && V?.act === 'fight' ? stillAt(V) : Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
 // Which way they're facing while they are (the magnet's on: right at you)
 export function deckFace(world, x, z) {
   const V = world.dir.dk;
@@ -122,6 +123,7 @@ export function stepDecks(world, d, dt, talk) {
     if (!c.down && world.time >= c.recoverAt) c.hp = Math.min(c.maxHp, c.hp + (c.maxHp / D.shield.full) * dt);
     c.lastDeckHp = c.hp;
   }
+  if (FIVE && V.act === 'fight') breathing(world, V);
   const up = standing(world, V);
   const who = real(world);
 

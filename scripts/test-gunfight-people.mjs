@@ -20,8 +20,8 @@ const CAST = ['groom', 'caterer', 'maid', 'bestman', 'crasher', 'dj', 'bartender
 const SKILL = { clumsy: { aim: 0.05, slow: 0.65, fire: 0.62, turn: 3.2 }, ordinary: { aim: 0.028, slow: 0.4, fire: 0.8, turn: 5 }, good: { aim: 0.013, slow: 0.22, fire: 0.93, turn: 8 } };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, watch = null) {
-  const w = createWorld({ map: STATION, seed, startCp: DECKS_CP });
+export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, watch = null, tier = 0) {
+  const w = createWorld({ map: STATION, seed, startCp: DECKS_CP + tier });
   let s = seed * 7919 + 13;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const S = SKILL[skill];
@@ -40,6 +40,10 @@ export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, w
       if (V && !c.down) {
         const friend = who.find((q) => q !== o && q.p.c.down && Math.hypot(q.p.m.x - m.x, q.p.m.z - m.z) < 14 && Math.abs(q.p.m.y - m.y) < 1);
         if ((o.t -= DT) <= 0 || !o.job) (o.t = 0.3 + 0.5 * rnd()), (o.job = V.act === 'in' ? { at: [(k % 4) - 1.5, 0, -186] } : V.act === 'fight' ? place(w, V, p, k, n, how) : { at: [m.x, m.y, m.z] });
+        // (and nobody gets everybody stood in just the right place: they're all a bit off, and the same way, each time he looks)
+        if (o.job?.job === 'gather' && V.boss && !o.job.off) { const e = ((Math.sin((V.boss.n + 1) * 12.9898 + seed * 78.233) * 43758.5453) % 1) * { clumsy: 2.4, ordinary: 1.3, good: 0.6 }[skill]; o.job = { ...o.job, off: 1, at: [o.job.at[0] + e, o.job.at[1], o.job.at[2]] }; }
+        // (nobody gets out of the way of everything: whatever Vurst's about to do, some of the time they don't see it till it's too late)
+        if (V.act === 'fight' && V.boss?.what === 'vurst' && !V.boss.meal && ['wind', 'raise', 'sweep', 'rend', 'leap', 'again'].includes(V.boss.do)) { if (o.saw !== V.boss.n) (o.saw = V.boss.n), (o.slow = rnd() < { clumsy: 0.6, ordinary: 0.35, good: 0.12 }[skill]); if (o.slow && o.job?.job === 'dodge') o.job = { at: [m.x + 2 * Math.sin(k * 2 + V.spent), m.y, m.z + 2 * Math.cos(k * 2 + V.spent)] }; }
         let to = o.job.at;
         if (friend && c.hp > 35 && k % 2 === (friend.p.id.charCodeAt(1) + 1) % 2) to = [friend.p.m.x, friend.p.m.y, friend.p.m.z], input.use = Math.hypot(to[0] - m.x, to[2] - m.z) < 1.8;
         const aim = V.act === 'fight' ? target(w, V, p, how) : null;

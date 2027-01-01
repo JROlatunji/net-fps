@@ -537,27 +537,27 @@ Object.assign(LINES, {
 // each section). The words are Claude's, NOT approved
 Object.assign(LINES, {
   chk1: ['Grace', 'You’ve plugged the magnet in! So if you fall off, it’ll pull you back?', 'relieved'],
-  chk1b: ['Jamal', 'It’s never been tried on people.'],
-  chk2: ['Grace', 'Something just ran over the roof! Was that one of you?', 'panicked'],
-  chk2b: ['Jamal', 'No.'],
-  chk3: ['Grace', 'There’s an astronaut up there! Can’t you help him?', 'panicked'],
-  chk3b: ['Jamal', 'He’s faster than we are.'],
-  chk4: ['Grace', 'How wide is that ledge?', 'calm'],
-  chk4b: ['Jamal', 'You don’t want to know.'],
-  chk5: ['Grace', 'They’re all climbing the same way as you! What’s up there?', 'panicked'],
-  chk5b: ['Jamal', 'Us, in a minute.'],
-  chk6: ['Grace', 'What was that machine for?', 'calm'],
-  chk6b: ['Jamal', 'Not that.'],
-  chk7: ['Grace', 'Is there anybody still alive on that station?', 'shocked'],
-  chk7b: ['Jamal', 'There were more of them a minute ago.'],
-  chk8: ['Grace', 'They were shooting at you! What did you do to them?', 'angry'],
-  chk8b: ['Jamal', 'We jumped.'],
+  chk1b: ['Jamal', 'It’s never been tried on people.'], // (cut, Jan 1, like all the rest marked so: the Groom didn't find the back and forth funny. Nobody says them; they're only here because lines go by position)
+  chk2: ['Grace', 'Something just ran over the roof! Was that one of you?', 'panicked'], // (cut)
+  chk2b: ['Jamal', 'No.'], // (cut)
+  chk3: ['Grace', 'There’s an astronaut up there! Can’t you help him?', 'panicked'], // (cut)
+  chk3b: ['Jamal', 'He’s faster than we are.'], // (cut)
+  chk4: ['Grace', 'How wide is that ledge?', 'calm'], // (cut)
+  chk4b: ['Jamal', 'You don’t want to know.'], // (cut)
+  chk5: ['Grace', 'They’re all climbing the same way as you! What’s up there?', 'panicked'], // (cut)
+  chk5b: ['Jamal', 'Us, in a minute.'], // (cut)
+  chk6: ['Grace', 'What is this machine for?', 'calm'], // (his words, Jan 1, and no answer)
+  chk6b: ['Jamal', 'Not that.'], // (cut)
+  chk7: ['Grace', 'Is there anybody still alive on that station?', 'shocked'], // (cut)
+  chk7b: ['Jamal', 'There were more of them a minute ago.'], // (cut)
+  chk8: ['Grace', 'They were shooting at you! What did you do to them?', 'angry'], // (cut)
+  chk8b: ['Jamal', 'We jumped.'], // (cut)
   chk9: ['Grace', 'I lost you for a minute there! What was through that thing?', 'shocked'],
   chk9b: ['Jamal', 'It was nice.'],
   chk10: ['Grace', 'Where’s the next bit? I can’t see a next bit!', 'panicked'],
-  chk10b: ['Jamal', 'Look down.'],
-  chk11: ['Grace', 'You made it! What’s that noise behind the door?', 'relieved'],
-  chk11b: ['Jamal', 'They made it too.'],
+  chk10b: ['Jamal', 'Look around.'], // (his, Jan 1)
+  chk11: ['Grace', 'You made it! The experimental module is just ahead. Wait here for the others.', 'relieved'], // (his words, Jan 1, and no answer. Everybody after: came1 to came8)
+  chk11b: ['Jamal', 'They made it too.'], // (cut)
 });
 
 // Level 3, in the airlock, before the jumps (level3.js LOCK_SAYS has when): why you're going round the outside. The story's the Groom's to say yes to; the words are Claude's, NOT approved
@@ -568,7 +568,7 @@ Object.assign(LINES, {
   suitup4: ['Jamal', 'Round the outside. Helmets on.'],
   suitup5: ['Grace', 'And if somebody falls?', 'calm'],
   suitup6: ['Jamal', 'That’s what the magnet’s for.'],
-  suitup7: ['Grace', 'That’s a long way down.', 'calm'], // (the door out's open)
+  suitup7: ['Grace', 'That’s a long way down.', 'calm'], // (the door out's open. Cut, Jan 1, and so's the next)
   suitup8: ['Jamal', 'It’s all the way down.'],
   suitup9: ['Grace', 'Then which way do we go?!', 'panicked'], // (said after suitup3)
 });
@@ -578,7 +578,7 @@ Object.assign(LINES, {
 Object.assign(LINES, {
   w_dear: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'Dearly beloved, we are ground together here today.'],
   w_who: ['Grace', 'Jamal, who was THAT?', 'panicked'],
-  w_who_b: ['Jamal', 'Not our priest.'],
+  w_who_b: ['Jamal', 'Not our priest.'], // (cut, Jan 1)
   w_thick: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'In thickness, and in length.'],
   w_speak: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Speak now, or for ever hold your grease.'],
   w_v: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'For better, for Vurst.'],
@@ -664,6 +664,7 @@ Object.assign(LINES, {
 
 // Level 3, between the jumps and the decks (level3.js NEAR_SAYS has when): you've done it, and you're nearly there. What it says is the Groom's; the words are Claude's, NOT approved
 Object.assign(LINES, {
+  // (all three cut, Jan 1: nobody says them)
   near1: ['Grace', 'You did it! You got all the way round the outside!', 'relieved'],
   near2: ['Grace', 'And there’s the experimental module! You’re one door away!', 'relieved'],
   near3: ['Jamal', 'It’s full of guests.'],
@@ -686,7 +687,62 @@ Object.assign(LINES, {
 // You've run out of time (doomed.js SAYS has when). What it's for's the Groom's (Dec 29): Grace says you've failed, and the cake has a line of verse as it falls. The words are Claude's, NOT approved.
 // The cake's goes with its other two (amb8, amb13): made to be divided, and it can't be held up but by hands
 Object.assign(LINES, {
-  doom1: ['Grace', 'We didn’t make it! The magnet never got hold of the cake, and now it’s coming down!', 'shocked'],
+  doom1: ['Grace', 'We’re out of time! The cake’s coming down, and there’s nothing holding it up!', 'shocked'], // (whether you'd got the magnet in or not)
   doom2: ['The cake', 'None held me up. So all shall have their share.'],
   doom3: ['Grace', 'Jamal? I can see it from our window.', 'calm'], // (she's in New York)
+});
+
+// Level 3's last fight again: the bubbles, and what Vurst does with them (overheard.js has when). That Grace says something about it is the Groom's (Dec 31: “There is an animation and grace commentary about Vurst eating a bubble and
+// becoming shielded”). The words are Claude's, NOT approved
+Object.assign(LINES, {
+  gulp1: ['Grace', 'The rest of them are hiding in those bubbles, and you can’t shoot them from out there! Get inside one and break the light in the middle!', 'determined'], // the first lot are nearly done with
+  gulp2: ['Grace', 'The big one’s eating a bubble! He’s turning its light into armour!', 'shocked'], // he's got his hands in it
+  gulp3: ['Grace', 'He’s wearing that bubble! Nothing’s going to hurt him till you’ve shot it off!', 'panicked'], // it's on him
+  gulp4: ['Grace', 'He’s after another bubble! Try breaking the light inside before he gets to it, or he’ll have more armour!', 'determined'], // it's off, he's on his knees, and there's another
+  gulp5: ['Grace', 'You broke it before he could eat it, so he’s got no armour! Keep that up!', 'relieved'], // somebody's popped it before he could have it
+  gulp6: ['Grace', 'That’s another bubble he’s eaten, and every one makes him stronger! Try getting to them first!', 'angry'], // and he's had another
+});
+
+// And Fûtlong's Chaperones (gunfight.js has when; each only the first two goes). What they're for is the Groom's (Jan 1: “Grace has to provide some commentary about how he's being protected, and questions how can we remove his chaperones?”).
+// The words are Claude's, NOT approved
+Object.assign(LINES, {
+  look1: ['Grace', 'Those smaller ones are shielding the big one, and each has a shield! Find a way to break the connection, it’s the only way to save the cake!', 'panicked'], // he's in, and they've got him covered
+  look2: ['Grace', 'The small one’s shield is the same colour as the big one’s beam! Try using that to break it!', 'determined'], // 20 s on, and nobody's worked it out
+  look3: ['Grace', 'It worked! His own beam broke the shield, and the connection! Now try it on the other one!', 'relieved'], // the first of them's gone
+});
+
+// Level 3's jumps: everybody who gets to the room at the bottom after the first (the first gets chk11). One each, till they've all been said (leapsrun.js). That there's one is the Groom's
+// (Jan 1); the words are Claude's, NOT approved. Any order, to everybody, so each has to work by itself, whoever it is and however many are left. No “hotdog” in any of them, or everybody drinks
+Object.assign(LINES, {
+  came1: ['Grace', 'Another one made it! Come in and get your breath back.', 'relieved'],
+  came2: ['Grace', 'There you are! I was about to send the magnet out looking for you.', 'relieved'],
+  came3: ['Grace', 'Look who finally made it. We weren’t waiting, honestly.', 'calm'],
+  came4: ['Grace', 'Welcome in. Don’t touch anything, it all looks experimental.', 'calm'],
+  came5: ['Grace', 'You made it! I’d clap, but I’m holding the phone.', 'relieved'],
+  came6: ['Grace', 'Oh, thank goodness. I didn’t want to explain this to your family.', 'calm'],
+  came7: ['Grace', 'That’s one more in! Don’t wander off, I’ve only just found you.', 'relieved'],
+  came8: ['Grace', 'You’re here! I knew you’d make it. I mostly knew.', 'relieved'],
+});
+
+// Level 3's jumps: you keep guessing at the portals (leapsrun.js GUESSES). Telling you to listen is the Groom's (Jan 1); the words are Claude's, NOT approved. Not what to listen for: that's still yours to work out
+Object.assign(LINES, {
+  sing1: ['Grace', 'Wrong one again! I don’t think she’s singing for fun, you know. Try listening to her!', 'determined'],
+});
+
+// Level 3's last fight, his, Jan 2: when a beam of Fûtlong's goes off on a Chaperone and there weren't enough of you in it (bosses.js); and that your health comes back, if you leave off being hurt (overheard.js). The words are Claude's, NOT approved. Say what's
+// happening, and then what to do about it (his, of the first go at these and look1 to look3: “Better more explicitly clear voice lines”).
+// look1, look2, look4 and breath1 are his own words, near enough (Jan 2); and the rest of these, and gulp1 to gulp6, go by them: call them what you can see, the big one and the small ones, and not what we call them; try this, and not do this; and it's the cake
+Object.assign(LINES, {
+  look4: ['Grace', 'His beam hit the shield, but it was too weak to break it! Try standing together, so more of the beams combine!', 'determined'],
+  look5: ['Grace', 'It’s still too weak! Get closer together, line the beam up with the small one, and jump clear before it fires!', 'angry'],
+  look6: ['Grace', 'The connection’s broken! Nothing’s shielding the big one now, so shoot him before another one gets to him!', 'determined'], // the last of them's gone: he's open
+  look7: ['Grace', 'The beam broke that bubble open, and now everyone inside’s after you! Try to keep it away from the bubbles!', 'panicked'], // (a joined one's gone off on a bubble: his, Jan 2)
+  breath1: ['Grace', 'Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, the light of the cake restores your health!', 'panicked'], // (under two fifths of it left)
+  breath2: ['Grace', 'There, the light of the cake’s healing you! It always will, if you can stay out of trouble for a few seconds!', 'relieved'], // (and it is)
+});
+
+// As you run out of the airlock for the last fight, and there's nobody there (ambush.js). That it's about getting the magnet up to the module is the Groom's (Jan 1); and not a word about the light of the cake, because
+// you haven't had it yet: that's `five1`, once you have. The words are Claude's, NOT approved
+Object.assign(LINES, {
+  amb14: ['Grace', 'There’s the module! Get the magnet up there, quick, while there’s nobody about!', 'determined'],
 });

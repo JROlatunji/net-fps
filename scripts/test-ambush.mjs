@@ -19,6 +19,8 @@ AMBUSH_SAYS.forEach(([t, id], n) => {
 });
 for (const [t, id] of DRESS_SAYS) assert.ok(LINES[id] && t + lineTime(id) < DRESSING - ARMING - 0.3 + 2.05, `${id} is done before the gun`);
 assert.ok(AMBUSH_NOISES.every(([t]) => t < A.end));
+// (there's nobody there, till it's all gone quiet; and then there's time to be dragged all the way back)
+assert.ok(A.swarm - A.quiet > 1.9 && A.mark - A.drag > 5);
 const times = Object.values(A);
 // the song: as the cake comes up on you, and your gun's still there on the first beat of a bar of it (2 s)
 assert.ok(SONG > A.turn && SONG < A.turn + 0.6);
@@ -50,12 +52,15 @@ for (const many of [1, 4, 16]) {
   const there = near(), was = there.map((i) => [w.horde.x[i], w.horde.z[i]]);
   assert.ok(there.length >= 3, 'there they are');
   for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) assert.ok(Math.min(...all.map((p) => Math.hypot(p.m.x - w.horde.x[i], p.m.z - w.horde.z[i]))) > 4.4, `nobody round you: ${w.horde.kind[i]}`);
-  run(1.3), there.forEach((i, k) => assert.ok(Math.hypot(w.horde.x[i] - was[k][0], w.horde.z[i] - was[k][1]) < 1.2, 'a moment to look about'));
+  run(1), there.forEach((i, k) => assert.ok(Math.hypot(w.horde.x[i] - was[k][0], w.horde.z[i] - was[k][1]) < 1.2, 'a moment to look about'));
   assert.ok(!seen.some((e) => e.what === 'bolt'), 'and nobody shoots');
-  // (whoever's first: most of them are in the bubbles, and the ones who aren't come a few at a time. His, Dec 30)
+  // (there's a mob of them in front of you, and they come for you; and most of the rest are in the bubbles, and stop there. His, Dec 31)
   const far = () => { const h = w.horde; const l = new Map(); for (let i = 0; i < h.used; i++) if (h.on[i]) l.set(h.id[i], Math.min(...all.map((p) => Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i])))); return l; };
   const first = far(); run(9); const then = far();
-  assert.ok([...then].some(([id, d]) => first.get(id) - d > 3), 'and then they come');
+  // (the light of the cake's only talked about once you've had it: the Groom, Jan 1)
+  assert.ok(!AMBUSH_SAYS.some(([t, id]) => t < A.lift && /light/i.test(LINES[id][1])));
+  assert.equal(seen.filter((e) => e.k === 'say' && e.id === 'five1').length, 1, 'once');
+  assert.ok([...then].some(([id, d]) => first.get(id) - d > 3 || (!first.has(id) && d < 14)), 'and then they come');
   run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are
   // (stood there like that you're likely all dead by now, and it's starting you again by itself: so let it)

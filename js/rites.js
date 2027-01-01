@@ -20,10 +20,11 @@ export const R = {
 const r1 = (v) => Math.round(v * 10) / 10;
 
 // --- Who's being looked after. A Chaperone's `ward`: the number of a wall (lidwall.js), or somebody's id ---
-export const watching = (V) => [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && !f.ally && f.do !== 'out');
+// Does she protect it? The rule (the Groom, Jan 1): “if someone is shielded there's a visual link to the source”. So this is who can't be hurt, and it's who there's a line to (packRites), and there's nothing else that says
+const holds = (c, f) => c.kind === CHAPERONE && !c.ally && c.near !== false && (c.flock ? c.flock === f.flock && (c.holds?.has(f.id) ?? true) : c.wall_ ? c.wall_ === f.wall : c.ward === f.id);
 export function warded(V, f) {
   if (f.kind === CHAPERONE) return false;
-  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.wall_ ? c.wall_ === f.wall : c.ward === f.id) && c.near !== false) return true;
+  for (const c of V.f.all.values()) if (holds(c, f)) return true;
   return false;
 }
 export function chaperone(world, V, [x, y, z], yaw, { wall = 0, ward = 0 }) {
@@ -53,11 +54,14 @@ export function chaperoneStep(world, V, f, i, dt) {
     (to.x = Math.max(T[0] + 1, Math.min(T[1] - 1, to.x))), (to.z = Math.max(Z(T[3] - 1.2), Math.min(Z(T[2] + 1), to.z))), (to.y = f.floor);
     if (Math.hypot(to.x - h.x[i], to.z - h.z[i]) > 0.8) walk(world, h, i, 'chap' + f.id, to, C.run, dt, 0.4);
   }
-  f.near = Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) < C.reach;
+  if (f.flock && Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) > 5) walk(world, h, i, 'chap' + f.id, { x: at[0], y: h.y[i], z: at[2] }, C.run, dt, 0.4);
+  f.near = Boolean(f.ward) || Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) < C.reach;
   if (f.do !== 'watch') doing(f, 'watch');
   face(h, i, at[0] - h.x[i], at[2] - h.z[i], 4, dt);
 }
 export function wardAt(world, V, f) {
+  // (everybody who was in the bubble with her: where they are, about)
+  if (f.flock) { const h = world.horde; const all = [...V.f.all.values()].filter((q) => q.flock === f.flock && q.kind !== CHAPERONE).map((q) => slot(h, q.id)).filter((i) => i >= 0); const mid = (a) => all.reduce((t, i) => t + a[i], 0) / all.length; return all.length ? [mid(h.x), mid(h.y) + 1.6, mid(h.z)] : null; }
   if (f.wall_) { const o = V.walls?.find((q) => q.n === f.wall_); return o ? [o.x, o.y + 1.7, o.z] : null; }
   const i = slot(world.horde, f.ward);
   return i < 0 ? null : [world.horde.x[i], world.horde.y[i] + 1.8, world.horde.z[i]];
@@ -105,6 +109,10 @@ export function alight(world, V, [x, y, z]) {
 }
 export const inFire = (V, x, y, z, more = 0) => (V.f.fires ?? []).some((o) => o.t > 0.3 && Math.hypot(o.x - x, o.z - z) < R.fire.r + more && Math.abs(o.y - y) < 0.7);
 export function stepRites(world, V, dt) {
+  { const h = world.horde;
+  // (whoever was in the bubble with her: each has a line of light to her, and a shield, for as long as they're no further off than that. The Groom, Dec 31: “there's no visual connection”)
+  for (const f of V.f.all.values()) if (f.kind === CHAPERONE && f.flock) { const i = slot(h, f.id); if (i >= 0) f.holds = new Set([...V.f.all.values()].filter((q) => { const n = q.flock === f.flock && q.kind !== CHAPERONE ? slot(h, q.id) : -1; return n >= 0 && Math.hypot(h.x[n] - h.x[i], h.z[n] - h.z[i]) < R.chaperone.reach; }).map((q) => q.id)); }
+  }
   const F = V.f;
   const h = world.horde;
   for (const o of F.fires ?? []) o.t -= dt;
@@ -173,7 +181,12 @@ export function wisher(world, V, f, i, dt, q) {
   face(h, i, x, z, 4, dt);
 }
 export const packRites = (world, V) => {
-  const wd = watching(V).filter((f) => f.near !== false).map((f) => { const p = wardAt(world, V, f); return p && [f.id, ...p.map(r1)]; }).filter(Boolean);
+  // [a Chaperone, where the middle of them is, and everybody there's a line to from her]. One line each: from whoever's nearest, if there are two of them at it. Or with nobody after that, it's one of the bosses she's got
+  const h = world.horde;
+  const all = [...V.f.all.values()], hers = new Map(all.filter((c) => c.kind === CHAPERONE).map((c) => [c, []]));
+  const off = (c, f) => { const [a, b] = [slot(h, c.id), slot(h, f.id)]; return a < 0 || b < 0 ? 1e9 : Math.hypot(h.x[a] - h.x[b], h.z[a] - h.z[b]); };
+  for (const f of all) { if (f.kind === CHAPERONE) continue; const c = [...hers.keys()].filter((q) => holds(q, f)).sort((a, b) => off(a, f) - off(b, f))[0]; if (c) hers.get(c).push(f.id); }
+  const wd = [...hers].filter(([c, who]) => who.length || (c.ward && !c.ally && c.near !== false)).map(([c, who]) => { const p = wardAt(world, V, c); return p && [c.id, ...p.map(r1), ...who]; }).filter(Boolean);
   const fi = (V.f.fires ?? []).map((o) => [o.id, r1(o.x), r1(o.y), r1(o.z), r1(o.t)]);
   return { ...(wd.length ? { wd } : {}), ...(fi.length ? { fi } : {}) };
 };

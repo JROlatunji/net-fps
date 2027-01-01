@@ -56,10 +56,10 @@ export function stepTrigger(c, input) {
   (c.am ??= a.holds), (c.mlSeen ??= input.ml), (c.swSeen ??= input.sw);
   c.ca = Math.min(9, (c.ca ?? 9) + dt);
   const load = () => { if (c.am < a.holds && !(c.rl > 0)) (c.rl = a.reload), (c.left = 0), out.push('load'); };
-  // (a strike stops the rest of a burst, but there's no getting out of loading with one)
+  // (a strike stops the rest of a burst, and gets you out of loading: that's lost, and there's only what was left in it. The Groom, Jan 1)
   if (input.ml !== c.mlSeen) {
     c.mlSeen = input.ml;
-    if (!(c.rl > 0) && c.ca >= M.again) (c.co = c.ca < M.chain ? ((c.co ?? 0) + 1) % 3 : 0), (c.ca = 0), (c.landed = false), (c.left = 0), out.push('cast');
+    if (c.ca >= M.again) (c.rl = 0), (c.co = c.ca < M.chain ? ((c.co ?? 0) + 1) % 3 : 0), (c.ca = 0), (c.landed = false), (c.left = 0), out.push('cast');
   }
   if (!c.landed && c.ca >= M.lands && c.ca < M.busy) (c.landed = true), out.push('land');
   const busy = c.ca < M.busy;
@@ -126,9 +126,11 @@ function shoot(world, p, input) {
     if (V) V.f.last = { by: p.id, crit, gun: what };
     // (killed by its light, with one of those: it happens to it. Mustard, and it's not dead at all: it's yours)
     if (what && crit && dmg >= h.hp[i] && !(V.f.all.get(id)?.shell > 0) && KINDS[h.kind[i]].hp < 500 && element(world, V, i, p.id, what)) { to.push([...at, 2, id, Math.round(dmg), 1]); c.kills++, world.kills++; continue; }
+    if (V) V.f.nope = 0;
     const dead = damageHotdog(h, i, dmg, m.x, m.z, halt, shove, world.events, p.id, 'gun', world.time);
     if (dead) c.kills++, world.kills++;
-    to.push([...at, dead ? 2 : 1, id, Math.round(dmg), crit ? 1 : 0]);
+    // (none of it got through: somebody's shielding it. So it says so, and not how much it would have been: the Groom, Jan 1)
+    to.push([...at, dead ? 2 : 1, id, V?.f.nope === id ? NOPE : Math.round(dmg), crit ? 1 : 0]);
   }
   world.events.push({ k: 'deck', what: 'shot', p: p.id, g: c.gun, am: c.am, b: c.left, from: [r2(o[0]), r2(o[1] - 0.25), r2(o[2])], to });
 }
@@ -155,15 +157,17 @@ function strike(world, p, input) {
     if (lid?.what === 'dome') continue;
     near.push([far, i, at, V && (lid?.what === 'lid' || lidded(V, h, i, m.x, m.z))]);
   }
+  const V = world.dir.dk?.f ? world.dir.dk : null;
   const to = [];
   for (const [, i, at, lid] of near.sort((a, b) => a[0] - b[0]).slice(0, M.most[c.co])) {
     const id = h.id[i];
     // (it's got a lid in front of it: that's all you've hit)
     if (lid) { to.push([r2((at[0] + m.x) / 2), r2(at[1]), r2((at[2] + m.z) / 2), 3, id, 0]); continue; }
     const dmg = KINDS[h.kind[i]].hp > 500 ? M.boss[c.co] : M.dmg[c.co];
+    if (V) V.f.nope = 0;
     const dead = damageHotdog(h, i, dmg, m.x, m.z, M.stagger, M.knock, world.events, p.id, 'cast', world.time);
     if (dead) c.kills++, world.kills++;
-    to.push([...at.map(r2), dead ? 2 : 1, id, dmg]);
+    to.push([...at.map(r2), dead ? 2 : 1, id, V?.f.nope === id ? NOPE : dmg]);
   }
   world.events.push({ k: 'deck', what: 'blast', p: p.id, g: c.gun, n: c.co, to });
 }
@@ -172,6 +176,7 @@ function offRay(o, d, at) {
   const t = Math.max(0, v[0] * d[0] + v[1] * d[1] + v[2] * d[2]);
   return Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
 }
+export const NOPE = -1; // in place of how much: it can't be hurt, as it is (gunfire.js says “invulnerable”)
 // For the snapshot: whose, how many it's fired, how many are left, how far through loading it is, s since a strike and which, and if you're looking down it
 export const packGun = (c) => (c.gun ? { gun: c.gun, shots: c.shots ?? 0, am: c.am ?? ARMS[c.gun - 1].holds, ...(c.rl > 0 ? { rl: Math.round((1 - c.rl / ARMS[c.gun - 1].reload) * 1000) / 1000 } : {}), ...(c.ca < 1.7 ? { ca: Math.round(c.ca * 1000) / 1000, co: c.co } : {}), ...(c.fo ? { fo: 1 } : {}) } : {});
 // The nearest of them along it, each a bit wider than it is (on a phone, mostly)

@@ -2447,7 +2447,7 @@
   ""
  ],
  "chk6": [
-  "What was that machine for?",
+  "What is this machine for?",
   "af_heart",
   1.12,
   ""
@@ -2501,13 +2501,13 @@
   ""
  ],
  "chk10b": [
-  "Look down.",
+  "Look around.",
   "am_michael",
   1.0,
   ""
  ],
  "chk11": [
-  "You made it! What’s that noise behind the door?",
+  "You made it! The experimental module is just ahead. Wait here for the others.",
   "af_heart",
   1.12,
   ""
@@ -2984,7 +2984,7 @@
   ""
  ],
  "doom1": [
-  "We didn’t make it! The magnet never got hold of the cake, and now it’s coming down!",
+  "We’re out of time! The cake’s coming down, and there’s nothing holding it up!",
   "af_heart",
   1.12,
   ""
@@ -2995,6 +2995,156 @@
   1.12,
   "",
   "said right"
+ ],
+ "gulp1": [
+  "The rest of them are hiding in those bubbles, and you can’t shoot them from out there! Get inside one and break the light in the middle!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp2": [
+  "The big one’s eating a bubble! He’s turning its light into armour!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp3": [
+  "He’s wearing that bubble! Nothing’s going to hurt him till you’ve shot it off!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp4": [
+  "He’s after another bubble! Try breaking the light inside before he gets to it, or he’ll have more armour!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp5": [
+  "You broke it before he could eat it, so he’s got no armour! Keep that up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gulp6": [
+  "That’s another bubble he’s eaten, and every one makes him stronger! Try getting to them first!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look1": [
+  "Those smaller ones are shielding the big one, and each has a shield! Find a way to break the connection, it’s the only way to save the cake!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look2": [
+  "The small one’s shield is the same colour as the big one’s beam! Try using that to break it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look3": [
+  "It worked! His own beam broke the shield, and the connection! Now try it on the other one!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came1": [
+  "Another one made it! Come in and get your breath back.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came2": [
+  "There you are! I was about to send the magnet out looking for you.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came3": [
+  "Look who finally made it. We weren’t waiting, honestly.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came4": [
+  "Welcome in. Don’t touch anything, it all looks experimental.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came5": [
+  "You made it! I’d clap, but I’m holding the phone.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came6": [
+  "Oh, thank goodness. I didn’t want to explain this to your family.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came7": [
+  "That’s one more in! Don’t wander off, I’ve only just found you.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came8": [
+  "You’re here! I knew you’d make it. I mostly knew.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sing1": [
+  "Wrong one again! I don’t think she’s singing for fun, you know. Try listening to her!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look4": [
+  "His beam hit the shield, but it was too weak to break it! Try standing together, so more of the beams combine!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look5": [
+  "It’s still too weak! Get closer together, line the beam up with the small one, and jump clear before it fires!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look6": [
+  "The connection’s broken! Nothing’s shielding the big one now, so shoot him before another one gets to him!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look7": [
+  "The beam broke that bubble open, and now everyone inside’s after you! Try to keep it away from the bubbles!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "breath1": [
+  "Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, the light of the cake restores your health!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "breath2": [
+  "There, the light of the cake’s healing you! It always will, if you can stay out of trouble for a few seconds!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "amb14": [
+  "There’s the module! Get the magnet up there, quick, while there’s nobody about!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",

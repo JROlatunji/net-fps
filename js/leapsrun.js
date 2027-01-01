@@ -14,6 +14,7 @@ import { COME, SHAFT, plunge, spat, stepPlunge } from './plunge.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 import { FRANKS, LASTS, dropped, ringed, stepRinged } from './ringed.js';
 import { stepTease } from './teases.js';
+import { packTimes, stepTimes } from './leapstimes.js';
 import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
@@ -55,6 +56,7 @@ const PORTALS = 7; // the checkpoint by the portals. All of the platform's it, a
 const REACH = 2.4; // m from it that you can hit it from
 const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
 const hatched = (d) => Boolean(d.lv?.hatch) && d.t >= d.lv.hatch + ROLLS;
+const GUESSES = 3; // wrong portals, between all of you, and Grace says to listen; and again after that many more (that she does is the Groom's, Jan 1; how many is Claude's, NOT approved)
 const inPit = (m) => m.y < -0.3 && m.y > -7 && m.z > 1.2 && m.z < 14.5 && Math.abs(m.x) < 3.2;
 // (in the last room, inside its round wall: not falling past it. leapsview.js too)
 export const inRoom = (J, m) => m.y < -80 && m.y > -90 && m.x < J.DOOR.x0 && Math.hypot(m.x - J.HUB.x, m.z - J.HUB.z) < J.HUB.r;
@@ -111,13 +113,26 @@ export function afterLeap(world, p) {
   }
   const kind = m.po === d.lv.way ? 'home' : behind(d.lv, m.po);
   const all = [...world.players.values()];
+  const had = d.lv.raid;
   if (kind === 'fall') letOut(world, d.lv, all, COME, (SHAFT.y1 - SHAFT.y0) / 10); // (they wait for you)
   else if (kind === 'palm') letOut(world, d.lv, all, CHOIR_COME(Math.max(1, all.filter((q) => !q.bot && q.lv?.rail === 7).length)), 20, 'choir');
   else if (kind === 'ring') letOut(world, d.lv, all, FRANKS, 20, 'franks');
+  // (several of you through at once is one guess. The bots' don't count, if there's anybody real)
+  if (kind !== 'home' && !had && (!p.bot || all.every((q) => q.bot)) && (d.lv.wrong = (d.lv.wrong ?? 0) + 1) % GUESSES === 0) d.lv.raid.tell = true;
   if (m.po === d.lv.way) (p.m = at(J.BEHIND, -Math.PI / 2, m)), (d.lv.found = true), tell('right', { yaw: -Math.PI / 2 });
   else if (kind === 'fall') (L.down = m.po), (p.m = plunge(m, all.indexOf(p))), tell('plunge');
   else if (kind === 'palm') (L.words = words(world, d.lv)), (p.m = palmed(m, L.words, all.indexOf(p))), tell('palm', { yaw: Math.PI });
   else (p.m = ringed(m)), tell('ring');
+}
+
+// What's said as the first of you gets to each checkpoint (grace.js chk1 to chk11). Only these: the Groom had the rest out, Jan 1
+const CHK = { 6: ['chk6'], 9: ['chk9', 'chk9b'], 10: ['chk10', 'chk10b'], 11: ['chk11'] };
+const LAST = 11; // (the one in the room at the bottom)
+const CAME = Array.from({ length: 8 }, (_, n) => `came${n + 1}`);
+// What Grace says as the next of you gets in there: not one that's been said, till they all have
+function came(world, V) {
+  if (!V.came?.length) V.came = [...CAME];
+  return V.came.splice(Math.floor(world.rand() * V.came.length), 1)[0];
 }
 
 // What she says to you: not one that's been said, till they all have
@@ -148,7 +163,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(LOCK_SAYS, speak), at(LOCK_NOISES, (what) => world.events.push({ k: 'space', what }));
     V.lock = d.t < LOCK.end;
-    if (!V.lock) (V.said = 1), say('chk1'), say('chk1b'); // (the first checkpoint's in there with you)
+    if (!V.lock) (V.said = 1), say('chk1'); // (the first checkpoint's in there with you)
     if (!V.lock && TRY) tryIt(world, V, J);
     return;
   }
@@ -200,7 +215,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       (L.back = 0), (L.tease = undefined); // (teases.js)
       // (the first of you to each of them: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
       const at = i < 8 ? i + 1 : i + 2; // (9's said without one: below)
-      if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), say(`chk${at}`), say(`chk${at}b`);
+      if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), (CHK[at] ?? []).forEach((id) => say(id));
+      else if (i === J.RAILS.length - 1 && V.said === LAST && who.includes(p)) say(came(world, V)); // (and everybody after the first, in the room at the bottom)
       world.events.push({ k: 'leap', p: p.id, what: 'rail', n: i, sec: J.RAILS[i][4] });
       break;
     }
@@ -210,7 +226,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
   // down the hidden hole, and back on the station: the first of you
-  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 241 && m.x < 278 && m.z > -133 && m.z < -107 && m.y < -36 && m.y > -38)) (V.said = 9), say('chk9'), say('chk9b');
+  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 241 && m.x < 278 && m.z > -133 && m.z < -107 && m.y < -36 && m.y > -38)) (V.said = 9), CHK[9].forEach((id) => say(id));
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
   if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
   // the switch for the door out: a hit, or Use, from anybody who's got to it (his, Dec 27). It's yours to do: a bot only does it if there's nobody real, or you've left them stood there
@@ -222,11 +238,12 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     if (p.bot) V.wait = (V.wait ?? 0) + dt / all.filter((o) => o.bot).length;
     if (p.bot ? real.length && V.wait < PATIENT : !tap) continue;
     V.hatch = Math.max(0.01, d.t);
-    world.events.push({ k: 'space', what: 'switch' }), say('suitup7'), say('suitup8');
+    world.events.push({ k: 'space', what: 'switch' });
   }
   stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
   stepLetOut(world, V, d.t, dt, all);
+  if (V.raid?.tell && V.raid.hold <= 0 && quiet()) (V.raid.tell = false), say('sing1'); // (once you're back out of it, and Ghrill's done talking: GUESSES)
   if (!V.calm || V.raid) stepCreepers(world, V, dt, all, (p, dmg, from) => {
     const raid = raiding(V, p.m.y, p.m.z);
     if (raid) dmg = Math.round(dmg * BITE);
@@ -236,6 +253,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   });
   shoot(world, d, dt, all);
   stepVows(V, world.time, who, { say, quiet });
+  stepTimes(d.t, all, (p) => inRoom(J, p.m)); // (the board in there)
   room(world, d, dt, all, who, { say, quiet, over });
 }
 
@@ -300,7 +318,7 @@ function room(world, d, dt, all, who, talk) {
   clearHorde(world.horde), talk.over();
 }
 
-export const packLeaps = (d) => {
+export const packLeaps = (d, all = []) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...packLetOut(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...packLetOut(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...packTimes(all) };
 };

@@ -24,25 +24,26 @@ export const TALL = 2.6;
 export const HIGH = 3; // what's got a top you can get up on to, with your jets
 // To hide behind. The first few go when Vurst goes through them: each has a gate of its own
 export const CRATES = [
-  [-5.2, -2.2, 12.6, 13.8], [2.2, 5.2, 12.6, 13.8], [-5.2, -2.2, 20.8, 22], [2.2, 5.2, 20.8, 22], [-7.6, -4.6, 4, 5.2], [4.6, 7.6, 4, 5.2],
-  // (the chapel: rows of pews, and an aisle up the middle of them. The catering: hardly anything, and you can see from one end to the other)
-  [-28, -23.8, 9.6, 10.6], [-18.8, -14.8, 14.6, 15.6], [-29, -24.6, 18, 19], [-17.2, -13.4, 17.8, 18.8], [-25, -22.2, 24.8, 25.8], [-22.2, -19.8, 15.4, 16.4],
-  [15.5, 18.5, 13, 14.2], [21, 23.4, 8.2, 9.4],
-  [-18.4, -15.6, 35.6, 36.6], [-13.6, -10, 41.2, 42.4], [-22, -19.6, 38.4, 39.6], [9, 13, 33.4, 34.5], [20.6, 23.4, 42.8, 43.9], [-5, -2.4, 42, 43.2], [2.4, 5, 42, 43.2],
+  // (the bottom's: all of it goes when Vurst comes down. The Groom's plan, Dec 31, “Vurst eats the bubbles”: two either side of where you start and one behind you, with nothing between you and all of them that are coming; and the rest round the edge, so the middle's his)
+  [-8, -4.8, 11.8, 12.8], [4.8, 8, 11.8, 12.8], [-21, -17, 10.4, 11.4], [17, 21, 10.4, 11.4], [-7.4, -4, 4.2, 5.2], [-26.4, -23, 18.6, 19.6], [23, 26.4, 18.6, 19.6], [-27.6, -24, 5.6, 6.6], [24, 27.6, 5.6, 6.6],
+  [-12.4, -9, 1.6, 2.8], [9, 12.4, 1.6, 2.8], [-30.4, -29.2, 17.6, 20.6], [29.2, 30.4, 17.6, 20.6],
+  [-18.4, -15.6, 35.6, 36.6], [-13.6, -10, 41.2, 42.4], [-22, -19.6, 38.4, 39.6], [9, 13, 33.4, 34.5], [20.6, 23.4, 42.8, 43.9], [-15, -12.2, 29.6, 30.8], [12.2, 15, 29.6, 30.8],
   [-11.4, -8.6, 54.4, 55.6], [8.6, 11.4, 54.4, 55.6], [-4.8, -2.2, 56, 57.2], [2.2, 4.8, 56, 57.2],
 ];
-export const SMASHED = 6; // how many of those can be gone through
-// (the wall; the chapel's confessionals; the catering; and then what's further up)
-export const BLOCKS = [[-30.7, -29.8, 16.6, 21.4], [-15.6, -14, 23.2, 25.6], [12.4, 13.8, 1.6, 3.8], [27.4, 29, 13, 14.8], [-8.6, -6.6, 44.4, 46.6], [-22.4, -20.4, 30, 32], [20.8, 23, 44.4, 46.6], [-8, -6.3, 51.4, 53.2], [6.3, 8, 51.4, 53.2]];
-// Down either side of the aisle, two and two, with an arch over the first of them: tall, and Vurst goes through them (Claude's, that the Groom asked for: “send Vurst up the aisle”)
-export const COLUMNS = [7.4, 16.4].flatMap((z) => [[-5.7, -4.2, z, z + 1.5], [4.2, 5.7, z, z + 1.5]]);
+export const SMASHED = 13; // how many of those can be gone through
+export const BLOCKS = [[-8.6, -6.6, 44.4, 46.6], [-22.4, -20.4, 30, 32], [20.8, 23, 44.4, 46.6], [-8, -6.3, 51.4, 53.2], [6.3, 8, 51.4, 53.2]];
+// What there is left on the bottom once he's down: four pillars, and each of them's good for one charge of his (his plan, Dec 31). None of them's between where you come in and where he eats: you've got to see it
+export const COLUMNS = [[-10.6, 6], [10.6, 6], [-10.4, 13.4], [10.4, 13.4]].map(([x, z]) => [x - 1.2, x + 1.2, z - 1.2, z + 1.2]);
 export const COLUMN_GATES = COLUMNS.map((_, i) => 'column' + i);
 // With a top to it, to shoot from: [x0, x1, z0, z1]. The chapel's porch and the catering stacks, with steps up one end of them; the top table; and the organ, either side of the hill
-export const ROOFS = [[-26, -14.8, 4, 7.2], [16.6, 25.4, 19.8, 23]]; // (the stacks are at the far end, looking down the length of the catering)
-export const TABLE = [-4.4, 4.4, 35.6, 39.4];
+export const ROOFS = []; // (there was the chapel's porch and the catering's stacks: they went on Dec 31, so there's nothing in the way of seeing Vurst)
+export const TABLE = [-4.4, 4.4, 45, 47.8]; // (it was right in front of you as you came up: now you can see who's there, and him)
+// What there is to hide behind on the middle tier, and it's good for one of Fûtlong's: gaze.js
+export const BURNS = CRATES.slice(SMASHED).filter((c) => c[2] < 49);
+export const BURN_GATES = BURNS.map((_, i) => 'burn' + i);
 export const ORGANS = [[-15.4, -12.8, 58.6, 64.4], [12.8, 15.4, 58.6, 64.4]];
 // The walkways: you can get about underneath them, and there are steps up the far end. In three lengths each, and a length comes down if Vurst walks into it (he's taller than they are)
-export const WALKS = [-12.2, 9.2].flatMap((x0) => [0, 1, 2].map((k) => [x0, x0 + 3, 9 + 4.5 * k, 13.5 + 4.5 * k]));
+export const WALKS = []; // (nor walkways)
 export const WALK_END = 22.5; // (where the steps up to them come down from)
 export const WALK_GATES = WALKS.map((_, i) => 'walk' + i);
 export const COVER_GATES = CRATES.slice(0, SMASHED).map((_, i) => 'crate' + i);
@@ -62,7 +63,7 @@ const isle = (e, tier, x, z0, y, from) => { // e: -1 the left, 1 the right; x: i
     spots: [[X(7), y, Z(z0 + 2.2)], [X(7.6), y, Z(z1 - 2)], [X(3.4), y, Z(z0 + 1.3)], [X(8.4), y, Z(z0 + 5)]], land: [X(3.6), y, Z(z0 + 1.6)], over: [X(1), y, Z(z0 + 1.3)], from };
 };
 export const ISLES = [
-  isle(-1, 0, -39, 7, 1, [-29.6, 0, Z(9.4)]), isle(1, 0, 39, 7, 1.5, [29.6, 0, Z(9.4)]),
+// (two to a tier: but not at the bottom. Out there, there's nothing Vurst could do about you)
   isle(-1, 1, -32, 33, 2.8, [-22.6, 2, Z(35.4)]), isle(1, 1, 32, 33, 2.8, [22.6, 2, Z(35.4)]),
   isle(-1, 2, -24, 55, 5.2, [-14.8, 4, Z(57)]), isle(1, 2, 24, 55, 5.2, [14.8, 4, Z(57)]),
 ];
@@ -99,7 +100,7 @@ export function layTiers({ box }) {
   for (const [x0, x1, n] of FLIGHTS) steps(x0, x1, TIERS[n][3] - RISE, TIERS[n][3], TIERS[n][4], TIERS[n][4] + 2, STEPS);
   for (const [x0, x1, z0, z1, y] of LANDINGS) slab(x0, x1, z0, z1, y);
   const on = (z) => TIERS.findLast((t) => z >= t[2])[4];
-  CRATES.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, on(z0), on(z0) + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : {}));
+  CRATES.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, on(z0), on(z0) + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : BURN_GATES[i - SMASHED] ? { gate: BURN_GATES[i - SMASHED] } : {}));
   for (const [x0, x1, z0, z1] of BLOCKS) box('deckwall', x0, x1, on(z0), on(z0) + TALL, Z(z1), Z(z0));
   COLUMNS.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, 0, 5.4, Z(z1), Z(z0), { gate: COLUMN_GATES[i] }));
   // what's got a top to it
@@ -113,7 +114,7 @@ export function layTiers({ box }) {
     box('deck', x0, x1, HIGH - 0.35, HIGH, Z(z1), Z(z0), more);
     for (const x of [x0, x1 - 0.4]) box('deckwall', x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 2.45), Z(z0 + 2.05), more);
   });
-  for (const x0 of [WALKS[0][0], WALKS[3][0]]) for (let k = 0; k < STEPS; k++) box('deckstep', x0, x0 + 3, 0, (HIGH * (STEPS - k)) / STEPS, Z(WALK_END + 0.42 * (k + 1)), Z(WALK_END + 0.42 * k));
+  for (const x0 of WALKS.length ? [WALKS[0][0], WALKS[3][0]] : []) for (let k = 0; k < STEPS; k++) box('deckstep', x0, x0 + 3, 0, (HIGH * (STEPS - k)) / STEPS, Z(WALK_END + 0.42 * (k + 1)), Z(WALK_END + 0.42 * k));
   for (const { y, box: [x0, x1, z0, z1], wall, low, step } of ISLES) {
     box('deck', x0, x1, y - 1, y, Z(z1), Z(z0)), box('deckwall', wall[0], wall[1], y, y + TALL, Z(wall[3]), Z(wall[2]));
     for (const [a, b, c, d] of low) box('deckwall', a, b, y, y + LOW, Z(d), Z(c));

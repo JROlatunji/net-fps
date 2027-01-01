@@ -13,6 +13,7 @@ import { clearLine, groundUnder, rayWall, solidAt } from './geo.js';
 import { nextStep } from './nav.js';
 import { ISLES, SPOTS, WRECKS, Z, edge, settle, shift } from './tiers.js';
 import { postOf } from './lidwall.js';
+import { tied } from './gaze.js';
 import { R as RITES, alight, candle, chaperoneStep, wisher, stepRites, unwatched, warded } from './rites.js';
 
 export const P = {
@@ -21,7 +22,7 @@ export const P = {
   pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.8, 3], open: 0.9, dmg: 9, v: 21, bash: [2.2, 0.75, 32, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
   glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 60, near2: 3 },
   sing: { rest: [2.6, 4.4], rise: 2, dmg: 95, range: 75, at: 1, lose: 2.6 },
-  dome: { r: 3.1, up: 1.25, wake: 1.3, reel: 1.6 }, // m; m up its eye is; s you're in there before they do anything about it; s they reel. (Being in there doesn't hurt: they do. It used to)
+  dome: { r: 3.1, up: 1.25, wake: 0.3, reel: 1.6 }, // m; m up its eye is; s you're in there before they do anything about it (it was 1.3, and it looked as if they never would: the Groom, Dec 31, “They should attack to defend their bubble”); s they reel. (Being in there doesn't hurt: they do. It used to)
   pair: { run: 3.2, mad: 5.6, apart: 1.05, shell: 225, wind: 0.95, rush: 10.5, long: 0.95, dmg: 55, shove: 9, lob: [2.6, 0.8], ball: 45, rest: 1.5 },
   bud: { fuse: 0.95, r: 2.9, dmg: 55 },
   ball: { r: 2.4 },
@@ -29,8 +30,8 @@ export const P = {
   mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
-export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again'];
-export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048, hid: 4096 };
+export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again', 'eat', 'lock'];
+export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048, hid: 4096, tied: 16384 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple', [CHAPERONE]: 'chaperone', [CANDLE]: 'candle', [WISHER]: 'wisher' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
 export const ELEMENT = { caterer: 'mustard', bartender: 'goo', bestman: 'cork' };
@@ -68,7 +69,7 @@ export function add(world, V, kind, x, y, z, more = {}) {
   if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size) * (kind === USHER ? 0.85 : 1);
   if (kind === WATCHER) h.hp[i] *= 0.8 + 0.35 * world.players.size; // (a bubble's heart: a couple of seconds of it, for however many of you went in)
   if (kind === CANDLE || kind === CHAPERONE || kind === WISHER) h.hp[i] *= TOUGH(world.players.size) * 0.85;
-  if (kind === CANDLE || kind === WISHER) f.shell = 90 + 40 * Math.max(1, world.players.size);
+  // (the ones who stand off had a shell of glass each, and it wasn't anybody's doing: it's gone. Nobody's shielded but by somebody you can see doing it: the Groom, Jan 1)
   f.shell0 = f.shell;
   V.f.all.set(f.id, f);
   return f;
@@ -161,8 +162,8 @@ export function guard(world, V, id, dmg, by, cause) {
   const i = slot(h, id);
   const last = cause === 'gun' && V.f.last?.by === by ? V.f.last : null;
   const crit = Boolean(last?.crit);
-  if (f.kind === WATCHER && f.do === 'come') return 0; // (its glass isn't down yet)
-  if (warded(V, f)) { if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (f.kind === WATCHER && f.do === 'come') return (V.f.nope = id), 0; // (its glass isn't down yet)
+  if (warded(V, f) || (tied(V, f) && cause !== 'gaze')) { V.f.nope = id; if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
   if (f.do === 'out') dmg *= 0.08; // (he's not all here yet)
   if (f.shell > 0) {
     f.shell -= dmg;
@@ -271,13 +272,13 @@ function shatter(world, V, f) {
     if (!h.on[i] || h.id[i] === f.id || Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) > f.R + 0.6) continue;
     const o = V.f.all.get(h.id[i]);
     // (its heart's gone, and they reel. Or its time was up, and they're straight out of there)
-    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), doing(o, 'reel', f.late ? 0.35 : f.torn ? 1.2 : P.dome.reel);
-    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = f.torn ? 1.2 : P.dome.reel));
+    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), f.torn && (o.cd = 0.2 + 0.7 * world.rand()), doing(o, 'reel', f.late ? 0.35 : f.torn ? 0.4 : P.dome.reel); // (torn: one of the bosses did it, and there's no catching them on the hop. Yours to do is the easy way: the Groom, Dec 31, “Vurst bursting a bubble is a difficulty spike”)
+    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = f.torn ? 0.4 : P.dome.reel));
   }
 }
 export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {
   const f = add(world, V, WATCHER, x, y + up, z, { dome: 0, at: [x, y, z], R, up });
-  if (f) V.orbs?.push(f);
+  if (f) V.orbs?.push(f), (world.horde.hp[slot(world.horde, f.id)] *= Math.min(1, 0.6 + 0.2 * (R - 3))); // (a small one's heart goes quicker than a big one's)
   if (f) doing(f, 'come', 1.1), say(world, 'dome', { id: f.id, x: r1(x), y: r1(y), z: r1(z) });
   return f;
 }
@@ -436,7 +437,7 @@ export function stepFoes(world, V, dt, up) {
     const o = f.hid ? V.orbs.find((q) => q.id === f.hid) : null; // (it might not be all there yet)
     if (f.hid && !o) f.hid = 0;
     if (o) {
-      if (!o.awake || !o.in_.length) { if (!['go', 'watch'].includes(f.do)) doing(f, 'go'); f.cd = Math.max(f.cd, 0.15 + 0.5 * f.some); continue; }
+      if (!o.awake || !o.in_.length) { if (!['go', 'watch'].includes(f.do)) doing(f, 'go'); f.cd = 0.05 + 0.4 * f.some; continue; }
     }
     if (f.stroll && strolling(world, V, f, i, dt, up)) continue;
     if (f.stall !== undefined) continue; // (Ghrill's choir: concert.js)
@@ -790,7 +791,7 @@ export function pull(world, V, what) {
 export function packFoes(V) {
   const F = V.f;
   return {
-    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (f.kind !== CHAPERONE && warded(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
+    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (tied(V, f) ? FLAG.tied : 0) + (warded(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
     sh: F.shots.map((b) => [b.id, b.k, ...b.p.map(r1), b.land ? 1 : 0]),
     ...(F.goo.length ? { go: F.goo.map((g) => [g.id, r1(g.x), r1(g.y), r1(g.z), r1(g.t)]) } : {}),
   };
