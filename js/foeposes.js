@@ -202,7 +202,7 @@ function starer(P, R, o) {
 }
 function choirmaster(P, R, o) {
   if (o.do === 'come') { const u = 1 - ramp(o.t, 0, 1); P.at.y = -4.6 * u, P.turn(CHEST, 0.4 * u), both(P, R, -0.8 * u, 0, 0.6 * u); return; }
-  if (o.do === 'reel') { const k = 1 - ramp(o.t, 0.6, 2.2) * 0.6; P.turn(CHEST, -0.45 * exp(-o.t * 2) + 0.3 * k, 0.12 * sin(o.t * 8) * k), P.turn(HEAD, 0.2 * k, 0.4 * sin(o.t * 7) * k), both(P, R, -0.7 * k, 0.2, 1 * k); return; }
+  if (['reel', 'stun', 'shut'].includes(o.do)) { const k = o.do === 'stun' ? 1 : 1 - ramp(o.t, 0.6, 2.2) * 0.6; P.turn(CHEST, -0.45 * exp(-o.t * 2) + 0.3 * k, 0.12 * sin(o.t * 8) * k), P.turn(HEAD, 0.2 * k, 0.4 * sin(o.t * 7) * k), both(P, R, -0.7 * k, 0.2, 1 * k); return; }
   // (conducting)
   const a = o.time * 5.2;
   P.turn(CHEST, -0.08 + 0.05 * sin(a), 0.1 * sin(a / 2)), P.turn(HEAD, -0.12 + 0.06 * sin(a * 2)), arm(P, R, 0, 0.35 * sin(a), 0.3 * cos(a / 2), 0.35 * sin(a + 0.8)), arm(P, R, 1, 0.35 * sin(a + PI), 0.3 * cos(a / 2), 0.35 * sin(a + PI + 0.8));

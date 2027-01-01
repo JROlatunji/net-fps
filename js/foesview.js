@@ -14,7 +14,7 @@ import { ChoirSong } from './choirsong.js';
 import { U as VURST } from './vurst.js';
 import { POSES } from './foeposes.js';
 import { groundUnder, rayWall } from './geo.js';
-import { WISHER, CARVER, CHAPERONE, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
+import { SINGER, WISHER, CARVER, CHAPERONE, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
 import { SpaceFranks } from './spacefranks.js';
 import { PLUG } from './tiers.js';
 import { Pose, Troupe } from './troupe.js';
@@ -118,6 +118,13 @@ export class FoesView {
     for (const [id, x, y, z, ...who] of k.wd ?? []) { const g = this.game.dogs.get(id); if (!g) continue;
       // (a line to each of them, from one hand or the other)
       who.forEach((q, n) => { const o = this.game.dogs.get(q); const e = n % 2 ? 1 : -1; if (o) this.wards.put(_u.set(g.x - Math.sin(g.yaw) - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) + Math.sin(g.yaw) * 0.34 * e), _w.set(o.x, o.y + 1.9, o.z), { color: WARD, r: 0.08 + 0.14 * (this.rungs.get(q) ?? 0), sag: -0.7 - 0.1 * (n % 4), k: 1.1 + 1.6 * (this.rungs.get(q) ?? 0), t: this.t, speed: 1.5, seed: n * 0.37 }); });
+      // (Ghrill's choir: one line each, to her, and a thin one; and whoever's turn it is to sing is lit up white, mouth and all: that's who you can hurt)
+      if (g.kind === SINGER) {
+        const open = !((this.all.get(id)?.flags ?? 0) & FLAG.ward);
+        this.wards.put(_u.set(g.x, g.y + 1.9, g.z), _w.set(x, y, z), { color: WARD, r: 0.075 + 0.07 * (this.rungs.get(id) ?? 0), sag: -1.1, k: open ? 0.75 : 1.1, t: this.t, speed: 1.3, seed: id * 0.37 });
+        if (open) for (const [big, c] of [[3.6 + 0.9 * Math.sin(this.t * 12.57), 0xbfeaff], [1.5, 0xffffff]]) { const s = this.spot(); if (s) s.position.set(g.x - Math.sin(g.yaw) * 0.35, g.y + 1.62, g.z - Math.cos(g.yaw) * 0.35), s.scale.setScalar(big), s.material.color.set(c); }
+        continue;
+      }
       if (!who.length) for (const e of [-1, 1]) this.wards.put(_u.set(g.x - Math.sin(g.yaw) * 1 - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) * 1 + Math.sin(g.yaw) * 0.34 * e), _w.set(x, y, z), { color: WARD, r: 0.15 + 0.1 * this.rang, sag: -1.4, k: 1.05 + this.rang, t: this.t, speed: 1.5 + 2 * this.rang, seed: e * 0.25 }); const s = this.spot(); if (s) s.position.set(g.x, g.y + 2.4, g.z), s.scale.setScalar(6.5 + 0.8 * Math.sin(this.t * 4) + 4 * this.rang), s.material.color.set(WARD); }
     this.wards.end();
   }
@@ -465,6 +472,10 @@ export class FoesView {
       case 'marked': this.orbs.mark(e.id, e.long), this.hear('sour', 0.9, 0, 0.6, at), this.hear('bell', 0.6, 0, 0.4, at); return true;
       case 'overture': this.song.overture(e.long), this.hear('thunder', 1, 0, 0.4), this.hear('organ', 0.9, 0.4, 0.5); return true;
       case 'phrase': this.song.phrase(e); return true;
+      // (all six of them: she's open)
+      case 'hushed': this.hear('shieldBreak', 1.8, 0, 0.5), this.hear('sdRoar', 1.3, 0.1, 0.8, at), this.hear('bell', 1, 0, 0.5), at && (this.crumble(at.clone().setY(at.y + 3), [WARD, 0xffffff], 70, 10, 0.22), this.ring(at.clone().setY(at.y + 2), WARD, 9, 0.6)), shake(0.6); return true;
+      // (she's hurt, and the cake comes on)
+      case 'lurch': this.hear('thunder', 1.3, 0, 0.55), this.hear('grenade', 0.9, 0.1, 0.5), this.hear('ready', 0.9, 0.1, 0.7), shake(1); return true;
       case 'summon': this.hear('organ', 1, 0, 0.7), this.hear('sdRoar', 0.7, 0, 1.1, at), at && this.crumble(at.setY(at.y + 4), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
       case 'muster': this.hear('sdRumble', 1.3, 0, 0.6), this.hear('thunder', 0.7, 0.1, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.4)); return true;
       case 'rift': this.hear('sdRumble', 0.6, 0, 1.3, e), this.hear('sdFlinch', 0.4, 0.1, 0.6, e), this.crumble(V(e.x, e.y + 1.2, e.z), [0x9fe0ff, 0x0a1a28], 16, 4, 0.14); return false;

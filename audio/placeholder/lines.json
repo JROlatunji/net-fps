@@ -3146,6 +3146,54 @@
   1.12,
   ""
  ],
+ "choir1": [
+  "That choir’s shielding the big one, and she won’t let go of the cake! You’ve got to break all six connections!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir2": [
+  "They’re shielded while they’re quiet, but not while they’re singing! Wait for one to light up and sing, then shoot it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir3": [
+  "The magnet stops if nobody’s next to it! Try splitting up, so some of you stay with it and the rest go after the choir!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir4": [
+  "The magnet’s stuck! The big one’s holding on to the cake, and she won’t let go till you’ve hurt her!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir5": [
+  "That’s all six connections broken! Nothing’s shielding the big one now, so shoot her, quick!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir6": [
+  "That hurt her, and the cake’s moving again! But there’s another six, so break those connections too!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir7": [
+  "She’s nearly finished! Break these last six connections, and she’ll have to let go of the cake!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "choir8": [
+  "The magnet stops if you’re not next to it! Go and break a connection or two, and then get back to it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

@@ -20,11 +20,11 @@ import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
 import { clearLine, groundUnder, rayWall, solidAt } from '../js/geo.js';
-import { BURNS, BURN_GATES, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, HILL, LOW, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
+import { BURNS, BURN_GATES, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, HILL, inRing, LOW, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
 import { PLAN, SPOT, keysFor, muster, sorts, waves } from '../js/ranks.js';
 import { U } from '../js/vurst.js';
 import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
-import { C, PARTS, stalls } from '../js/concert.js';
+import { C, stalls } from '../js/concert.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -286,10 +286,10 @@ const TESTS = {
     g.run(4), near(V.charge - was, 4, 0.2, 'a second a second, with her there or not');
     g.at(0, 12, 4, 51), g.run(2), near(V.charge, was + 4, 0.2, 'nobody there');
     // one of them, after the plug
-    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(57), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 20), (V.pulled = 1);
-    g.at(0, 12, 4, 51), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 19 && V.charge >= T.hill.long * 0.25 - 0.01, `and it goes back: ${V.charge}`);
-    for (let k = 0; k < 40; k++) g.run(0.5), g.at(0, 12, 4, 51); near(V.charge, T.hill.long * 0.25, 0.05, 'and no further back than that');
-    clear(), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'clear', 'with her still there'), assert.equal(g.h.alive, 0);
+    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(57), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 20), (V.pulled = 1), (V.boss.stage = 1);
+    g.at(0, 12, 4, 51), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 19 && V.charge >= T.hill.long * T.hill.pulls[0] - 0.01, `and it goes back: ${V.charge}`);
+    for (let k = 0; k < 40; k++) g.run(0.5), g.at(0, 12, 4, 51); near(V.charge, T.hill.long * T.hill.pulls[0], 0.05, 'and no further back than that');
+    clear(), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'fight', 'not with her still there'), bossGone(g.w, V), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'clear'), assert.equal(g.h.alive, 0);
     g.run(T.won + 0.5), assert.notEqual(g.w.dir.stage, 'decks');
   },
   // everybody on a tier's there at once: as many as it says, none of them a Frank, no Gluttons in a bubble; and nobody stood in anything, or on top of you
@@ -573,26 +573,46 @@ const TESTS = {
     // (somewhere to stand for every one of them, however many there are, that's on the deck and not in a bubble)
     for (const n of [1, 2, 4, 8]) { const { g, L, hers } = start(n); muster(g.w, g.V, 1, [1, 8], n, true); assert.ok(hers().length >= 1); for (const f of hers()) assert.ok(aimAt(g.w, g.V, L, f) && !solidAt(g.h.x[g.i(f)], g.h.y[g.i(f)] + 0.8, g.h.z[g.i(f)]), `${n}`); }
   },
-  // her choir: on the beat, all of it, and told a bar ahead; kill them and there's more, on a bar; kill her, and that's the end of it
+  // her choir: six of them, on the beat, told a bar ahead, every other one of them at a time; you can only hurt whoever's singing, and nothing touches her till there are none; then a third of her, and the cake comes on, and there are
+  // six more; and three of those is the end of it. And the magnet doesn't get past where she's got hold of it, however long you stand there (his, Jan 2)
   concert() {
     const g = game(['groom', 'maid'], 'plug');
     for (const p of g.w.players.values()) p.c.invincible = true;
     g.at(0, 0, 4, 63.4), g.at(1, 3, 4, 60.5), g.run(0.1);
     const { V } = g;
     for (const f of [...V.f.all.values()]) if (f.kind !== SINGER) V.f.all.delete(f.id), (g.h.on[g.i(f)] = 0);
-    V.orbs = []; const K = V.con, n = C.many[2];
-    const choir = () => [...V.f.all.values()].filter((f) => f.kind === SINGER);
-    assert.equal(choir().length, n), assert.equal(stalls(n).length, n);
-    const at = [];
-    for (let t = 0; t < 14; t += 1 / 60) { const was = V.f.shots.length ? Math.max(...V.f.shots.map((b) => b.id)) : 0; g.at(0, 0, 4, 60.5), g.at(1, 3, 4, 60.5), g.run(1 / 60); for (const b of V.f.shots) if (b.k === 8 && b.id > was) at.push(g.w.time - K.t0); }
-    assert.ok(at.length >= 12, `${at.length} of them`), assert.ok(at.every((t) => t > -0.02 && Math.abs(t / 0.25 - Math.round(t / 0.25)) < 0.09), 'all on the beat');
+    for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.kind[i] === KNEELER) (g.h.on[i] = 0), g.h.alive--;
+    V.orbs = []; const K = V.con, L = V.boss;
+    const choir = () => [...V.f.all.values()].filter((f) => f.kind === SINGER), stand = () => { g.at(0, 0, 4, 60.5), g.at(1, 3, 4, 60.5); }, go = (s) => { for (let t = 0; t < s; t += 0.1) stand(), g.run(0.1); };
+    assert.equal(choir().length, 6), assert.equal(stalls().length, 6);
+    const at = []; let turns = 0;
+    for (let t = 0; t < 14; t += 1 / 60) {
+      const was = V.f.shots.length ? Math.max(...V.f.shots.map((b) => b.id)) : 0; stand(), g.run(1 / 60); for (const b of V.f.shots) if (b.k === 8 && b.id > was) at.push(g.w.time - K.t0);
+      const open = choir().filter((f) => !f.still); assert.ok(open.length === 0 || (open.length === 3 && new Set(open.map((f) => f.stall % 2)).size === 1), 'every other one'); if (open.length) turns |= 1 + (open[0].stall % 2);
+    }
+    assert.equal(turns, 3, 'and then the rest'), assert.ok(at.length >= 12, `${at.length} of them`), assert.ok(at.every((t) => t > -0.02 && Math.abs(t / 0.25 - Math.round(t / 0.25)) < 0.09), 'all on the beat');
     const told = g.what('phrase'); assert.ok(told.length >= 5 && told[0].b === 0 && told.every((e, i) => e.b === i), 'a bar ahead');
-    for (let b = 0; b < 4; b++) for (let s = 0; s < 8; s++) assert.ok([0, 1, 2, 3, 4, 5, 6, 7].some((e) => PARTS[b](s, 8, e)) || b < 2, 'everybody gets a go');
-    const kill = () => { for (const f of choir()) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); g.run(0.1); };
-    kill(), assert.equal(choir().length, 0), g.run(C.again - 1), assert.equal(choir().length, 0, 'some peace'), g.run(3.2), assert.equal(choir().length, n, 'and there they are again'), assert.equal(g.what('summon').length, 1);
-    const L = V.boss; assert.equal(L.do, 'sing');
-    damageHotdog(g.h, slot(g.h, L.id), 1e6, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time), assert.equal(L.do, 'dying'), g.run(3), assert.equal(choir().length, 0, 'and they go with her'), assert.equal(V.boss, null), assert.equal(V.act, 'fight');
-    g.run(C.again + 3), assert.equal(choir().length, 0, 'for good');
+    const her = () => { const was = L.hp; damageHotdog(g.h, slot(g.h, L.id), 40, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - L.hp; };
+    const lines = () => (V.rites().wd ?? []).filter((q) => q.length === 4).map((q) => q[0]).sort();
+    for (const round of [0, 1, 2]) {
+      assert.equal(her(), 0, 'not a mark on her'), assert.deepEqual(lines(), choir().map((f) => f.id).sort(), 'a line from every one of them');
+      const shy = choir().find((f) => f.still), hp = g.h.hp[g.i(shy)]; damageHotdog(g.h, g.i(shy), 30, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time), assert.equal(g.h.hp[g.i(shy)], hp, 'nor on them, when it is not their turn');
+      go(40); near(V.charge, V.long * T.hill.stops[round], 0.1, 'stood there all day, and it will not come'), (V.clock = 80);
+      for (let t = 0; t < 12 && choir().length; t += 0.1) { for (const f of choir()) if (!f.still) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); stand(), g.run(0.1); }
+      assert.equal(choir().length, 0), g.run(0.1), assert.equal(L.do, 'stun'), assert.equal(lines().length, 0), assert.ok(her() > 5, 'she is open');
+      const was = V.charge; damageHotdog(g.h, slot(g.h, L.id), 1e6, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time), assert.equal(L.stage, round + 1, 'a third of her, and no more');
+      if (round < 2) { go(0.3), assert.ok(V.charge > was + 2, 'and the cake comes on'), assert.equal(g.what('lurch').length, round + 1), go(6), assert.equal(choir().length, 6, 'and there are six more'), assert.equal(L.do, 'sing'); }
+    }
+    assert.equal(L.do, 'dying'), go(0.3), assert.equal(V.act, 'fight'), assert.equal(choir().length, 0), assert.ok(V.charge >= V.long * T.hill.last), go(6), assert.equal(V.act, 'clear', 'and then it is only a moment');
+    // (take too long over her, and they're back; but what you've done is done)
+    const q = game(['groom'], 'plug'); q.P(0).c.invincible = true, q.at(0, 0, 4, 63.4), q.run(5); const M = q.V.boss, all = () => [...q.V.f.all.values()].filter((f) => f.stall !== undefined);
+    for (const f of all()) q.V.f.all.delete(f.id), (q.h.on[q.i(f)] = 0); q.run(0.1), damageHotdog(q.h, slot(q.h, M.id), 20, 0, 0, 0, 0, q.w.events, 'p0', 'gun', q.w.time); const hp = M.hp; assert.ok(hp < M.max), q.at(0, 0, 4, 63.4), q.run(C.open[0] + 3), assert.equal(all().length, 6), assert.equal(M.hp, hp), assert.equal(M.stage, 0);
+    // (she explains it: who's doing what; and when you're wasting your time on one that isn't singing)
+    { const e = game(['groom', 'maid'], 'plug'); for (const p of e.w.players.values()) p.c.invincible = true; const said = (id) => e.seen.some((q) => q.k === 'say' && q.id === id), wait = (t) => { for (let k = 0; k < t; k += 0.1) e.at(0, 0, 4, 63.4), e.at(1, 3, 4, 60.5), e.run(0.1); };
+      wait(7.2), assert.ok(said('choir1') && !said('choir2')); for (let k = 0; k < 8; k++) { const f = [...e.V.f.all.values()].find((q) => q.stall !== undefined && q.still); damageHotdog(e.h, e.i(f), 5, 0, 0, 0, 0, e.w.events, 'p0', 'gun', e.w.time); }
+      wait(LENGTHS.choir1 + 1), assert.ok(said('choir2')), (e.V.charge = e.V.long / 3), wait(LENGTHS.choir2 + 1), assert.ok(said('choir4'), 'and that the magnet is stuck'); }
+    // (and there's nowhere you can stand by the magnet and see all of them)
+    for (let x = -7; x <= 7; x += 1) for (let z = 55.5; z <= 65; z += 1) if (inRing({ x, y: 4, z: Z(z) })) assert.ok(stalls().filter((o) => clearLine(x, 5.6, Z(z), o[0], o[1] + 1.62, o[2])).length < 6);
   },
   // over the edge's still death; and somebody can get to you
   edge() {

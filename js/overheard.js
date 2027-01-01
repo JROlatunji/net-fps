@@ -23,3 +23,20 @@ export function breathing(world, V) {
     else if (p.gasp && world.time >= p.c.recoverAt && k > 0.55) { p.gasp = 0; if (!V.better && once(world, V, 'breath2')) V.better = 1; }
   }
 }
+// The hill (concert.js has what it is): what she says about it, as each of them comes to matter (the Groom, Jan 2: “create explainer dialogue from grace”). choir1 to choir8 in grace.js
+export function explain(world, V, dt, on) {
+  const K = V.con, L = V.boss?.what === 'ghrill' && !V.boss.dead ? V.boss : null;
+  if (!K || !L || ['come', 'dying'].includes(L.do)) return;
+  const say = (key, id) => { if (!V[key] && once(world, V, id)) V[key] = 1; };
+  const alone = world.players.size < 2;
+  if (V.legT > 6.5) say('ch1', 'choir1');
+  // (somebody's shooting at one that isn't singing; or it's been a while, and they're all still there)
+  if (V.ch1 && K.up && ((V.wasted ?? 0) > 5 || (V.legT > 13 && K.round === 0))) say('ch2', 'choir2');
+  // (nobody by the magnet, for a bit)
+  V.off_ = on ? 0 : (V.off_ ?? 0) + dt;
+  if (V.off_ > 2.5 && !V.stuck && K.up) say('ch3', alone ? 'choir8' : 'choir3');
+  if (V.stuck && K.up && V.ch1) say('ch4', 'choir4');
+  if (!K.up && L.do === 'stun') say('ch5' + K.round, 'choir5');
+  if (K.round > 0 && K.round < 2 && K.up) say('ch6', 'choir6');
+  if (K.round === 2 && K.up) say('ch7', 'choir7');
+}

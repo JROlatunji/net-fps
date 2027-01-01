@@ -15,20 +15,21 @@ import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 import { comeOut, muster, trickle, waves } from './ranks.js';
 import { postFor, tied } from './gaze.js';
-import { once } from './overheard.js';
+import { explain, once } from './overheard.js';
+import { LENGTHS } from './voice-lengths.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
 
 export const T = {
 clock: 300, // s you've got, from the way in
   // (checkpoints: the Groom, Jan 2. “Each checkpoint starts at tier 1, 2 or 3, with the timer restarting each reset”; “5 mins for tier 1, 3 mins for tier 2, 1 minute for tier 3 etc but the specific times you have to play test”.) s, if you're
   // starting from each of them; where that is in the running order; and s to breathe, before anybody's there
-  clocks: [300, 180, 75], from: [0, 92, 175], breathe: [0, 2.5, 1],
+  clocks: [300, 180, 90], from: [0, 92, 175], breathe: [0, 2.5, 1],
   vurst: 50, futlong: 120, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
   first: 1.4, // s till anybody moves
   chaps: [1, 1, 1, 2, 2, 2, 2, 2, 2], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
-  hill: { long: 50, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [7, 41] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
+  hill: { long: 50, tug: 0.9, pulls: [0.345, 0.68, 0.96], stops: [1 / 3, 2 / 3, 0.95], last: 0.94, burst: [7, 41] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; what it's past when it pulls; where she's got hold of it, till she's lost a third, and then two, and then all of herself (ranks of her choir: concert.js), and how far on it is at least once she's gone; and s in that the first of the bubbles behind you goes by itself, and the last
 };
 const AGAIN = 4; // goes between Grace telling you to get the magnet up there: your first, and then only every fourth after that (the Groom, Jan 1: “the first time and every 3-4 wipes”)
 const ON = { bottom: 0, vurst: 0, middle: 1, futlong: 1, plug: 2, hill: 2 }; // (which tier it is)
@@ -110,7 +111,7 @@ function reached(world, V, k) {
   world.checkpoint = deckAt + k, world.events.push({ k: 'checkpoint', cp: world.checkpoint });
 }
 // Somebody says something. (Nobody does in here but where he's asked for it: the Groom, Dec 29. So it goes straight out, and doesn't wait its turn: director.js)
-const says = (world, id) => world.events.push({ k: 'say', id, cut: 1 });
+const says = (world, id) => { world.events.push({ k: 'say', id, cut: 1 }); if (['plug', 'hill'].includes(world.dir.dk?.leg)) world.dir.dk.saidT = world.time + (LENGTHS[id] ?? 4) + 0.3; }; // (on the hill, whatever she's got to explain waits for it: overheard.js)
 // A wall of lids, and whoever's looking after it: a Chaperone off to the left of it or the right, or both ('l', 'r'), that goes along with it. (They were out on what's floating off the sides, forty metres off: the Groom, Dec 29, “it's
 // visually wrong to have a light connection over the whole map”. aisle: as addWall
 function procession(world, V, at, lids, ushers, posts, aisle = 0) {
@@ -201,13 +202,20 @@ function hill(world, V, dt, { many, up }) {
   V.tugged = Math.max(0, (V.tugged ?? 0) - dt);
   V.back = V.tugged > 0 ? 1 : 0;
   V.on = on ? 1 : 0;
-  V.charge = clamp(V.charge + (on ? dt : 0) - (V.undo ?? 0), floor, V.long), (V.undo = 0);
+  // (she's got hold of it: and it goes no further, till you've hurt her)
+  const her = V.boss?.what === 'ghrill' && !V.boss.dead ? V.boss : null;
+  if (her?.do === 'dying' && !V.freed) (V.freed = 1), (V.charge = Math.max(V.charge, H.last * V.long));
+  const stop = her && her.do !== 'dying' ? H.stops[Math.min(2, her.stage)] * V.long : V.long;
+  V.charge = clamp(V.charge + (on ? dt : 0) - (V.undo ?? 0), Math.min(floor, stop), stop), (V.undo = 0);
+  V.stuck = her && V.charge >= stop - 0.01 ? 1 : 0;
+  explain(world, V, dt, on);
   if (V.charge >= V.long) return win(world, V);
   if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * V.long) {
     V.pulled++;
     pull(world, V, ['hats', 'lids', 'franks'][V.pulled - 1]);
-    if (V.pulled === 2) says(world, 'five5');
   }
+  // (half way: as soon as she's not in the middle of saying something else)
+  if (V.charge >= V.long / 2 && !V.halfway && (V.saidT ?? 0) <= world.time) (V.halfway = 1), says(world, 'five5');
   stepConcert(world, V, dt, up, many);
   if (V.boss?.dead) closeConcert(world, V), bossGone(world, V);
 }
@@ -248,6 +256,6 @@ export const startAt = (V, k) => {
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({
   cl: r1(V.clock), lg: LEGS.indexOf(V.leg), ...(V.act === 'late' ? { lt: Math.min(2, V.late ?? 1) } : {}),
-  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled } : {}),
+  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled, ...(V.stuck ? { st: 1 } : {}) } : {}),
   ...(V.rites?.() ?? {}), ...packFoes(V), ...packBoss(V, DOING),
 });
