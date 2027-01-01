@@ -2447,7 +2447,7 @@
   ""
  ],
  "chk6": [
-  "What was that machine for?",
+  "What is this machine for?",
   "af_heart",
   1.12,
   ""
@@ -2501,13 +2501,13 @@
   ""
  ],
  "chk10b": [
-  "Look down.",
+  "Look around.",
   "am_michael",
   1.0,
   ""
  ],
  "chk11": [
-  "You made it! What’s that noise behind the door?",
+  "You made it! The experimental module is just ahead. Wait here for the others.",
   "af_heart",
   1.12,
   ""
@@ -3028,6 +3028,54 @@
  ],
  "gulp6": [
   "That’s another one! Who keeps leaving them out for him?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came1": [
+  "Another one made it! Come in and get your breath back.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came2": [
+  "There you are! I was about to send the magnet out looking for you.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came3": [
+  "Look who finally made it. We weren’t waiting, honestly.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came4": [
+  "Welcome in. Don’t touch anything, it all looks experimental.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came5": [
+  "You made it! I’d clap, but I’m holding the phone.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came6": [
+  "Oh, thank goodness. I didn’t want to explain this to your family.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came7": [
+  "That’s one more in! Don’t wander off, I’ve only just found you.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "came8": [
+  "You’re here! I knew you’d make it. I mostly knew.",
   "af_heart",
   1.12,
   ""
