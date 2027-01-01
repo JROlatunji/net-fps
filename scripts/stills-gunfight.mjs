@@ -30,6 +30,8 @@ const PLACES = {
   t1bare: [[-3, 0, -193], [-8, 2.6, -200], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(9.2); V.boss.shield = 0; V.boss.do = "go"; V.boss.cd = 9; w.tick(0.5);'), 0.03],
   t1ward: [[5, 0, -198], [16, 1.8, -203], go('bottom', 300, 'V.spent = 0; w.tick(3);'), 0.05],
   t1ward2: [[3, 0, -199], [13, 1.8, -203], go('bottom', 300, 'V.spent = 0; w.tick(1.2); const o = V.orbs.find((q) => q.key === "D"); o.fed = 0; o.due = 0; w.tick(2.6);'), 0.05],
+  wardshot: [[3, 0, -199], [13, 1.8, -203], go('bottom', 300, 'V.spent = 0; w.tick(1.2); const o = V.orbs.find((q) => q.key === "D"); o.fed = 0; o.due = 0; w.tick(2.4); const f = [...V.f.all.values()].find((q) => q.flock === o.id && q.kind === 35); f && window.__game.net.world.events.push({ k: "deck", what: "ward", id: f.id }); w.tick(0.05);'), 0.03],
+  wardboss: [[6, 4, -229], [0, 6, -237], go('futlong', 160, 'w.tick(6.6);'), 0.05],
   t1kneel: [[0, 0, -189], [2, 2.2, -203], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(9.4); V.boss.shield = 0.1; w.hit(); w.tick(2.3);'), 0.03],
   t1run: [[2, 0, -190], [8, 2.4, -203], go('bottom', 300, 'V.spent = 49.9; V.legT = 49.9; w.tick(5.6); V.boss.shield = 1; V.bossGuard && 0; window.__game.net.world.horde && (V.boss.shield = 0); V.boss.do = "stun"; V.boss.t = 0.05; V.boss.meal = V.orbs.find((o) => o.key === "D" && o.dome > 0); w.tick(1.1);'), 0.03],
   // (the bigger level, and then four fifths of it: Dec 30)

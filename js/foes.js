@@ -68,7 +68,7 @@ export function add(world, V, kind, x, y, z, more = {}) {
   if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size) * (kind === USHER ? 0.85 : 1);
   if (kind === WATCHER) h.hp[i] *= 0.8 + 0.35 * world.players.size; // (a bubble's heart: a couple of seconds of it, for however many of you went in)
   if (kind === CANDLE || kind === CHAPERONE || kind === WISHER) h.hp[i] *= TOUGH(world.players.size) * 0.85;
-  if (kind === CANDLE || kind === WISHER) f.shell = 90 + 40 * Math.max(1, world.players.size);
+  // (the ones who stand off had a shell of glass each, and it wasn't anybody's doing: it's gone. Nobody's shielded but by somebody you can see doing it: the Groom, Jan 1)
   f.shell0 = f.shell;
   V.f.all.set(f.id, f);
   return f;

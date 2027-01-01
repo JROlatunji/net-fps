@@ -10,8 +10,8 @@ import { T, layFive, packFive } from '../js/gunfight.js';
 import { D, SAYS, lasts } from '../js/doomed.js';
 import { W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
-import { wakeBoss } from '../js/bosses.js';
-import { chaperone } from '../js/rites.js';
+import { bossGone, wakeBoss } from '../js/bosses.js';
+import { chaperone, warded } from '../js/rites.js';
 import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
@@ -378,6 +378,28 @@ const TESTS = {
     wakeBoss(g.w, g.V, 'vurst', 1), (g.V.started = true);
     for (let t = 0; t < 8 && g.V.boss.do !== 'eat'; t += 0.05) g.at(0, 0, 0, 3), g.run(0.05);
     g.run(0.8); const c = o.find((q) => q.key === 'C'); assert.ok(c.dome > 0), burst(g.w, c), g.run(0.1), assert.equal(g.V.boss.do, 'stun', 'out of his mouth'), assert.equal(g.V.boss.shield, 0);
+  },
+  // if somebody's shielded, there's a line to whoever's doing it: always, all the way through, and never one without the other (the Groom, Jan 1)
+  links() {
+    let seen = 0, bosses = 0;
+    for (const n of [2, 8]) {
+      const g = game(['groom', 'maid', 'caterer', 'bestman', 'dj', 'crasher', 'photo', 'ring'].slice(0, n), null);
+      g.w.players.forEach((p) => (p.c.invincible = true));
+      for (const leg of ['bottom', 'middle', 'futlong']) {
+        Object.assign(g.V, { leg, started: false, legT: 0, spent: { bottom: 0, middle: 70, futlong: 125 }[leg] }), leg === 'futlong' && bossGone(g.w, g.V);
+        for (let t = 0; t < 40; t += 0.25) {
+          for (let k = 0; k < n; k++) g.at(k, k * 2 - n, leg === 'bottom' ? 0 : 2, leg === 'bottom' ? 3 : 32); g.run(0.25);
+          if (leg === 'bottom' && Math.abs(t - 25) < 0.1) for (const o of [...g.V.orbs]) burst(g.w, o);
+          const wd = g.V.rites().wd ?? [], lit = new Set(wd.flatMap((q) => q.slice(4)));
+          for (const f of g.V.f.all.values()) {
+            assert.equal(lit.has(f.id), warded(g.V, f), 'a line, and only then'), assert.ok(!(f.shell > 0), 'and nobody has one of their own');
+            if (lit.has(f.id)) { seen++; const was = g.h.hp[g.i(f)], it = f.hid; if (!it) damageHotdog(g.h, g.i(f), 5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), assert.equal(g.h.hp[g.i(f)], was); }
+          }
+          const L = g.V.boss; if (L?.what === 'futlong' && !['come', 'dying'].includes(L.do)) { const was = L.hp; const line = wd.some((q) => q.length === 4); damageHotdog(g.h, slot(g.h, L.id), 5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0); if (line) bosses++, assert.equal(L.hp, was, 'him too'); }
+        }
+      }
+    }
+    assert.ok(seen > 50 && bosses > 5, `${seen}, ${bosses}`);
   },
   // dying on one tier makes that one easier, and not the others
   easier() {

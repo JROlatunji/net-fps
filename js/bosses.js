@@ -67,7 +67,7 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   return 0.001;
 }
 
-const looked = (V, L) => L.what === 'futlong' && [...V.f.all.values()].some((f) => f.kind === CHAPERONE && f.ward === L.id && !f.ally);
+const looked = (V, L) => L.what === 'futlong' && [...V.f.all.values()].some((f) => f.kind === CHAPERONE && f.ward === L.id && !f.ally && f.near !== false);
 
 export function stepBoss(world, V, dt, up) {
   const L = V.boss;
