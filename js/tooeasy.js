@@ -250,7 +250,7 @@ export class TooEasy {
     if (shot === 'top') {
       // and the next lot: from down beside them, and up after them, and there's the module, right there
       const k = len('top', 'reach'), [x] = UPPER;
-      at([x + mix(-5.4, -3.4, k), mix(2.7, 5.6, soft(k)), Z(mix(42.6, 46.6, k))], [mix(x - 0.2, x - 4.5, soft(k * 1.2 - 0.3)), mix(3.3, 6.2, k), Z(mix(45.4, 56, soft(k)))], 0.02);
+      at([x + mix(-5.4, -3.4, k), mix(2.7, 5.6, soft(k)), Z(mix(42.6, 46.6, k))], tall ? [him.x - 0.6, him.y + 1.6, him.z - 0.8] : [mix(x - 0.2, x - 4.5, soft(k * 1.2 - 0.3)), mix(3.3, 6.2, k), Z(mix(45.4, 56, soft(k)))], 0.02); // (held upright, there's only room for him)
       light(0.95, cool, [[0xffe2c8, 34, 13, x - 3, 6.5, Z(44)], [0x8fd0ff, 26, 14, x + 3, 5, Z(42)], [0xc080ff, 70, 20, 2, 9, Z(60)]]);
       return 64;
     }
@@ -258,7 +258,7 @@ export class TooEasy {
       // the last of it: and it's nearly there, it's trying to get in by itself
       const k = len('reach', 'quiet'), close = soft((k - 0.45) / 0.4);
       const to = soft((k - 0.3) / 0.45);
-      at([mix(3.4, -4.3, soft(k * 1.25)), mix(4.7, 5.5, k), Z(mix(58.6, 61.9, soft(k * 1.25)))], [mix(him.x, 0.35, to), mix(5.1, 6.3, close), mix(him.z, Z(63.9), to)], 0.014 * (1 - close) + 0.003);
+      at([mix(3.4, -4.3, soft(k * 1.25)), mix(4.7, 5.5, k), Z(mix(58.6, 61.9, soft(k * 1.25)))], [mix(him.x, tall ? 0.6 : 0.35, to), mix(5.1, tall ? 6 : 6.3, close), mix(him.z, Z(tall ? 62.9 : 63.9), to)], 0.014 * (1 - close) + 0.003);
       light(0.9, cool, [[0xc080ff, 40 + 50 * close, 16, 0, 7.4, Z(63.6)], [0xffe2c8, 30, 13, -2, 7.4, Z(57.6)], [0xdfe8ff, 18, 10, 7, 7, Z(56)]]);
       return mix(66, 52, close);
     }
