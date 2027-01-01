@@ -8,13 +8,12 @@ import { ISLES, LOW, TABLE, TIERS, TUNNEL, Z } from './tiers.js';
 import { add, doing, dropDome, say } from './foes.js';
 
 // The bottom's (the Groom's plan, Dec 31, “Vurst eats the bubbles”): three sizes of them, small, medium and big, and each of them a problem of its own. The bigger it is the more shield it's worth to him (vurst.js share).
-// [x, z in from the way in, how big, and who's mostly in it, further up]. fed: the wall's holding it up, and there's no opening it till he's through that
+// [x, z in from the way in, how big, and who's mostly in it, further up].
 export const R = 5; // m, a big one
 export const SPOT = {
   A: [-17, 5, 3, ''], F: [17, 5, 3, ''], B: [-25.4, 13, 4, ''], E: [25.4, 13, 4, ''], C: [-16, 21, R, ''], D: [16, 21, R, ''],
   G: [-16.4, 32.4, 4, ''], H: [-19.4, 44, 4, 'kneeler'], I: [17, 31.6, 4, 'usher'], J: [18.4, 40.6, 4, ''],
 };
-const FED = ['C', 'D'];
 // Who's in which, for 1, 2, 4 and 8 of you. All of them die in a second once you can hit them: it's getting to where you can. A: runners, so you know what a bubble is. F: they shoot, so keep moving. B: lids, that want one of you in
 // front and one behind. E: fire and Gluttons, so don't stop. C: what he comes down on: lids and runners at once. D: a Chaperone, and nothing hurts the rest till she's gone. What he gets if you're not there first
 const SIZES = [1, 2, 4, 8];
@@ -71,7 +70,7 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const orbs = keysFor(n, hid, many).map((key) => {
     const [x, z, r] = SPOT[key];
     const f = dropDome(world, V, [x, z > TIERS[1][2] ? 2 : 0, Z(z)], r, 1.7);
-    if (f) (f.key = key), (f.fed = n === 0 && FED.includes(key) ? 1 : 0), there && (doing(f, 'go'), (f.dome = 1));
+    if (f) (f.key = key), there && (doing(f, 'go'), (f.dome = 1));
     return f;
   }).filter(Boolean);
   if (!orbs.length) (open += hid), (hid = 0);

@@ -47,10 +47,11 @@ function lights(h, i) {
 // How much of a hit counts; and what happens when it's lost another third
 export function guardBoss(world, V, id, dmg, by, cause) {
   const L = V.boss;
-  if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'come' || L.do === 'dying') return 0;
+  if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'dying') return 0;
+  if (L.do === 'come' || L.do === 'emerge') return (V.f.nope = id), 0;
   if (L.what === 'vurst') return guardVurst(world, V, L, cause !== 'gun' && cause !== 'cast' ? dmg * 0.35 : dmg, cause === 'gun' && V.f.last?.by === by && V.f.last?.crit);
   // (with one of his Chaperones left, there's no hurting him at all: the Groom, Dec 29, “he could benefit from chaperones”)
-  if (looked(V, L)) { if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (looked(V, L)) { V.f.nope = id; if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
   const crit = cause === 'gun' && V.f.last?.by === by && V.f.last?.crit;
   if (cause !== 'gun' && cause !== 'cast') dmg *= 0.35;
   const open = L.what === 'futlong' ? ['wind', 'lock', 'stare'].includes(L.do) : true; // (whenever his eye is)

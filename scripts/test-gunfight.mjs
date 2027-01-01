@@ -10,6 +10,7 @@ import { T, layFive, packFive } from '../js/gunfight.js';
 import { D, SAYS, lasts } from '../js/doomed.js';
 import { W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
+import { NOPE } from '../js/guns.js';
 import { bossGone, wakeBoss } from '../js/bosses.js';
 import { chaperone, warded } from '../js/rites.js';
 import { CLEAN, aimAt, cleanly, looks, need, tied } from '../js/gaze.js';
@@ -319,7 +320,7 @@ const TESTS = {
     for (const n of [1, 2, 3, 4, 6, 8]) {
       const g = game(['groom', 'maid', 'caterer', 'bestman', 'dj', 'crasher', 'photo', 'ring'].slice(0, n), 'bottom');
       const orbs = muster(g.w, g.V, 0, PLAN(n), n, true);
-      assert.deepEqual(orbs.map((o) => o.key).sort().join(''), n < 2 ? 'ACE' : 'ABCDEF'), assert.ok(orbs.every((o) => Boolean(o.fed) === ['C', 'D'].includes(o.key)));
+      assert.deepEqual(orbs.map((o) => o.key).sort().join(''), n < 2 ? 'ACE' : 'ABCDEF');
       for (const [k, a] of orbs.entries()) { assert.ok(Math.abs(a.at[0]) - a.R > 9, 'the middle of it is clear'); for (const b of orbs.slice(k + 1)) assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]) >= a.R + b.R); }
       for (const f of g.V.f.all.values()) if (f.kind !== WATCHER) { const i = g.i(f); assert.ok(f.hid, 'everybody is in one'), assert.ok(!solidAt(g.h.x[i], g.h.y[i] + 0.8, g.h.z[i])); }
       const lids = [...g.V.f.all.values()].filter((f) => f.kind === PALLBEARER).length; assert.ok(lids <= Math.max(1, n), `${lids} lids for ${n}`);
@@ -331,7 +332,7 @@ const TESTS = {
     const D = muster(c.w, c.V, 0, PLAN(4), 4, true).find((o) => o.key === 'D');
     const hers = [...c.V.f.all.values()].filter((f) => f.hid === D.id), chap = hers.find((f) => f.kind === CHAPERONE), u = hers.find((f) => f.kind === USHER);
     const hurt = (f, by) => { const was = c.h.hp[c.i(f)]; damageHotdog(c.h, c.i(f), 40, 0, 0, 0, 0, c.w.events, 'p0', 'gun', 0); return by ? was - c.h.hp[c.i(f)] : 0; };
-    c.w.players.forEach((p) => (p.c.invincible = true)), c.run(0.1), c.at(0, D.at[0] + 1.5, 0, -182 - D.at[2]), c.run(0.1), assert.equal(hurt(u, 1), 0), damageHotdog(c.h, c.i(D), 1e5, 0, 0, 0, 0, c.w.events, 'p0', 'gun', 0), assert.ok(D.dome > 0, 'and there is no opening it yet');
+    c.w.players.forEach((p) => (p.c.invincible = true)), c.run(0.1), c.at(0, D.at[0] + 1.5, 0, -182 - D.at[2]), c.run(0.1), assert.equal(hurt(u, 1), 0);
     damageHotdog(c.h, c.i(chap), 1e5, 0, 0, 0, 0, c.w.events, 'p0', 'gun', 0), c.run(0.1), assert.ok(hurt(u, 1) > 20, 'till she is gone');
     // and there's a line from her to every one of them, and to nobody else; and it goes as far as it goes
     const l = game(['groom'], 'bottom'), E = muster(l.w, l.V, 0, PLAN(4), 4, true).find((o) => o.key === 'D');
@@ -350,7 +351,7 @@ const TESTS = {
     const until = (ok, secs, each) => { let t = 0; for (; t < secs && !ok(); t += 0.05) v.at(0, 0, 0, 3), each?.(), v.run(0.05); return t; };
     const inC = [...v.V.f.all.values()].filter((f) => f.hid === all.find((o) => o.key === 'C').id);
     until(() => L.do !== 'emerge', 8), assert.equal(L.do, 'eat', 'straight at it'), assert.equal(v.what('eating').length, 1), assert.equal(L.shield, 0, 'and it is not his till it is down'), until(() => L.shield > 0, 4), assert.equal(up(), 'ABDEF', 'that was the one'), assert.equal(v.what('eaten').length, 1), assert.equal(L.shield, L.full, 'a big one: all of it');
-    assert.ok(inC.length && inC.every((f) => !f.hid), 'he eats the bubble, and not them'), assert.ok(all.every((o) => !o.fed), 'and the wall has let go of the other one');
+    assert.ok(inC.length && inC.every((f) => !f.hid), 'he eats the bubble, and not them');
     assert.ok(COVER_GATES.every((q) => !v.w.gates[q]) && COLUMN_GATES.every((q) => v.w.gates[q]), 'four pillars, and nothing else');
     // his shield; then his knees, and he's looking at the farthest one; and then he's off to it, and it's him you're hurting, and he won't stop
     shoot(1e4), assert.equal(L.do, 'stun'), assert.equal(L.shield, 0), assert.equal(L.hp, L.max);
@@ -367,6 +368,14 @@ const TESTS = {
     // and he takes his time dying
     assert.ok(Object.entries(U).every(([k, q]) => q !== undefined) && U.rise > 0 && U.dying > 0);
     L.stage = 2, L.hp = 1, shoot(50), assert.equal(L.do, 'dying'), v.run(2.5), assert.ok(v.V.leg === 'vurst' && L.do === 'dying' && !L.dead, 'not all at once'), v.run(2), assert.equal(v.V.leg, 'middle');
+    // you can have any of them open, right from the start; whatever's left when he's down, he's off to it, before anything else; and if nothing is, he never gets a shield
+    for (const gone of [['C'], ['C', 'D', 'A', 'B', 'F'], ['A', 'B', 'C', 'D', 'E', 'F']]) {
+      const g = game(['groom', 'maid', 'bestman', 'caterer'], 'bottom'); g.w.players.forEach((p) => (p.c.invincible = true)), g.quiet(); const o = muster(g.w, g.V, 0, PLAN(4), 4, true);
+      for (const key of gone) { const f = o.find((q) => q.key === key); g.at(0, f.at[0] + 1, 0, -182 - f.at[2]), g.run(0.05), damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), g.run(0.05), assert.ok(!(f.dome > 0), `${key} opens`); }
+      Object.assign(g.V, { leg: 'vurst', started: true }), wakeBoss(g.w, g.V, 'vurst', 4); const B = g.V.boss; let first = '';
+      for (let t = 0; t < 14 && !(B.shield > 0); t += 0.05) { for (let k = 0; k < 4; k++) g.at(k, k, 0, 2); g.run(0.05); if (!first && !['emerge'].includes(B.do)) first = B.do; }
+      assert.equal(first, gone.length === 6 ? 'go' : 'charge', gone.join('')), assert.equal(B.shield > 0, gone.length < 6), assert.equal(g.what('eaten').length, gone.length < 6 ? 1 : 0);
+    }
     // nobody can crouch: whatever there is to hide behind, you're behind it stood up (his, Dec 30)
     for (const [x0, x1, z0, z1] of CRATES) { const y = TIERS.findLast((t) => z0 >= t[2])[4]; const x = (x0 + x1) / 2; assert.ok(LOW >= 2 && groundUnder(x, Z((z0 + z1) / 2), y + 3) >= y + (z0 > 26 ? LOW - 0.1 : -1)); }
   },
@@ -413,6 +422,17 @@ const TESTS = {
       }
     }
     assert.ok(seen > 50 && bosses > 5, `${seen}, ${bosses}`);
+  },
+  // shoot somebody who's shielded, and it says so, and not how much it would have been; and once the shield's gone, it's how much (his, Jan 1)
+  nope() {
+    const last = (g) => g.seen.filter((e) => e.what === 'shot').at(-1).to[0];
+    const g = game(['groom', 'maid'], 'middle'); g.w.players.forEach((p) => (p.c.invincible = true)), g.quiet(), g.at(0, 0, 2, 40), g.at(1, 9, 2, 30);
+    Object.assign(g.V, { leg: 'futlong', started: false, legT: 0, spent: 125 }), g.run(6, 30);
+    const L = g.V.boss, i = () => slot(g.h, L.id), at = () => [g.h.x[i()], g.h.y[i()] + 3, g.h.z[i()]];
+    g.at(0, 0, 2, 44), g.run(0.05), g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.equal(last(g)[4], L.id), assert.equal(last(g)[5], NOPE, 'Fûtlong, with a Chaperone');
+    const she = [...g.V.f.all.values()].find((f) => tied(g.V, f)), k = g.i(she); g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 3), g.run(0.4), g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 3), g.shoot(0, [g.h.x[k], g.h.y[k] + 1.4, g.h.z[k]], 0.1); assert.equal(last(g)[4], she.id), assert.equal(last(g)[5], NOPE, 'and her');
+    g.at(0, g.h.x[k], 2, -182 - g.h.z[k] - 1.6), (g.input.p0 = { ml: 1 }), g.run(0.5), assert.ok(g.seen.filter((e) => e.what === 'blast').at(-1).to.some((q) => q[4] === she.id && q[5] === NOPE), 'nor the gauntlet');
+    damageHotdog(g.h, k, 1e6, 0, 0, 0, 0, g.w.events, null, 'gaze', 0), g.run(0.4), g.at(0, 0, 4, 50), g.shoot(0, at(), 0.1); assert.equal(last(g)[4], L.id), assert.ok(last(g)[5] > 0, 'and with nobody, it hurts');
   },
   // dying on one tier makes that one easier, and not the others
   easier() {
