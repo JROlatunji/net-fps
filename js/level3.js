@@ -38,7 +38,7 @@ export const LOCK = { ahead: 3, bang: 10.45, suit: 11.7, plug: 17, turn: 20.4, e
 // Once you're all in the room at the bottom of the jumps: how far you've got (the Groom, Dec 27, so nobody's lost). The cult and the cake, from over them; round the side, to a window, and it's you
 // in there; and along a bit, to the module for experiments, right next door. Then you're in that room, and it's the decks. s in: at the window; along; and it's over (nearly.js has the camera)
 export const NEAR = { window: 7.6, along: 12.2, end: 18.6 };
-export const NEAR_SAYS = [[6.6, 'near1'], [12.3, 'near2'], [16.1, 'near3']];
+export const NEAR_SAYS = []; // (near1 to near3: the Groom had them out, Jan 1)
 export const NEAR_NOISES = [[0.3, 'reveal'], [13.4, 'lit']];
 export const LOCK_SAYS = [[0.7, 'suitup1'], [4.6, 'suitup2'], [11, 'suitup3'], [12.4, 'suitup9'], [14, 'suitup4'], [16.6, 'suitup5'], [18.2, 'suitup6']];
 // (audio.js SPACE. What's in there is through the glass)

@@ -139,14 +139,14 @@ const me = w.players.get('me');
 assert.equal(me.lv.falls, 0, 'round it without falling');
 assert.equal(got('right', 'me').length, 1, 'through the right portal');
 // (one that's had to wait 4 s for somebody to stop talking is dropped: director.js. This one's round it quicker than anybody, so it can happen to a couple)
-{ const said = events.filter((e) => e.k === 'say' && /^chk\d+$/.test(e.id)).map((e) => +e.id.slice(3)); assert.ok(said.length >= 8 && said.every((n, i) => !i || n > said[i - 1]) && said.includes(9) && said.at(-1) === 11, 'something said at each, in order: ' + said); }
+{ const said = events.filter((e) => e.k === 'say' && /^chk\d+$/.test(e.id)).map((e) => +e.id.slice(3)); assert.ok(said.length >= 4 && said.every((n, i) => !i || n > said[i - 1]) && said.includes(9) && said.at(-1) === 11, 'something said at each, in order: ' + said); }
 assert.equal(me.lv.rail, J.RAILS.length - 1, 'every checkpoint on the way: ' + me.lv.rail);
 assert.ok(me.m.y < -80 && me.m.x < J.DOOR.x0, 'in the room at the bottom');
 assert.ok(worst < 0.3, 'my own machine works out the same as the host (but for being shot at: a few cm): ' + worst + ' at ' + at);
 console.log(`round it in ${w.dir.t.toFixed(0)} s, ${got('rail', 'me').length} checkpoints; prediction out by ${worst.toFixed(4)} m at most`);
 // the three who lead the cult: each said once, in order, and only the first of them answered (vows.js); and nobody talks over them
 const vows = () => events.filter((e) => e.k === 'say' && /^w_/.test(e.id)).map((e) => e.id);
-assert.deepEqual(vows(), ['w_dear', 'w_who', 'w_who_b', 'w_thick', 'w_speak', 'w_v', 'w_g'], 'the vows');
+assert.deepEqual(vows(), ['w_dear', 'w_who', 'w_thick', 'w_speak', 'w_v', 'w_g'], 'the vows');
 assert.ok(pits, 'into the pit in the airlock, and no harm done');
 // it's how you learn: there's no way out of the pit but the stairs, back to where you started, and no way over it but your jets, whatever you try
 {

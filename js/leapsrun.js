@@ -120,6 +120,16 @@ export function afterLeap(world, p) {
   else (p.m = ringed(m)), tell('ring');
 }
 
+// What's said as the first of you gets to each checkpoint (grace.js chk1 to chk11). Only these: the Groom had the rest out, Jan 1
+const CHK = { 6: ['chk6'], 9: ['chk9', 'chk9b'], 10: ['chk10', 'chk10b'], 11: ['chk11'] };
+const LAST = 11; // (the one in the room at the bottom)
+const CAME = Array.from({ length: 8 }, (_, n) => `came${n + 1}`);
+// What Grace says as the next of you gets in there: not one that's been said, till they all have
+function came(world, V) {
+  if (!V.came?.length) V.came = [...CAME];
+  return V.came.splice(Math.floor(world.rand() * V.came.length), 1)[0];
+}
+
 // What she says to you: not one that's been said, till they all have
 function words(world, V) {
   if (!V.words?.length) V.words = [...WORDS];
@@ -148,7 +158,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(LOCK_SAYS, speak), at(LOCK_NOISES, (what) => world.events.push({ k: 'space', what }));
     V.lock = d.t < LOCK.end;
-    if (!V.lock) (V.said = 1), say('chk1'), say('chk1b'); // (the first checkpoint's in there with you)
+    if (!V.lock) (V.said = 1), say('chk1'); // (the first checkpoint's in there with you)
     if (!V.lock && TRY) tryIt(world, V, J);
     return;
   }
@@ -200,7 +210,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       (L.back = 0), (L.tease = undefined); // (teases.js)
       // (the first of you to each of them: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
       const at = i < 8 ? i + 1 : i + 2; // (9's said without one: below)
-      if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), say(`chk${at}`), say(`chk${at}b`);
+      if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), (CHK[at] ?? []).forEach((id) => say(id));
+      else if (i === J.RAILS.length - 1 && V.said === LAST && who.includes(p)) say(came(world, V)); // (and everybody after the first, in the room at the bottom)
       world.events.push({ k: 'leap', p: p.id, what: 'rail', n: i, sec: J.RAILS[i][4] });
       break;
     }
@@ -210,7 +221,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
   // down the hidden hole, and back on the station: the first of you
-  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 241 && m.x < 278 && m.z > -133 && m.z < -107 && m.y < -36 && m.y > -38)) (V.said = 9), say('chk9'), say('chk9b');
+  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 241 && m.x < 278 && m.z > -133 && m.z < -107 && m.y < -36 && m.y > -38)) (V.said = 9), CHK[9].forEach((id) => say(id));
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
   if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
   // the switch for the door out: a hit, or Use, from anybody who's got to it (his, Dec 27). It's yours to do: a bot only does it if there's nobody real, or you've left them stood there
@@ -222,7 +233,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     if (p.bot) V.wait = (V.wait ?? 0) + dt / all.filter((o) => o.bot).length;
     if (p.bot ? real.length && V.wait < PATIENT : !tap) continue;
     V.hatch = Math.max(0.01, d.t);
-    world.events.push({ k: 'space', what: 'switch' }), say('suitup7'), say('suitup8');
+    world.events.push({ k: 'space', what: 'switch' });
   }
   stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)

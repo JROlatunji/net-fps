@@ -537,27 +537,27 @@ Object.assign(LINES, {
 // each section). The words are Claude's, NOT approved
 Object.assign(LINES, {
   chk1: ['Grace', 'You’ve plugged the magnet in! So if you fall off, it’ll pull you back?', 'relieved'],
-  chk1b: ['Jamal', 'It’s never been tried on people.'],
-  chk2: ['Grace', 'Something just ran over the roof! Was that one of you?', 'panicked'],
-  chk2b: ['Jamal', 'No.'],
-  chk3: ['Grace', 'There’s an astronaut up there! Can’t you help him?', 'panicked'],
-  chk3b: ['Jamal', 'He’s faster than we are.'],
-  chk4: ['Grace', 'How wide is that ledge?', 'calm'],
-  chk4b: ['Jamal', 'You don’t want to know.'],
-  chk5: ['Grace', 'They’re all climbing the same way as you! What’s up there?', 'panicked'],
-  chk5b: ['Jamal', 'Us, in a minute.'],
-  chk6: ['Grace', 'What was that machine for?', 'calm'],
-  chk6b: ['Jamal', 'Not that.'],
-  chk7: ['Grace', 'Is there anybody still alive on that station?', 'shocked'],
-  chk7b: ['Jamal', 'There were more of them a minute ago.'],
-  chk8: ['Grace', 'They were shooting at you! What did you do to them?', 'angry'],
-  chk8b: ['Jamal', 'We jumped.'],
+  chk1b: ['Jamal', 'It’s never been tried on people.'], // (cut, Jan 1, like all the rest marked so: the Groom didn't find the back and forth funny. Nobody says them; they're only here because lines go by position)
+  chk2: ['Grace', 'Something just ran over the roof! Was that one of you?', 'panicked'], // (cut)
+  chk2b: ['Jamal', 'No.'], // (cut)
+  chk3: ['Grace', 'There’s an astronaut up there! Can’t you help him?', 'panicked'], // (cut)
+  chk3b: ['Jamal', 'He’s faster than we are.'], // (cut)
+  chk4: ['Grace', 'How wide is that ledge?', 'calm'], // (cut)
+  chk4b: ['Jamal', 'You don’t want to know.'], // (cut)
+  chk5: ['Grace', 'They’re all climbing the same way as you! What’s up there?', 'panicked'], // (cut)
+  chk5b: ['Jamal', 'Us, in a minute.'], // (cut)
+  chk6: ['Grace', 'What is this machine for?', 'calm'], // (his words, Jan 1, and no answer)
+  chk6b: ['Jamal', 'Not that.'], // (cut)
+  chk7: ['Grace', 'Is there anybody still alive on that station?', 'shocked'], // (cut)
+  chk7b: ['Jamal', 'There were more of them a minute ago.'], // (cut)
+  chk8: ['Grace', 'They were shooting at you! What did you do to them?', 'angry'], // (cut)
+  chk8b: ['Jamal', 'We jumped.'], // (cut)
   chk9: ['Grace', 'I lost you for a minute there! What was through that thing?', 'shocked'],
   chk9b: ['Jamal', 'It was nice.'],
   chk10: ['Grace', 'Where’s the next bit? I can’t see a next bit!', 'panicked'],
-  chk10b: ['Jamal', 'Look down.'],
-  chk11: ['Grace', 'You made it! What’s that noise behind the door?', 'relieved'],
-  chk11b: ['Jamal', 'They made it too.'],
+  chk10b: ['Jamal', 'Look around.'], // (his, Jan 1)
+  chk11: ['Grace', 'You made it! The experimental module is just ahead. Wait here for the others.', 'relieved'], // (his words, Jan 1, and no answer. Everybody after: came1 to came8)
+  chk11b: ['Jamal', 'They made it too.'], // (cut)
 });
 
 // Level 3, in the airlock, before the jumps (level3.js LOCK_SAYS has when): why you're going round the outside. The story's the Groom's to say yes to; the words are Claude's, NOT approved
@@ -568,7 +568,7 @@ Object.assign(LINES, {
   suitup4: ['Jamal', 'Round the outside. Helmets on.'],
   suitup5: ['Grace', 'And if somebody falls?', 'calm'],
   suitup6: ['Jamal', 'That’s what the magnet’s for.'],
-  suitup7: ['Grace', 'That’s a long way down.', 'calm'], // (the door out's open)
+  suitup7: ['Grace', 'That’s a long way down.', 'calm'], // (the door out's open. Cut, Jan 1, and so's the next)
   suitup8: ['Jamal', 'It’s all the way down.'],
   suitup9: ['Grace', 'Then which way do we go?!', 'panicked'], // (said after suitup3)
 });
@@ -578,7 +578,7 @@ Object.assign(LINES, {
 Object.assign(LINES, {
   w_dear: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'Dearly beloved, we are ground together here today.'],
   w_who: ['Grace', 'Jamal, who was THAT?', 'panicked'],
-  w_who_b: ['Jamal', 'Not our priest.'],
+  w_who_b: ['Jamal', 'Not our priest.'], // (cut, Jan 1)
   w_thick: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'In thickness, and in length.'],
   w_speak: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Speak now, or for ever hold your grease.'],
   w_v: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'For better, for Vurst.'],
@@ -664,6 +664,7 @@ Object.assign(LINES, {
 
 // Level 3, between the jumps and the decks (level3.js NEAR_SAYS has when): you've done it, and you're nearly there. What it says is the Groom's; the words are Claude's, NOT approved
 Object.assign(LINES, {
+  // (all three cut, Jan 1: nobody says them)
   near1: ['Grace', 'You did it! You got all the way round the outside!', 'relieved'],
   near2: ['Grace', 'And there’s the experimental module! You’re one door away!', 'relieved'],
   near3: ['Jamal', 'It’s full of guests.'],
@@ -700,4 +701,17 @@ Object.assign(LINES, {
   gulp4: ['Grace', 'He’s still hungry! Look where he’s looking, and get there first!', 'determined'], // it's off, he's on his knees, and there's another
   gulp5: ['Grace', 'That was his! Oh, he did not like that!', 'relieved'], // somebody's popped it before he could have it
   gulp6: ['Grace', 'That’s another one! Who keeps leaving them out for him?!', 'angry'], // and he's had another
+});
+
+// Level 3's jumps: everybody who gets to the room at the bottom after the first (the first gets chk11). One each, till they've all been said (leapsrun.js). That there's one is the Groom's
+// (Jan 1); the words are Claude's, NOT approved. Any order, to everybody, so each has to work by itself, whoever it is and however many are left. No “hotdog” in any of them, or everybody drinks
+Object.assign(LINES, {
+  came1: ['Grace', 'Another one made it! Come in and get your breath back.', 'relieved'],
+  came2: ['Grace', 'There you are! I was about to send the magnet out looking for you.', 'relieved'],
+  came3: ['Grace', 'Look who finally made it. We weren’t waiting, honestly.', 'calm'],
+  came4: ['Grace', 'Welcome in. Don’t touch anything, it all looks experimental.', 'calm'],
+  came5: ['Grace', 'You made it! I’d clap, but I’m holding the phone.', 'relieved'],
+  came6: ['Grace', 'Oh, thank goodness. I didn’t want to explain this to your family.', 'calm'],
+  came7: ['Grace', 'That’s one more in! Don’t wander off, I’ve only just found you.', 'relieved'],
+  came8: ['Grace', 'You’re here! I knew you’d make it. I mostly knew.', 'relieved'],
 });

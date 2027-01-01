@@ -3,7 +3,7 @@
 // The words are in grace.js (w_dear and the rest); the voices are audio/grace/w_*.mp3, made by scripts/cult-voices.py. Where each goes is Claude's; he's seen it, and said to publish.
 const box = (x0, x1, y0, y1, z0, z1) => ({ x, y, z }) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1;
 export const VOWS = [
-  ['w_dear', box(1, 6, -2, 1, -28, -17), 'w_who', 'w_who_b'], // the first thing you land on outside. Nobody to be seen
+  ['w_dear', box(1, 6, -2, 1, -28, -17), 'w_who'], // the first thing you land on outside. Nobody to be seen
   ['w_thick', box(3, 10, -22.5, -19, -116, -105)], // the end of the ledge, before the massive leap: Fûtlong's straight ahead, in front of the Sun
   ['w_speak', box(98, 108, -35.5, -32, -205, -195)], // off the lift
   ['w_v', box(141, 150, -44.5, -41, -21, -10)], // the last shaft: Vurst's on the wall over the tiny hole
