@@ -20,8 +20,8 @@ const CAST = ['groom', 'caterer', 'maid', 'bestman', 'crasher', 'dj', 'bartender
 const SKILL = { clumsy: { aim: 0.05, slow: 0.65, fire: 0.62, turn: 3.2 }, ordinary: { aim: 0.028, slow: 0.4, fire: 0.8, turn: 5 }, good: { aim: 0.013, slow: 0.22, fire: 0.93, turn: 8 } };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, watch = null) {
-  const w = createWorld({ map: STATION, seed, startCp: DECKS_CP });
+export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, watch = null, tier = 0) {
+  const w = createWorld({ map: STATION, seed, startCp: DECKS_CP + tier });
   let s = seed * 7919 + 13;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const S = SKILL[skill];

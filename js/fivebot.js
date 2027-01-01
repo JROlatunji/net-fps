@@ -199,9 +199,9 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const i = slot(h, L.id);
     if (i >= 0 && ['lock', 'stare'].includes(L.do) && L.beams) {
       const [x, z] = [m.x - h.x[i], m.z - h.z[i]];
-      const b = L.beams.filter((q) => x * -Math.sin(q.a) + z * -Math.cos(q.a) > 0).sort((a, c) => Math.abs(x * Math.cos(a.a) - z * Math.sin(a.a)) - Math.abs(x * Math.cos(c.a) - z * Math.sin(c.a)))[0];
+      const b = L.beams.filter((q) => !q.done && x * -Math.sin(q.a) + z * -Math.cos(q.a) > 0).sort((a, c) => Math.abs(x * Math.cos(a.a) - z * Math.sin(a.a)) - Math.abs(x * Math.cos(c.a) - z * Math.sin(c.a)))[0];
       const side = b ? x * Math.cos(b.a) - z * Math.sin(b.a) : 9;
-      if (Math.abs(side) < 2.3) { const e = Math.abs(side) < 0.5 ? (mine % 2 ? 1 : -1) : Math.sign(side); return { job: 'dodge', at: [m.x + Math.cos(b.a) * 4.5 * e, m.y, m.z - Math.sin(b.a) * 4.5 * e], exact: true, run: true }; }
+      if (Math.abs(side) < 2.3) { const e = Math.abs(side) < 0.5 ? (mine % 2 ? 1 : -1) : Math.sign(side); const to = (q) => [m.x + Math.cos(b.a) * 4.5 * q, m.y, m.z - Math.sin(b.a) * 4.5 * q], off = (q) => edge(...to(q)); return { job: 'dodge', at: off(e) && !off(-e) ? to(-e) : off(e) ? [m.x, m.y, m.z] : to(e), exact: true, run: true }; }
     }
     // (a bot goes to whoever's real, if there is anybody: it's for them to say)
     const all = [...world.players.values()].filter((o) => !o.c.down);
