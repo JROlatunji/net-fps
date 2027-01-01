@@ -44,6 +44,7 @@ try {
   await choose('combine');
   for(let i=0;i<=78;i++){
     await page.evaluate(t=>window.frame(t),i*200);
+    if(process.env.SHOTS && [3,12,22,38,61].includes(i))await page.screenshot({path:`/tmp/bride-combine-${i}.jpg`});
     if(i===22||i===61){
       assert.equal(await page.locator('.bride-title').textContent(),i===22?'Grace':'Bridezilla');
       assert.equal(await page.locator('#brawl').isVisible(),false);
