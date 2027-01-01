@@ -1967,7 +1967,7 @@ export function packDirector(world) {
     ...(d.stage === 'bride' && d.c ? { br: packBride(d.c) } : {}),
     ...(d.stage === 'leaps' && d.lv ? { lp: packLeaps(d, [...world.players.values()]) } : {}),
     ...(d.stage === 'ambush' ? { ld: carrier(world) } : {}), // (who's got the magnet: ambushview.js)
-    ...(d.stage === 'decks' && d.dk ? { dk: { ...packDecks(d), mg: carrier(world) } } : {}),
+    ...(d.stage === 'decks' && d.dk ? { dk: packDecks(d) } : {}),
     t: Math.round(d.t * 10) / 10, ...(d.stage === 'nearly' && world.wait ? { wt: 1 } : {}),
     cp: world.checkpoint,
     sec: d.section,

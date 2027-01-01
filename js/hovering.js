@@ -1,4 +1,4 @@
-// The space magnet, floating: over Jamal's hand on your way to the module (tooeasy.js); and by whoever's got it, all through the last fight, till it's in (tiersview.js). The Groom, Jan 1. How it looks is Claude's, NOT approved.
+// The space magnet, floating over Jamal's hand on your way to the module (tooeasy.js). The Groom, Jan 1. (Not in the fight: it's in somebody's pocket, tiersview.js load.) How it looks is Claude's, NOT approved.
 import * as THREE from 'three';
 import { castModel } from './cast.js';
 

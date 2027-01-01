@@ -130,7 +130,11 @@ export class TooEasy {
       at.y += 0.34 + 0.04 * Math.sin(time * 3.1);
       const from = _b.set(LOST[0], 4.5 + 1.6 * soft(t / 0.4), Z(LOST[2]));
       from.lerp(at, u), (from.y += 4 * Math.sin(Math.PI * u));
-      return o.put(from, mix(1.6, 0.42, u), time, { live: soft(t / 0.3), call: 1, glow: mix(9, 1.8, u), bright: mix(1, 0.6, u), gold: 1 - 0.7 * soft((t - 1.4) / 1), spin: 14 * u });
+      // (and into his pocket: you don't see it again till it goes in, his)
+      const away = soft((t - 1.95) / 0.6);
+      from.lerp(r.localToWorld(_c.set(0.16, 0.98, 0.1)), away);
+      if (away >= 1) return o.hide();
+      return o.put(from, mix(1.6, 0.42, u) * (1 - 0.95 * away), time, { live: soft(t / 0.3), call: 1, glow: mix(9, 1.8, u) * (1 - 0.8 * away), bright: mix(1, 0.6, u), gold: 1 - 0.7 * soft((t - 1.4) / 1), spin: 14 * u });
     }
     // (over where his hand is, more or less: it'd jump about with every step)
     _b.set(-0.36, 1.32, 0.5).multiplyScalar(lead.tall).applyQuaternion(r.quaternion).add(r.position), at.lerp(_b, 0.6);

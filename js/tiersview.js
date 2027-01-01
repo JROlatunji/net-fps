@@ -11,7 +11,6 @@ import { D, SHORT } from './doomed.js';
 import { BURNS, BURN_GATES, BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
 import { BigModule, FRONT, SEAT } from './bigmodule.js';
-import { Hovering } from './hovering.js';
 import { T as RULES } from './gunfight.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -242,7 +241,6 @@ export class TiersView {
       o.scale.multiplyScalar(k), o.position.sub(box.getCenter(V()).multiplyScalar(k)), this.magnet.add(o);
     }
     this.magnet.position.copy(at).setZ(Z(MODULE.z0) + FRONT.z), (this.magnet.visible = false), this.root.add(this.magnet);
-    this.brought = new Hovering(this.game, this.view, this.root); // (and till then it's with whoever's bringing it)
     // its field: loops of it, out and round and back
     this.lines = Array.from({ length: 9 }, (_, n) => {
       const a = (n / 9) * Math.PI * 2;
@@ -356,7 +354,7 @@ export class TiersView {
     const plugged = hill || won;
     this.module.update(this.k, { on: plugged, back: hill && k.bk, ready: waiting }, time);
     this.magnet.visible = plugged;
-    this.bring(k.mg, act === 'late' || won, plugged, dt, time);
+    this.load(plugged, dt);
     if (plugged) (this.magnet.rotation.z += dt * (0.6 + 7 * this.k)), this.magnet.scale.setScalar(1 + 0.35 * this.k + 0.03 * Math.sin(time * 30) * this.k);
     this.lines.forEach((m, n) => { m.visible = plugged; if (plugged) (m.rotation.z = time * (0.3 + 0.5 * this.k) * (n % 2 ? 1 : -1)), m.scale.setScalar((0.5 + 1.5 * this.k) * (0.8 + 0.3 * ((time * 0.7 + n / 9) % 1))), (m.material.opacity = (0.2 + 0.6 * this.k) * (1 - ((time * 0.7 + n / 9) % 1))); });
     (this.halo.visible = true), this.halo.position.copy(this.at).setZ(this.at.z + 0.9), this.halo.scale.setScalar(waiting ? 5 + 1.6 * Math.sin(time * 5) : 3.4 + 9 * this.k ** 1.5), (this.halo.material.opacity = 0.75);
@@ -378,32 +376,12 @@ export class TiersView {
     this.sparkle.instanceMatrix.needsUpdate = true;
     void game;
   }
-  // The magnet, on its way up there: by whoever's got it, so everybody can see who that is; and in the corner of your eye, if it's you. Whoever gets to the plug first, it's off, from wherever it is, and straight in
-  bring(who, over, plugged, dt, time) {
-    const { game, brought: o } = this;
-    if (plugged) {
-      this.flown = (this.flown ?? 0) + dt;
-      const u = soft(this.flown / 0.7), seat = _p.copy(this.at).setZ(Z(MODULE.z0) + FRONT.z);
-      if (this.was && u < 1) this.magnet.position.lerpVectors(this.was, seat, u), (this.magnet.position.y += 1.6 * Math.sin(Math.PI * u)), this.magnet.scale.multiplyScalar(mix(0.2, 1, u));
-      else this.magnet.position.copy(seat);
-      return o.hide();
-    }
-    this.flown = 0;
-    const m = game.lastView?.[who];
-    if (over || !m) return o.hide(), void (this.was = null);
-    const cam = game.camera;
-    const mine = !game.obs && who === game.net?.myId;
-    const call = clamp((Z(0) - m.z) / 64); // (it knows when it's getting nearer)
-    if (mine) {
-      const wide = Math.tan((cam.fov * Math.PI) / 360);
-      _p.set(-Math.min(0.5, wide * cam.aspect * 0.5), -0.02 - wide * 0.16 + 0.008 * Math.sin(time * 2.3), -0.6).applyQuaternion(cam.quaternion).add(cam.position);
-      o.put(_p, 0.06, time, { call, glow: 0.19, bright: 0.4 });
-    } else {
-      const at = this.view.where?.(who) ?? m, yaw = m.yaw ?? 0;
-      _p.set(at.x - Math.cos(yaw) * 0.55 - Math.sin(yaw) * 0.2, at.y + 1.75 + 0.07 * Math.sin(time * 2.3), at.z + Math.sin(yaw) * 0.55 - Math.cos(yaw) * 0.2);
-      o.put(_p, 0.36, time, { call, glow: 1.5 + 0.8 * call });
-    }
-    (this.was ??= V()).copy(_p);
+  // The magnet's in somebody's pocket till then (the Groom, Jan 1: you don't see it with anybody). Whoever gets there first, out it comes, and straight in
+  load(plugged, dt) {
+    this.flown = plugged ? (this.flown ?? 9) + dt : 9; // (9: it's been in there a while, if you've only just got here)
+    const u = soft(this.flown / 0.7), seat = _p.copy(this.at).setZ(Z(MODULE.z0) + FRONT.z);
+    this.magnet.position.copy(seat);
+    if (u < 1 && this.pocket) this.magnet.position.lerpVectors(this.pocket, seat, u), (this.magnet.position.y += 1.2 * Math.sin(Math.PI * u)), this.magnet.scale.multiplyScalar(mix(0.05, 1, u));
   }
   // The numbers
   tell(s, won) {
@@ -478,7 +456,7 @@ export class TiersView {
       view.hear('shieldBreak', 1.5, 0, 0.55, { x: 0, z }), view.hear('bell', 0.9, 0.1, 1.5, { x: 0, z }), view.hear('sdRumble', 0.6, 0, 1.5, { x: 0, z }), (game.shake = Math.max(game.shake ?? 0, 0.4));
       return true;
     }
-    if (e.what === 'plug') { view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
+    if (e.what === 'plug') { const at = view.where(e.p); (this.pocket = at ? V(at.x, at.y + 1, at.z) : null), (this.flown = 0); view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
     if (e.what === 'charged') {
       // (and that's it: the music stops, dead. Silence, and a cake)
       const s = game.sound;
@@ -561,7 +539,7 @@ export class TiersView {
   }
   dispose() {
     this.reset();
-    this.doom?.dispose(), this.got?.dispose(), this.haul?.dispose(), this.brought.dispose();
+    this.doom?.dispose(), this.got?.dispose(), this.haul?.dispose();
     for (const o of this.own) o.dispose?.();
     this.root.removeFromParent();
   }

@@ -42,7 +42,7 @@ assert.ok(JSON.stringify(tb).length < 120, 'not much to send');
 // and who gets the magnet, if Jamal's not with you: whoever was quickest, and nobody's bot if there's anybody real
 assert.equal(quickest(w), 'late');
 P('late').bot = true, assert.equal(quickest(w), 'a'), delete P('late').bot;
-w.dir.lead = 'b', assert.equal(carrier(w), 'b', 'the magnet, in the last fight');
+w.dir.lead = 'b', assert.equal(carrier(w), 'b', 'the magnet, on the way to the last fight');
 w.groom = 'c', assert.equal(carrier(w), 'c', 'but Jamal, if he is here'), (w.groom = 'gone'), assert.equal(carrier(w), 'b'), (w.dir.lead = 'gone'), assert.equal(carrier(w), 'a', 'and there is always somebody'), (w.groom = undefined);
 // never more than eight on it
 for (let n = 0; n < 6; n++) addPlayer(w, 'more' + n, undefined, 'mother'), ids.push('more' + n);
