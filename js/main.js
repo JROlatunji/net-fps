@@ -195,6 +195,12 @@ function showStarts() {
     }
     return [h, row];
   }));
+  const title = Object.assign(document.createElement('h3'), { textContent: 'Level 4 · Bridezilla · Draft' });
+  const row = document.createElement('div');
+  const play = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Open playtest' });
+  play.onclick = () => location.assign('level-4.html');
+  row.append(play);
+  document.getElementById('starts').append(title, row);
 }
 showStarts();
 

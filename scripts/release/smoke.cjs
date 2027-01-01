@@ -1,8 +1,13 @@
 // A TV hosting and a guest over WebRTC, bots playing a random city, then another game: any page error shows in `bad`.
 // node scripts/release/smoke.cjs <url of a served dist/> [folder for screenshots]
 const {chromium}=require('playwright');(async()=>{const args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns','--disable-background-timer-throttling','--disable-renderer-backgrounding'];
-const b=await chromium.launch({args,proxy:{server:process.env.HTTPS_PROXY,bypass:'127.0.0.1'}});const bad=[];
-const open=async(n,w=300,h=170)=>{const p=await(await b.newContext({viewport:{width:w,height:h}})).newPage();p.on('pageerror',e=>bad.push(n+e.stack.slice(0,300)));await p.goto((process.argv[2]||'http://127.0.0.1:8123/'));await p.waitForFunction(()=>window.__game?.stats.frames>1,null,{timeout:60000});return p};
+const b=await chromium.launch({args,executablePath:process.env.CHROMIUM,proxy:{server:process.env.HTTPS_PROXY,bypass:'127.0.0.1'}});const bad=[];
+const open=async(n,w=300,h=170)=>{const p=await(await b.newContext({viewport:{width:w,height:h}})).newPage();// Local smoke pages cannot request production TURN credentials. When a
+// loopback relay is supplied, keep the same PeerJS signalling and WebRTC checks.
+if(process.env.LOCAL_TURN_PASSWORD && process.argv[2]?.startsWith('http://127.0.0.1:')){
+  await p.route('https://party-relay.olatunji-jamal.workers.dev/',route=>route.fulfill({json:{iceServers:[{urls:'turn:127.0.0.1:3478?transport=tcp',username:'smoke',credential:process.env.LOCAL_TURN_PASSWORD}]}}));
+}
+p.on('pageerror',e=>bad.push(n+e.stack.slice(0,300)));await p.goto((process.argv[2]||'http://127.0.0.1:8123/'));await p.waitForFunction(()=>window.__game?.stats.frames>1,null,{timeout:60000});return p};
 const tv=await open('tv',960,540);await tv.evaluate(()=>document.querySelector('[data-action="roomWatch"]').click());await tv.waitForFunction(()=>__game.net?.code,null,{timeout:30000});const code=await tv.evaluate(()=>__game.net.code);
 const g=await open('g');await g.evaluate(c=>{document.querySelector('[data-room-form] [name=code]').value=c;document.querySelector('[data-room-form]').requestSubmit()},code);await g.waitForFunction(()=>__game.net?.entities()['d:0'],null,{timeout:30000});await g.waitForTimeout(1500);
 const map=(p)=>p.evaluate(()=>[__game.net.entities()['d:0'].map,__game.mapN,__game.scenery===__game.block.scenery,__game.scenery.arrows?.length,__game.city.children.length]);

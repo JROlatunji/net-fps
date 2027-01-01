@@ -6,14 +6,17 @@
     "start": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "test": "node scripts/test-m1.mjs",
-    "test:sim": "node scripts/test-sim.mjs"
+    "test:sim": "node scripts/test-sim.mjs",
+    "brawl": "npm run build && node scripts/lan-party.mjs"
   },
   "dependencies": {
     "@net-mesh/browser": "0.47.0",
     "peerjs": "1.5.5",
+    "planck": "1.4.2",
     "three": "0.187.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "ws": "8.19.0"
   }
 }

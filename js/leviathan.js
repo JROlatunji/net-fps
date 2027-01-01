@@ -62,7 +62,7 @@ export class Leviathan extends YogSausoth {
     return to.set(mix(REST.x, h.x, near) + one(0) + 5 * sway * Math.sin(T * 0.7 + s * 9), mix(REST.y, h.y, near) + one(1) + 5 * sway * Math.sin(T * 0.9 - s * 8) + this.lean * 6 * Math.sin(clamp((s - 0.5) * 2) * Math.PI), mix(REST.z, h.z, near) + one(2) + 4 * sway * Math.cos(T * 0.6 + s * 7), fat * HEAD);
   }
   // move, t: which of MOVES, and s into it. Gives how hard it's landing, 0 to 1
-  act(T, move, t) {
+  act(T, move, t, markedHand=null) {
     const [long, hit] = MOVES[move];
     const end = soft((long - t) / 0.7);
     const wind = soft(t / Math.max(0.2, hit * 0.75)) * (1 - soft((t - hit * 0.8) / 0.25)) * end;
@@ -80,6 +80,7 @@ export class Leviathan extends YogSausoth {
     if (move === 'reel') { const k = Math.exp(-t * 0.9) * end + 0.15 * end; this.at.x += 13 * k, (this.at.y += 7 * k * Math.sin(t * 5)), (o.spread = mix(o.spread, 0.25, end)), (o.wake = 0.4), (o.open = 0.6 * k), (o.hurt = Math.exp(-t * 4)); }
     if (move === 'roar') (this.at.y += 3 * on), (this.at.x -= 3 * on), (o.open = mix(o.open, 1, on)), (o.spread += 0.3 * on), (o.glow += on);
     if (move === 'die') { const k = soft(t / long); (o.open = mix(1, 0.3, k)), (o.spread = mix(1, -0.1, k)), (o.wake = 1 - soft(t / 3)), (o.hurt = 0.6 * (0.5 + 0.5 * Math.sin(t * 30)) * (1 - k)), (o.glow = 1 + 3 * soft((t - 1) / 2)), this.at.y -= 26 * k * k, (this.at.x += 10 * k); }
+    if(markedHand)this.claws[0].copy(markedHand);
     this.set_({ T, grown: 1, much: 0.55, lamp: 1, ...o });
     this.fork.forEach((m, k) => { m.position.copy(this.claws[k]), _v.copy(this.claws[k]).sub(_w.set(this.at.x + 8, this.at.y + 8, this.claws[k].z * 0.4)).normalize(), m.quaternion.setFromUnitVectors(_up, _v), m.scale.setScalar(1.15); });
     return on;

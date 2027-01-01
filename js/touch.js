@@ -1,3 +1,8 @@
+export function stickPoint(e){
+  return document.body.classList.contains('boss-game') && innerHeight>innerWidth
+    ? [e.clientY,innerWidth-e.clientX] : [e.clientX,e.clientY];
+}
+
 // Phone controls (imported by main.js, read by game.sampleInput). Twin-stick, landscape:
 // a move stick that appears wherever the left thumb lands (pushed all the way
 // = sprint), drag on the right half to look, and buttons under the right
@@ -92,7 +97,8 @@ export class TouchControls {
     g.pitch = Math.max(-1.56, Math.min(1.56, g.pitch - dy * fine));
   }
 
-  bindStick(zone) {
+  bindStick(zone,verticalOnly) {
+    // Invert the portrait fallback rotation before measuring stick travel.
     let ox = 0;
     let oy = 0;
     zone.addEventListener('pointerdown', (e) => {
@@ -100,22 +106,27 @@ export class TouchControls {
       e.preventDefault();
       zone.setPointerCapture(e.pointerId);
       this.stickId = e.pointerId;
-      ox = e.clientX;
-      oy = e.clientY;
+      [ox,oy]=stickPoint(e);
       this.base.style.transform = `translate(${ox}px, ${oy}px)`;
       this.knob.style.transform = 'translate(0px, 0px)';
+      this.base.style.removeProperty('--throw');
       this.base.classList.add('on');
     });
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.stickId) return;
-      let dx = e.clientX - ox;
-      let dy = e.clientY - oy;
+      const [x,y]=stickPoint(e);
+      // Project before clamping so sideways drift cannot reduce the lift.
+      let dx=verticalOnly?.()?0:x-ox,dy=y-oy;
       const len = Math.hypot(dx, dy);
       if (len > STICK_RADIUS) {
         dx *= STICK_RADIUS / len;
         dy *= STICK_RADIUS / len;
       }
       this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      if(document.body.classList.contains('boss-game')){
+        this.base.style.setProperty('--bearing',Math.atan2(dy,dx)+'rad');
+        this.base.style.setProperty('--throw',Math.hypot(dx,dy)+'px');
+      }
       this.move.x = dx / STICK_RADIUS;
       this.move.y = -dy / STICK_RADIUS;
     });

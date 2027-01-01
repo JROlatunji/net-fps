@@ -80,9 +80,8 @@ const assets = new Map();
 
 // Load every model (in parallel). Resolves with the number loaded; a model
 // that fails is left out (the game draws its old figure for it).
-export async function loadCast(base = 'models/roster/') {
+export async function loadCast(base = 'models/roster/', ids = Object.keys(CAST_FILES)) {
   const loader = new GLTFLoader();
-  const ids = Object.keys(CAST_FILES);
   const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${id === 'groom' ? '?v=hair1' : ['bestman', 'firstperson'].includes(id) ? '?v=bottles1' : id === 'exHands' ? '?v=claws1' : id === 'maidHands' ? '?v=rose2' : ['maid','flower','ex'].includes(id) ? '?v=women8' : id === 'ring' ? '?v=pendant1' : ''}`)));
   results.forEach((r, n) => {
     if (r.status === 'fulfilled') assets.set(ids[n], prepare(ids[n], r.value));

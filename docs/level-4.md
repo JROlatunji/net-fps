@@ -1,18 +1,76 @@
 # Level 4: Yog-Sausoth
 
-The last level of the whole game (his, Dec 29). **There's no level yet: only the two of them, made and put by.** Nothing in the game uses them.
+## The Covenant · eight-player walking practice
 
-## What he's said
+Open `combine.html` for the playable prototype. It runs separately from the campaign. Each player gets a 15-second transformation sequence of their own powered suit folding into a limb, sword or shield. After the personal crest, all eight pieces hover apart around the suspended chassis. The thighs, boots, arms and equipment lock in pairs before the machine lands. Tap or press a key as the offline sequence starts to enable sound. The TV camera follows the Groom into the right shoulder.
+
+### Bridezilla
+
+Open `combine.html?boss` for solo play or `combine.html?lan&boss` for a room. Grace sits in the helmet and calls in eight tank pilots. Each dinosaur head and pair of tracks travels with its cockpit into the finished machine. The knees absorb the landing, the skirt panels open and the camera turns into the fight. In solo play you start on shield. Tap a seat or a numbered badge to change roles. Use WASD, the arrow keys or the movement stick on the left.
+
+`js/bridal-rig.js` builds the rigid shells in joint space. `js/bridal-fold.js` moves tank parts onto the arm, leg and weapon mounts. `js/bridal-train.js` articulates the skirt. The boss keeps the existing physics, seat mapping and weapon reach. `js/brawl-view.js` blends the landing and salute back to the simulated pose before control starts at 15 seconds.
+
+Build the portable version with `node scripts/build-practice.mjs boss Bridezilla.html`. Run `node scripts/test-bridal-rig.mjs` to check pivots, boot contact and reach, then `node scripts/test-bridezilla.mjs Bridezilla.html` for the offline reveal, touch and keyboard controls.
+
+### Walking practice
+
+The white practice arena has a flat starting circle, rolling hills in both directions and markers ten metres apart. The counter tracks signed displacement from the start. There are no enemies, damage or time limits.
+
+### Playing together
+
+Run `npm ci` and `npm run brawl` on one computer. On a trusted local network, open the address printed by the server on each device. The root redirects to `/combine.html?lan`. Use **Host a game** for a playing host or **Host as observer (TV)** for a shared screen with eight separate controllers. Join using the four letters on the host screen, then the host presses **Play**. Keep the host tab visible. On a static build, `combine.html` without `?lan` uses PeerJS and the game's relay configuration.
+
+Players get the next vacant seat in join order. The highlighted portrait shows your role. Vacant seats have dim portraits and basic helpers. Solo defaults to the right hip. All eight human seats stay under their owners' control even when they let go. Disconnecting frees the seat.
+
+| Order | Role | Up / down | Left / right |
+| --- | --- | --- | --- |
+| 1 and 3 | Right and left hips | Swing thigh forward / back | — |
+| 2 and 4 | Right and left knees | Bend / straighten | Tilt foot |
+| 5 | Right arm | Swing shoulder forward / back | Extend / curl elbow |
+| 6 | Sword | Raise / lower blade | Draw back / thrust |
+| 7 | Left arm | Swing shoulder forward / back | Extend / curl elbow |
+| 8 | Shield | Aim high / low | Pull in / push out |
+
+Each arm pilot moves the whole arm and hand. The sword pilot controls angle and reach relative to the right hand. The shield pilot sets the direction of the guard independently of the left hand. The weight of each piece and its contact with the ground feed back through the arm. Try lifting the sword arm while your partner lowers the blade for a level thrust.
+
+The shield is 8.25 metres tall. Release the stick to guard straight ahead. Hold up or down to cover high or low, or push diagonally forward for a 45° guard. Push right to extend or left to pull in. The two cyan arrows show the actual direction of the shield as it moves under load. Only the shield pilot sees them.
+
+In Solo, pause with Escape or the existing pause button. Use left and right or swipe horizontally while paused to switch roles. Resume with Escape or **Resume**. The standalone HTML opens on your transformation. To replay it, pause, quit to the menu and choose **Solo**.
+
+To try a role on your own, open `/combine.html?lan&seat=sword` and choose **Solo**. Replace `sword` with `shield`, `right-arm` or `left-arm` to switch roles. The legs wait for a leg pilot, so you can practise the arm movements standing still. Multiplayer uses join order regardless of the link.
+
+Use Level 1's movement stick, WASD or arrow keys. To step, bend one knee and swing that thigh forward while the opposite foot stays planted. Straighten the knee before shifting weight. Swap sides. In Solo, try a four-count rhythm on the right hip. Push forward for one beat, release for one beat, then pull back for two beats. Aim for one beat every 0.9 seconds (about 67 BPM). The helpers start when you move a leg. A fall cuts joint power for about two seconds before the machine stands up on the slope.
+
+The host runs the 17 rigid bodies, 14 hinges and two sliding joints at 90 Hz in the vertical plane. Gravity is 10 m/s², with limited drive torque and a slower swing for each joint. A strong boot contact sends its time, position and strength to each screen for the low thud, dust and camera reaction. Traction and collisions move the machine. The ground mesh and contact surface share the same height samples in `js/hills.js`. Open `combine.html?practice` to go straight to solo walking for testing.
+
+Build a standalone offline copy with `node scripts/build-practice.mjs shield dist/Shield.html` after installing dependencies and building. The first argument is the initial seat, for example `right-arm`. Open the resulting file in a current browser with WebGL 2. All eight pilots and their textures are embedded. The network lobby is only available in the regular build. Run `node scripts/test-practice-html.mjs dist/Shield.html` to check keyboard and touch input with networking disabled.
+
+After building, run `node scripts/test-ragdoll.mjs` for physics and `node scripts/test-brawl-room.mjs` for the eight-seat LAN room, including keyboard and touch. Browser tests use Playwright and accept `CHROMIUM` for a local executable.
+
+## Earlier combination study
+
+Run `npm run build`, serve `dist/` and open [combine.html?film](../combine.html?film). Tap or press Space to pause, resume or replay. Drag to orbit, use the arrows to step a quarter second and Home to restart.
+
+- `combine.html?film` plays the 18.5-second eight-player cut. Jamal forms the head and torso, the Best Man and DJ form the arms, and the Ex and Father of the Bride form the legs. The Maid of Honour and Florist deploy the wings. The Ring Bearer locks the chest plate into place. Open `combine.html?t=18.5` to orbit the finished model.
+- `combine.html?crew=groom,bestman,dj,ex,ring` plays the five-player formation.
+- `combine.html?crew=groom,bestman,dj,ex,ring,maid,photo,manager,caterer,flower,mother,bartender,crasher` shows every character.
+- `combine.html?crew=flower&t=16.5` opens on the final solo pose. Any time in seconds works.
+
+This is a new model and rig (`js/covenant.js`). The scene uses the powered suits from level 3. Jamal takes the centre if present. The next four players form the gauntlets and boots. With eight players, the last three seats belong to the two wings and the chest lock. Other party sizes use the fan behind the helmet for additional players. Unoccupied limbs use ivory armour.
+
+For a match roster, import `Combine` from `js/combine.js` and create `const show = new Combine(game)` after the cast loads. Add `show.root` to the scene and call `show.at(seconds)` using the shared clock until `show.duration`. The standalone viewer supplies its own roster and camera. Test one, five, eight and sixteen players with `node scripts/test-combine.mjs` after building.
+
+## Earlier direction
 
 - You fight Yog-Sausoth, **as a team**. (That's its name: his pick. It was Dogithuluru.)
 - **All of you combine into one giant to do it**, like the picture he sent: a robot whose limbs are five others, with an animal's head on each fist and foot.
 - **It's in the atmosphere, on the way back to Earth.**
-- **Level 3 ends with the station turning into Yog-Sausoth.** Combining is the **start of level 4**, and it isn't to be done yet.
+- **Level 3 ends with the station turning into Yog-Sausoth.** Combining is the **start of level 4**.
 - **The fight's gameplay: don't script it.** (There was a scene of it, to look at. He had it out: `git show d74b7cd:js/duel.js`.)
 - **Yog-Sausoth's the long one from the end of level 3, not one that stands up like a person** (“less Eldritch”, Dec 29: he saw both and likes this one much better). Whatever makes it easier to fight, it stays that strange. (The other: `git show 15e321d:js/colossus.js`.)
 - **No faces floating about in space by themselves** (“illogical”): when you combine, each head comes in on the limb it's part of.
 
-## What there is (how it looks is Claude's, NOT approved)
+## Earlier models (unused in the combination study)
 
 | | |
 |---|---|
@@ -42,6 +100,5 @@ So nobody can do it by themselves: the legs make the opening, the left arm holds
 
 ## To ask him
 
-1. Is everybody a part of the giant for the whole fight? Or do you start as yourselves, and combine when it's nearly got you?
-2. What happens when you win: does it end on the ground, at the wedding?
-3. The giant's name.
+1. What happens when you win: does it end on the ground, at the wedding?
+2. The giant's name.

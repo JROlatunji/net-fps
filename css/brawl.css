@@ -1,0 +1,190 @@
+#brawl { position:fixed; inset:0; pointer-events:none; color:#fff3d0; font:bold clamp(12px,1.4vw,19px) monospace; text-transform:uppercase; user-select:none; }
+#brawl [hidden] { display:none!important }
+#brawl button,#brawl input { pointer-events:auto; box-sizing:border-box; cursor:pointer; font:inherit; color:inherit; background:#161732; border:2px solid #777595; border-radius:3px; min-height:36px; text-transform:inherit; touch-action:none; }
+#brawl button:hover:enabled,#brawl button:focus-visible {border-color:white; color:white; background:#34366a}
+#brawl button.gold,#brawl button.on { color:#171326; background:#ffcc50; border-color:#fff0a6 }
+#brawl header {display:flex; justify-content:space-between; align-items:center; padding:2vh 3vw; color:#293955; letter-spacing:.06em}
+#brawl #room {position:absolute; left:50%; transform:translateX(-50%); color:#096a84; font-size:1.5em}
+#brawl[data-phase="link"] footer {display:none}
+#brawl footer {position:absolute; bottom:0; width:100%; padding:0 1vw 1vh; box-sizing:border-box; background:linear-gradient(transparent,#080623aa 27%,#080623 100%)}
+#brawl #menu,#brawl form,#brawl #commands {display:flex; gap:8px; align-items:center; justify-content:center}
+#brawl #menu {padding:1vh 0 4vh; flex-wrap:wrap}
+#brawl #menu button,#brawl input {padding:.72em 1.24em; box-shadow:0 4px #030318}
+#brawl input {width:7ch; text-align:center; padding-inline:.4em; letter-spacing:.09em; background:#080822; cursor:text}
+#brawl #commands {justify-content:flex-end; font-size:clamp(11px,1vw,15px); margin-bottom:3px; text-shadow:1px 1px #080622}
+#brawl #commands button {min-height:26px}
+#brawl #status {margin-right:auto;color:white}
+#brawl:is([data-phase="fight"],[data-phase="paused"]) #status {
+  padding:3px 7px; background:#101123ed; color:#fff3d0; border-left:3px solid #ffcc50;
+}
+#brawl #result {position:absolute; top:41%; width:100%; font:italic 1000 7vw sans-serif; text-align:center; text-shadow:0 5px #100822; color:#ffce55}
+#roster {display:flex; gap:4px; justify-content:center; align-items:center}
+#roster div {display:flex; align-items:center; flex:1; gap:5px; min-width:0; background:#101123df; font-size:clamp(10px,1vw,16px); border-bottom:3px solid #77798f; padding:4px}
+#roster img {width:2.3em; height:2.3em; object-fit:cover}
+#roster .on {border-color:#71fcea}
+#roster .bot {opacity:.56}
+#roster .mine {color:#171326; background:#ffcc50}
+#roster .mine.on {background:#a3ffe5}
+#brawl .touch-move {position:absolute; inset:0 55% 0 0; pointer-events:auto; touch-action:none}
+#brawl .stick-base, #brawl .stick-knob {position:absolute; border:2px solid #fffc; border-radius:50%; background:#ffffff25}
+#brawl .stick-base {top:-58px;left:-58px;width:112px;height:112px;opacity:0}
+#brawl .stick-base.on {opacity:1}
+#brawl .stick-knob {inset:35px}
+#brawl [data-touch="pause"] {position:absolute;top:66px;left:16px;width:40px;height:40px}
+@media(max-width:860px) {
+  #roster div {justify-content:center}
+  #roster span {display:none}
+  #brawl #menu button,#brawl input {padding:0.5em 0.8em}
+}
+
+.crew {
+  --gold:#ffcf58; --teal:#6bf5da; --ink:#0c1930f2;
+  position:absolute; inset:0; pointer-events:none;
+  font:600 clamp(12px,1.65vmin,16px)/1.3 system-ui,sans-serif;
+  text-transform:none;
+}
+#brawl:not([data-phase="fight"]) .in-room {display:none}
+.crew-panel,.knee-keys,.crew-mode {
+  position:absolute; border-radius:.8em; color:#ebf2ff; background:var(--ink);
+  box-shadow:0 3px 12px #10253f26;
+}
+.crew-panel {top:2.5%;left:1.5%;width:12.1em;padding:.8em}
+.crew-panel:nth-child(2) {left:auto;right:1.5%}
+.in-room .crew-panel {top:10%}
+.crew-panel strong,.crew-panel div {display:flex;align-items:center;justify-content:space-between}
+.crew-panel strong {text-transform:uppercase;letter-spacing:.09em;padding-bottom:.55em;border-bottom:1px solid #ffffff36}
+.crew-panel em {font:700 .85em system-ui;letter-spacing:.04em;color:#a9bad4}
+.crew-panel em:before {content:'';display:inline-block;width:.58em;height:.58em;background:currentColor;border-radius:100%;margin-right:.42em}
+.crew-panel .planted,.crew-panel .active b {color:var(--teal)}
+.crew-panel div {height:1.9em;color:#c3d0e5}
+.crew-panel div:nth-child(4){border-top:1px solid #ffffff26;margin-top:.28em}
+.crew-panel span {text-transform:capitalize}
+.crew-panel b {color:#98abc7;font-weight:600}
+.crew-panel .pilot {background:#ffcd581c;padding:0 .4em;margin:0 -.4em;border-radius:.3em}
+.crew-panel .pilot,.crew-panel .pilot b {color:var(--gold)}
+.crew-panel .pilot span:after {content:' YOU';font-size:.72em;font-weight:800;letter-spacing:.05em}
+.crew-mode,.knee-keys {left:50%;transform:translateX(-50%);white-space:nowrap}
+.crew-mode {top:2.5%;padding:.62em 1em;font-size:.92em;letter-spacing:.06em;text-transform:uppercase}
+.knee-keys {bottom:2.4%;display:flex;gap:1.5em;padding:.66em 1.1em}
+.knee-keys b {font:800 1.1em monospace;color:var(--gold);margin-right:.5em}
+@media(max-height:490px),(max-width:620px){
+  .crew {font-size:11px}
+  .crew-panel {width:10.6em;padding:.55em}
+  .crew-panel div {height:1.6em}
+}
+@media(max-width:550px){
+  .crew-mode {top:calc(2.5% + 11.8em)}
+  .knee-keys {bottom:5%}
+}
+@media(max-height:400px){
+  .crew {font-size:10px}
+  .crew-mode {display:none}
+  .in-room .crew-panel {top:12%}
+  .in-room .crew-panel:first-child {left:56px}
+}
+
+/* Seat numbers correspond to join order in the multiplayer room. */
+.limb-map {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#brawl[data-phase]:not([data-phase="fight"]) .limb-map {display:none}
+.limb-map,.crew-panel div {--seat:#c2d4ef;--badge:#0a1933}
+.limb-map .driving,.crew-panel .active {--seat:#6bf5da;--badge:#0b3842}
+.limb-map .own,.crew-panel .pilot {--seat:#ffd154;--badge:#37260b}
+.limb-map path {fill:none;stroke:var(--seat);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.82;filter:drop-shadow(0 1px 1px #081531)}
+.limb-map circle {fill:var(--badge);stroke:var(--seat);stroke-width:1.8}
+.limb-map text {fill:var(--seat);text-anchor:middle;font:800 12px system-ui}
+.crew-panel i {display:inline-grid;place-items:center;font:800 .85em system-ui;width:1.4em;height:1.4em;margin-right:.45em;border-radius:50%;background:var(--badge);color:var(--seat);box-shadow:0 0 0 1px var(--seat)}
+.crew-panel {width:13em}
+@media(max-width:620px),(max-height:490px){.crew-panel{width:11.6em}}
+
+.free-play [data-seat] {pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.free-play .crew-panel [data-seat]:is(:hover,:focus-visible) {background:#ffffff26;border-radius:.3em}
+.free-play .limb-map [data-seat]:hover circle {stroke:white;stroke-width:3}
+.free-play .limb-map {z-index:1}
+.free-play .crew {z-index:2}
+@media(pointer:coarse) and (min-height:540px){
+  .free-play .crew-panel div {height:2.7em}
+  .free-play .crew-mode {top:calc(2.5% + 16.7em)}
+}
+
+.yog-status {position:absolute;top:2%;left:50%;transform:translateX(-50%);pointer-events:none;
+  background:#110f26f5;color:#fff6df;text-align:center;padding:.6em 1.25em;border-radius:.65em;
+  font:650 clamp(11px,1.7vmin,16px)/1.4 system-ui,sans-serif;min-width:15em;letter-spacing:.025em}
+.yog-status strong {text-transform:uppercase;letter-spacing:.14em}
+.yog-status div {display:flex;gap:4px;margin:.4em 0}
+.yog-status i {flex:1;background:#df3a60;height:.48em;transform:skew(-18deg)}
+.yog-status .current {background:#ffb748}
+.yog-status .out {background:#3a354b}
+.yog-status small {display:block;color:#87e8da;text-transform:uppercase}
+.boss-game .crew-mode {display:none}
+@media(max-width:550px) and (orientation:portrait) {.yog-status{top:24%;font-size:10px}}
+@media(max-height:450px) {.yog-status{top:1%;font-size:9px;padding:.35em .7em}}
+
+/* Keep one landscape coordinate system even in offline mobile browsers. */
+body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
+.boss-game .crew-mode {display:none}
+.boss-game .limb-camera {
+  position:absolute;pointer-events:none;box-sizing:border-box;
+  box-shadow:0 0 0 2px #ffcb55,0 4px 16px #02112a55;
+  background:linear-gradient(#071325cf,transparent 20%),
+    repeating-linear-gradient(0deg,#91ddff0c 0 1px,transparent 1px 20px),
+    repeating-linear-gradient(90deg,#91ddff0c 0 1px,transparent 1px 20px);
+  color:#ffda79;font:800 clamp(9px,1.4vmin,15px) system-ui;letter-spacing:.09em;
+  text-transform:uppercase;white-space:pre;padding:.35em .6em;
+}
+@media (orientation:portrait) {
+  body.boss-game {width:100dvh;height:100vw;inset:0 auto auto 100vw;transform-origin:0 0;transform:rotate(90deg)}
+  .boss-game canvas {width:100%;height:100%}
+  .boss-game .yog-status {top:2%;font-size:clamp(9px,2.4vw,16px)}
+  .boss-game .crew-panel div {height:1.7em}
+  .boss-game .knee-keys {bottom:2.4%}
+}
+@media(max-width:450px),(max-height:450px) {
+  .boss-game .crew {font-size:10px}
+  .boss-game .knee-keys {gap:.85em;padding:.6em}
+}
+.boss-game #brawl .stick-base.on::before {
+  content:'';position:absolute;top:calc(50% - 2px);left:50%;
+  width:var(--throw,0);height:4px;border-radius:2px;background:#ffcf58;
+  transform-origin:left center;transform:rotate(var(--bearing,0rad));
+  box-shadow:0 0 3px #102139;
+}
+.boss-game .crew-panel b[style*="--heading"]::before {
+  content:'';display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.32em;
+  background:currentColor;transform:rotate(var(--heading));
+  clip-path:polygon(0 40%,55% 40%,55% 10%,100% 50%,55% 90%,55% 60%,0 60%);
+}
+
+.bride-title {
+  position:absolute;left:50%;bottom:7%;transform:translateX(-50%);
+  pointer-events:none;text-transform:uppercase;text-align:center;
+  color:#fff8e4;font:1000 italic 8vmin/.98 system-ui,sans-serif;
+  letter-spacing:.12em;text-indent:.12em;
+  -webkit-text-stroke:.35vmin #381331;paint-order:stroke fill;
+  text-shadow:0 .48vmin #ac2453,0 .9vmin #381331,0 1vmin 2vmin #33042980;
+}
+.bride-title.reveal {bottom:2.4%;font-size:8.8vmin;letter-spacing:.025em;text-indent:.025em;animation:bride-impact .38s ease-out}
+
+@keyframes bride-impact {from{transform:translateX(-50%) scale(1.8);opacity:0}to{transform:translateX(-50%);opacity:1}}
+
+/* Gold is local, mint is a teammate, lilac is an assisting bot. */
+.limb-map .bot-move,.crew-panel .bot-move {--seat:#e2baff;--badge:#331659}
+.limb-map polygon {fill:var(--seat);stroke:#10172e;stroke-width:1.6;stroke-linejoin:round}
+.limb-map path.motion {stroke-width:5;filter:drop-shadow(0 0 2px #10172e)}
+.limb-map path:is(.driving,.bot-move,.own):not(.motion) {stroke-width:3;opacity:1}
+.boss-game .crew-panel div.active:not(.pilot) {background:#51ffe21a;color:var(--seat)}
+.boss-game .crew-panel div.bot-move {background:#bd79ff26;color:var(--seat)}
+.boss-game .crew-panel .bot-move b {color:var(--seat)}
+.boss-game .crew-panel .bot-move span:after {content:' BOT';font-size:.7em;font-weight:800}
+.boss-game .crew-panel .teammate span:after {content:' P';font-size:.7em;font-weight:800}
+.boss-game:has(.yog-status[data-team]) .knee-keys {display:none}
+
+#bride-modes {position:absolute;inset:0;pointer-events:none;font:800 clamp(13px,2.7vmin,24px) system-ui,sans-serif}
+#bride-modes [hidden] {display:none!important}
+#bride-modes nav {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:start;gap:1.8vmin;padding-left:7%;background:linear-gradient(90deg,#071328fa,#0a1734e6 32%,transparent 67%)}
+#bride-modes h1 {margin:0 0 3vmin;font:italic 1000 min(12vmin,7.3vmax)/1 system-ui;letter-spacing:-.065em;text-transform:uppercase;color:#fff4d4;text-shadow:0 .055em #b22c55,0 .105em #311d3e}
+#bride-modes button {pointer-events:auto;cursor:pointer;font:inherit;touch-action:manipulation;color:#fff3d9;background:#101e39ed;border:1px solid #7f9dbe;border-radius:4px;padding:.55em .85em}
+#bride-modes nav button {width:clamp(260px,38%,520px);text-align:left;padding:.86em;border-left:4px solid #ffbf4a}
+#bride-modes b {font:700 .83em monospace;margin-right:1.2em;opacity:.8}
+#bride-modes button:is(:hover,:focus-visible) {background:#ffca54;color:#131b32;outline:none;border-color:#fff1af}
+#bride-modes .mode-tools {position:absolute;bottom:2.5%;left:1.5%;display:flex;gap:.45em;font-size:clamp(11px,1.8vmin,16px)}
+#bride-modes .lesson {position:absolute;top:2.5%;left:50%;transform:translateX(-50%);padding:.65em 1em;border-bottom:3px solid #ffc341;background:#0a1935ed;white-space:pre;font-size:clamp(10px,2.3vmin,20px)}

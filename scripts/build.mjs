@@ -29,18 +29,22 @@ const leaf = join(root, 'node_modules', '@net-mesh', 'browser', 'dist');
 
 async function copyStatic() {
   mkdirSync(join(out, 'js'), { recursive: true });
+  copyFileSync(join(root, 'level-4.html'), join(out, 'level-4.html'));
+  let combine = readFileSync(join(root, 'combine.html'), 'utf8');
   // Keep the shared page URL stable while invalidating changed entry bundles.
   let html = readFileSync(join(root, 'index.html'), 'utf8');
   const build = createHash('sha256');
   for (const file of entries) {
     const version = createHash('sha256').update(readFileSync(join(out, file))).digest('hex').slice(0, 12);
     html = html.replace('"' + file + '"', '"' + file + '?v=' + version + '"');
+    combine = combine.replace('"' + file + '"', '"' + file + '?v=' + version + '"');
     build.update(version);
   }
   // The page itself can sit in a phone's cache for minutes after a deploy
   // (GitHub Pages serves it with max-age=600), still naming the old entry
   // bundles. So it asks for version.json past every cache and, if a newer
   // build is out, reloads once at a URL no cache has seen (?b=<build>).
+  writeFileSync(join(out, 'combine.html'), combine);
   const id = build.digest('hex').slice(0, 12);
   writeFileSync(join(out, 'version.json'), JSON.stringify({ v: id }) + '\n');
   const fresh = `<script>(()=>{const v='${id}';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>`;
@@ -61,6 +65,8 @@ async function copyStatic() {
   }
   // the picture on his welcome sign (js/wedding.js)
   copyFileSync(join(root, 'models', 'level-2', 'BrideFace.png'), join(out, 'models', 'level-2', 'BrideFace.png'));
+  mkdirSync(join(out, 'models', 'level-4'), { recursive: true }); // (Grace, for Bridezilla: js/grace-figure.js)
+  for (const file of ['Grace.glb', 'GraceFaces.png']) copyFileSync(join(root, 'models', 'level-4', file), join(out, 'models', 'level-4', file));
   mkdirSync(join(out, 'images', 'guests'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'guests'))) copyFileSync(join(root, 'images', 'guests', file), join(out, 'images', 'guests', file));
   mkdirSync(join(out, 'images', 'wedding'), { recursive: true });
@@ -118,7 +124,7 @@ async function copyStatic() {
   }
 }
 
-const entries = ['js/main.js', 'css/style.css', 'css/cultcall.css'];
+const entries = ['js/main.js', 'js/combine-view.js', 'css/brawl.css', 'css/style.css', 'css/cultcall.css'];
 const options = (dev) => ({
   absWorkingDir: root,
   entryPoints: entries,
