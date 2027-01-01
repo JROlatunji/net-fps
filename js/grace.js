@@ -695,20 +695,20 @@ Object.assign(LINES, {
 // Level 3's last fight again: the bubbles, and what Vurst does with them (overheard.js has when). That Grace says something about it is the Groom's (Dec 31: “There is an animation and grace commentary about Vurst eating a bubble and
 // becoming shielded”). The words are Claude's, NOT approved
 Object.assign(LINES, {
-  gulp1: ['Grace', 'The rest of them are hiding in those bubbles! Get inside one and smash the light in the middle!', 'determined'], // the first lot are nearly done with
-  gulp2: ['Grace', 'Is he eating that? He’s eating the bubble!', 'shocked'], // he's got his hands in it
-  gulp3: ['Grace', 'And now he’s wearing it! Shoot it off him!', 'panicked'], // it's on him
-  gulp4: ['Grace', 'He’s still hungry! Look where he’s looking, and get there first!', 'determined'], // it's off, he's on his knees, and there's another
-  gulp5: ['Grace', 'That was his! Oh, he did not like that!', 'relieved'], // somebody's popped it before he could have it
-  gulp6: ['Grace', 'That’s another one! Who keeps leaving them out for him?!', 'angry'], // and he's had another
+  gulp1: ['Grace', 'The rest of them are hiding in those bubbles, and you can’t shoot them from out there! Get inside one and break the light in the middle!', 'determined'], // the first lot are nearly done with
+  gulp2: ['Grace', 'The big one’s eating a bubble! He’s turning its light into armour!', 'shocked'], // he's got his hands in it
+  gulp3: ['Grace', 'He’s wearing that bubble! Nothing’s going to hurt him till you’ve shot it off!', 'panicked'], // it's on him
+  gulp4: ['Grace', 'He’s after another bubble! Try breaking the light inside before he gets to it, or he’ll have more armour!', 'determined'], // it's off, he's on his knees, and there's another
+  gulp5: ['Grace', 'You broke it before he could eat it, so he’s got no armour! Keep that up!', 'relieved'], // somebody's popped it before he could have it
+  gulp6: ['Grace', 'That’s another bubble he’s eaten, and every one makes him stronger! Try getting to them first!', 'angry'], // and he's had another
 });
 
 // And Fûtlong's Chaperones (gunfight.js has when; each only the first two goes). What they're for is the Groom's (Jan 1: “Grace has to provide some commentary about how he's being protected, and questions how can we remove his chaperones?”).
 // The words are Claude's, NOT approved
 Object.assign(LINES, {
-  look1: ['Grace', 'You can’t hurt him while his chaperones are shielding him! And your guns don’t work on them! So what does?', 'panicked'], // he's in, and they've got him covered
-  look2: ['Grace', 'Their shields are the same pink as his beam! Stand close together so his beams join up, and make him hit her with it!', 'determined'], // 20 s on, and nobody's worked it out
-  look3: ['Grace', 'That’s how you do it! His own beam kills his chaperones!', 'relieved'], // the first of them's gone
+  look1: ['Grace', 'Those smaller ones are shielding the big one, and each has a shield! Find a way to break the connection, it’s the only way to save the cake!', 'panicked'], // he's in, and they've got him covered
+  look2: ['Grace', 'The small one’s shield is the same colour as the big one’s beam! Try using that to break it!', 'determined'], // 20 s on, and nobody's worked it out
+  look3: ['Grace', 'It worked! His own beam broke the shield, and the connection! Now try it on the other one!', 'relieved'], // the first of them's gone
 });
 
 // Level 3's jumps: everybody who gets to the room at the bottom after the first (the first gets chk11). One each, till they've all been said (leapsrun.js). That there's one is the Groom's
@@ -730,11 +730,12 @@ Object.assign(LINES, {
 });
 
 // Level 3's last fight, his, Jan 2: when a beam of Fûtlong's goes off on a Chaperone and there weren't enough of you in it (bosses.js); and that your health comes back, if you leave off being hurt (overheard.js). The words are Claude's, NOT approved. Say what's
-// happening, and then what to do about it (his, of the first go at these and look1 to look3: “Better more explicitly clear voice lines”)
+// happening, and then what to do about it (his, of the first go at these and look1 to look3: “Better more explicitly clear voice lines”).
+// look1, look2, look4 and breath1 are his own words, near enough (Jan 2); and the rest of these, and gulp1 to gulp6, go by them: call them what you can see, the big one and the small ones, and not what we call them; try this, and not do this; and it's the cake
 Object.assign(LINES, {
-  look4: ['Grace', 'His beam hit her, but it was too weak to kill her! At least half of you need to stand together!', 'determined'],
-  look5: ['Grace', 'Still too weak! Get right next to each other, line her up, and jump clear before he fires!', 'angry'],
-  look6: ['Grace', 'Their shields are the same pink as his beam! Get his chaperone between you and him, and let him hit her!', 'determined'], // (look2, if you're on your own)
-  breath1: ['Grace', 'Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, your health comes back!', 'panicked'], // (under two fifths of it left)
-  breath2: ['Grace', 'Your health’s coming back! Any time you’re hurt, stay out of trouble for a few seconds and it fills right up!', 'relieved'], // (and it is)
+  look4: ['Grace', 'His beam hit the shield, but it was too weak to break it! Try standing together, so more of the beams combine!', 'determined'],
+  look5: ['Grace', 'It’s still too weak! Get closer together, line the beam up with the small one, and jump clear before it fires!', 'angry'],
+  look6: ['Grace', 'The connection’s broken! Nothing’s shielding the big one now, so shoot him before another one gets to him!', 'determined'], // the last of them's gone: he's open
+  breath1: ['Grace', 'Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, the light of the cake restores your health!', 'panicked'], // (under two fifths of it left)
+  breath2: ['Grace', 'There, the light of the cake’s healing you! It always will, if you can stay out of trouble for a few seconds!', 'relieved'], // (and it is)
 });

@@ -14,7 +14,7 @@ import { SAYS, lasts } from './doomed.js';
 import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 import { comeOut, muster, trickle, waves } from './ranks.js';
-import { postFor } from './gaze.js';
+import { postFor, tied } from './gaze.js';
 import { once } from './overheard.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
 
@@ -159,13 +159,16 @@ function futlong(world, V, dt, { many, next }) {
   if (!V.started) {
     (V.started = true), wakeBoss(world, V, 'futlong', many);
     const n = T.chaps[Math.min(8, many)];
-    V.called = 0, V.asked = V.hinted = V.praised = 0, call(world, V, n);
+    V.called = 0, V.asked = V.hinted = V.praised = V.opened = 0, call(world, V, n);
   }
   // (what Grace makes of it: grace.js look1 to look3)
   if (V.boss && !['come', 'dying'].includes(V.boss.do) && !V.boss.dead) {
     if (V.legT > 6.4 && !V.asked && !V.boss.undone) (V.asked = V.legT), once(world, V, 'look1');
-    else if (V.asked && !V.hinted && !V.boss.undone && V.legT > V.asked + 20) (V.hinted = 1), once(world, V, world.players.size > 1 ? 'look2' : 'look6');
-    if (V.boss.undone && !V.praised) (V.praised = 1), once(world, V, 'look3');
+    else if (V.asked && !V.hinted && !V.boss.undone && V.legT > V.asked + 20) (V.hinted = 1), once(world, V, 'look2');
+    // (one of them's gone: and is that all of them?)
+    const more = [...V.f.all.values()].some((f) => tied(V, f));
+    if (V.boss.undone && more && !V.praised && !V.opened) (V.praised = 1), once(world, V, 'look3');
+    if (V.boss.undone && !more && !V.opened && once(world, V, 'look6')) V.opened = 1;
   }
   // (each third of him that goes, he has some more of them out: so it's together, and apart, and together again)
   if (V.boss && !V.boss.dead && V.boss.do !== 'dying' && V.boss.stage > V.called) V.called = V.boss.stage, call(world, V, 1);

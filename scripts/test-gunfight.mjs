@@ -11,6 +11,8 @@ import { D, SAYS, lasts } from '../js/doomed.js';
 import { W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { NOPE } from '../js/guns.js';
+import { once } from '../js/overheard.js';
+import { LENGTHS } from '../js/voice-lengths.js';
 import { bossGone, wakeBoss } from '../js/bosses.js';
 import { chaperone, warded } from '../js/rites.js';
 import { CLEAN, aimAt, cleanly, looks, need, tied } from '../js/gaze.js';
@@ -466,6 +468,12 @@ const TESTS = {
     for (const q of [0, 1]) { void q; g.run(3), (g.w.fail = 0.05), g.run(0.5); const V = now(g.w); assert.equal(V.leg, 'middle'), near(V.clock, T.clocks[1], 1.5, 'and it starts again'), assert.equal(g.w.gates[VEIL_GATES[0]], 0); }
     Object.assign(now(g.w), { leg: 'futlong', started: true, rest: 0, clock: 170, boss: { what: 'futlong', dead: true, id: -1 } }), g.run(0.2), assert.equal(g.w.dir.tier, 2), near(now(g.w).clock, 170, 0.5, 'what you had left is yours');
     (g.w.fail = 0.05), g.run(0.5), assert.equal(now(g.w).leg, 'plug'), near(now(g.w).clock, T.clocks[2], 1.5, 'and from there');
+  },
+  // she doesn't talk over herself: the next waits for it, and if there's something newer by then it's that; twice a game, and no more
+  turns() {
+    const g = game(['groom'], 'bottom'); g.quiet(), (g.P(0).c.invincible = true); const said = () => g.seen.filter((e) => e.k === 'say' && /^(gulp|look|breath)/.test(e.id)).map((e) => e.id);
+    once(g.w, g.V, 'gulp2'), g.run(0.1), once(g.w, g.V, 'gulp3'), g.run(0.1), once(g.w, g.V, 'gulp6'), g.run(1), assert.deepEqual(said(), ['gulp2']);
+    g.run(LENGTHS.gulp2), assert.deepEqual(said(), ['gulp2', 'gulp6']), g.run(12), once(g.w, g.V, 'gulp6'), g.run(12), assert.equal(once(g.w, g.V, 'gulp6'), false), g.run(0.2), assert.deepEqual(said(), ['gulp2', 'gulp6', 'gulp6']);
   },
   // leave off being hurt and it comes back; and she says so, once when you're nearly done for and once as it does (his, Jan 2)
   breathing() {
