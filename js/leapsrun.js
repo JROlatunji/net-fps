@@ -14,6 +14,7 @@ import { COME, SHAFT, plunge, spat, stepPlunge } from './plunge.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 import { FRANKS, LASTS, dropped, ringed, stepRinged } from './ringed.js';
 import { stepTease } from './teases.js';
+import { packTimes, stepTimes } from './leapstimes.js';
 import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
@@ -252,6 +253,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   });
   shoot(world, d, dt, all);
   stepVows(V, world.time, who, { say, quiet });
+  stepTimes(d.t, all, (p) => inRoom(J, p.m)); // (the board in there)
   room(world, d, dt, all, who, { say, quiet, over });
 }
 
@@ -316,7 +318,7 @@ function room(world, d, dt, all, who, talk) {
   clearHorde(world.horde), talk.over();
 }
 
-export const packLeaps = (d) => {
+export const packLeaps = (d, all = []) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...packLetOut(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...packLetOut(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...packTimes(all) };
 };

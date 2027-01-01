@@ -504,3 +504,4 @@ errors, real frame rate.
 - Jan 1: **Grace tells you to listen to Ghrill, after three wrong portals** (his): as you come back out of the third, and every third after that; to everybody. `sing1` (Claude's words, NOT approved), `GUESSES` in `js/leapsrun.js`, `scripts/test-sing.mjs`.
 - Jan 1: **Fûtlong's beam is the Choir's wailing face, in magenta** (his): `js/gazefaces.js`.
 - Jan 1: **the platform at the bottom of the leap of faith's much smaller, so it's easier to miss** (his): 2.2 m by 2.2, from 4.6 by 5.2, and the leap's 2.4 m further to the near edge of it. The size is Claude's, NOT approved. Section 11 in `js/leaps.js`; its light and struts, `js/hub.js`.
+- Jan 1: **a board in the room at the bottom of the jumps, with everybody's time and falls** (his): quickest first, and whoever's still out there under them, live. `js/leapstimes.js` the numbers, `js/leapsboard.js` what you see, `scripts/test-board.mjs`. The look's Claude's, NOT approved.

@@ -1963,7 +1963,7 @@ export function packDirector(world) {
     ...(d.stage === 'ward' && d.q ? { q: packWard(d.q) } : {}),
     ...(['chem', 'bride'].includes(d.stage) && d.c ? { cm: packChem(d.c) } : {}),
     ...(d.stage === 'bride' && d.c ? { br: packBride(d.c) } : {}),
-    ...(d.stage === 'leaps' && d.lv ? { lp: packLeaps(d) } : {}),
+    ...(d.stage === 'leaps' && d.lv ? { lp: packLeaps(d, [...world.players.values()]) } : {}),
     ...(d.stage === 'decks' && d.dk ? { dk: packDecks(d) } : {}),
     t: Math.round(d.t * 10) / 10, ...(d.stage === 'nearly' && world.wait ? { wt: 1 } : {}),
     cp: world.checkpoint,
