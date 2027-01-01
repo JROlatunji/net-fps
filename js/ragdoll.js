@@ -10,8 +10,9 @@ const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 // How hard a crouched Bridezilla knee springs straight, and how deep the crouch.
-export const spring={torque:2300,deep:-.9};
-export const upright={gain:8000,damp:3000,max:4500};
+export const spring={torque:2000,deep:-.9};
+export const upright={gain:10000,damp:3000,max:6000};
+export const shortSwing={on:false};
 export const ankle={over:.3,speed:.1,reach:.3};
 
 // Grace's lean: how far and how fast she can bend, and how she chooses.
@@ -161,7 +162,7 @@ export class Brawl {
         [(i===0 ? -.55 : .15)+1.08*x,(i===0 ? .6 : .86)+(y<0 ? .65 : 1.01)*y,-.13*y] :
         [0.12+0.71*x,-0.23+(y<0?1.14:0.23)*y,0.11+0.69*z];
       // Keep the supporting bot hip beneath the body on long holds.
-      if(legAim && this.kneeStep && !hipAim && !(occupied & (1<<upper))){
+      if(legAim && this.kneeStep && shortSwing.on && !hipAim && !(occupied & (1<<upper))){
         goals[0]=x>0 ? .75 : x<0 ? -.18 : .12;
       }
       if (i<2) {
@@ -242,7 +243,9 @@ export class Brawl {
         if(legAim && k===1){
           const leg=i-2;
           if(y<=0 || j.getJointAngle()>-.3 || this.down || this.recovery)this.spring[leg]=false;
-          else if(j.getJointAngle()<spring.deep)this.spring[leg]=true;
+          // Only a crouch springs: both knees deep at once. A walking step
+          // bends one knee at a time and straightens it at the usual speed.
+          else if(j.getJointAngle()<spring.deep && this.motors[7].j.getJointAngle()<spring.deep && this.motors[10].j.getJointAngle()<spring.deep)this.spring[leg]=true;
           extend=this.spring[leg];
         }
         const power=legAim ? spring.torque : 8500;
