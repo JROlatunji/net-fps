@@ -354,6 +354,7 @@ export class TiersView {
     const plugged = hill || won;
     this.module.update(this.k, { on: plugged, back: hill && k.bk, ready: waiting }, time);
     this.magnet.visible = plugged;
+    this.load(plugged, dt);
     if (plugged) (this.magnet.rotation.z += dt * (0.6 + 7 * this.k)), this.magnet.scale.setScalar(1 + 0.35 * this.k + 0.03 * Math.sin(time * 30) * this.k);
     this.lines.forEach((m, n) => { m.visible = plugged; if (plugged) (m.rotation.z = time * (0.3 + 0.5 * this.k) * (n % 2 ? 1 : -1)), m.scale.setScalar((0.5 + 1.5 * this.k) * (0.8 + 0.3 * ((time * 0.7 + n / 9) % 1))), (m.material.opacity = (0.2 + 0.6 * this.k) * (1 - ((time * 0.7 + n / 9) % 1))); });
     (this.halo.visible = true), this.halo.position.copy(this.at).setZ(this.at.z + 0.9), this.halo.scale.setScalar(waiting ? 5 + 1.6 * Math.sin(time * 5) : 3.4 + 9 * this.k ** 1.5), (this.halo.material.opacity = 0.75);
@@ -374,6 +375,13 @@ export class TiersView {
     }
     this.sparkle.instanceMatrix.needsUpdate = true;
     void game;
+  }
+  // The magnet's in somebody's pocket till then (the Groom, Jan 1: you don't see it with anybody). Whoever gets there first, out it comes, and straight in
+  load(plugged, dt) {
+    this.flown = plugged ? (this.flown ?? 9) + dt : 9; // (9: it's been in there a while, if you've only just got here)
+    const u = soft(this.flown / 0.7), seat = _p.copy(this.at).setZ(Z(MODULE.z0) + FRONT.z);
+    this.magnet.position.copy(seat);
+    if (u < 1 && this.pocket) this.magnet.position.lerpVectors(this.pocket, seat, u), (this.magnet.position.y += 1.2 * Math.sin(Math.PI * u)), this.magnet.scale.multiplyScalar(mix(0.05, 1, u));
   }
   // The numbers
   tell(s, won) {
@@ -448,7 +456,7 @@ export class TiersView {
       view.hear('shieldBreak', 1.5, 0, 0.55, { x: 0, z }), view.hear('bell', 0.9, 0.1, 1.5, { x: 0, z }), view.hear('sdRumble', 0.6, 0, 1.5, { x: 0, z }), (game.shake = Math.max(game.shake ?? 0, 0.4));
       return true;
     }
-    if (e.what === 'plug') { view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
+    if (e.what === 'plug') { const at = view.where(e.p); (this.pocket = at ? V(at.x, at.y + 1, at.z) : null), (this.flown = 0); view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
     if (e.what === 'charged') {
       // (and that's it: the music stops, dead. Silence, and a cake)
       const s = game.sound;

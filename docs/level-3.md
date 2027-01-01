@@ -712,6 +712,8 @@ The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile
 
 It's 19 s longer than it was. The shots and the numbers are Claude's, NOT approved.
 
+**Where the magnet is, all the way through** (his, Jan 1: check the story adds up). It died up by the module, and the next thing Grace said was to get it up there. So: **her light brings it back to life, and it flies back to Jamal's hand** as it lifts you all up (`carry` in `js/tooeasy.js`): that's what “use the light of the cake to get the magnet up to the module” means. Then it goes in his pocket, and **you don't see it with anybody all through the fight** (his). **As soon as anybody at all gets to the module, it comes out and goes straight in** (`load` in `js/tiersview.js`). Grace's line if you run out of time (`doom1`) doesn't say any more that the magnet never got hold of the cake, as it might have. How it all looks is Claude's, NOT approved.
+
 **Since then (Jan 1, his): the module's the one from the opening, and its holster's the checkpoints', “but bigger and more souped up”:** a white drum with dark hoops, the magnet in a holster on the front, coils that light as it charges, horns, and a far bigger pair of prongs on the top with lightning across them. `js/bigmodule.js`; how it's souped up is Claude's, NOT approved. Grace's `five1` is only said on your first go, and every fourth after that (`AGAIN` in `js/gunfight.js`).
 
 Thirteen changes, all his. Grace's lines are his own words too (`five1` to `five5` in `js/grace.js`; `five2` is Claude's, and he kept it). The numbers and how each one's done are Claude's, **not approved**. Where this and `level-3-gunfight.md` (locked) differ, this is what's in the game.
