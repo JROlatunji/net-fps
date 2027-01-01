@@ -4,7 +4,7 @@
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
 import { KNEELER, WATCHER, damageHotdog, removeHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
-import { COLUMN_GATES, COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
+import { BURN_GATES, COLUMN_GATES, COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
@@ -13,15 +13,16 @@ import { SAYS, lasts } from './doomed.js';
 import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 import { comeOut, muster, trickle, waves } from './ranks.js';
+import { postFor } from './gaze.js';
 import { once } from './overheard.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
 
 export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
-  vurst: 50, futlong: 125, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
+  vurst: 50, futlong: 120, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
   first: 1.4, // s till anybody moves
-  chaps: [0, 1, 2, 2, 2, 3, 3, 4, 4], // Chaperones with Fûtlong, for so many of you
+  chaps: [1, 1, 1, 2, 2, 2, 2, 2, 2], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
 };
@@ -38,7 +39,7 @@ export function layFive(world, V, d) {
   if (d.goes && d.on !== undefined) d.by[d.on]++;
   V.eases = d.by.map(easeOf), (V.ease = V.eases[0]), (d.on = 0);
   Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, started: false, rest: 0, charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
-  for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES]) world.gates[g] = 1;
+  for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES]) world.gates[g] = 1;
   world.horde.shut = (i, by) => shut(world, V, i, by); // (nothing gets in to a Kneeler, either: horde.js)
 }
 const some = (v) => Math.max(0, Math.round(v));
@@ -128,7 +129,7 @@ function vurst(world, V, dt, { many, up, next }) {
   if (V.legT > 0.35 && V.vowed !== 1) (V.vowed = 1), says(world, 'w_v');
   if (!V.boss?.dead) return;
   // (whatever's left down there comes up after you)
-  bossGone(world, V), says(world, 'five2'), burstAll(world, V), unseal(world, 0), next('middle');
+  bossGone(world, V), says(world, 'five2'), burstAll(world, V), unseal(world, 0), next('middle', 3.5); // (and a breather, on the way up)
 }
 // The middle: the same again, all of it at once, as the veil goes
 function middle(world, V, dt, { many, next }) {
@@ -136,12 +137,23 @@ function middle(world, V, dt, { many, next }) {
   if ((V.spent >= T.futlong && V.legT > 4) || (V.calm > T.early && V.legT > 4)) next('futlong');
 }
 // Fûtlong, and his Chaperones: there's no hurting him while there's one of them left (bosses.js)
+function call(world, V, n) {
+  for (let k = 0; k < n; k++) { if (V.boss) chaperone(world, V, postFor(world, V, V.boss, k + V.called), Math.PI, { ward: V.boss?.id ?? 0 }); }
+}
 function futlong(world, V, dt, { many, next }) {
   if (!V.started) {
     (V.started = true), wakeBoss(world, V, 'futlong', many);
     const n = T.chaps[Math.min(8, many)];
-    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 4.4 : 9.6) * (n === 1 ? 0.5 : 1), 4, Z(k > 1 ? 53.8 : 52.4)], Math.PI, { ward: V.boss?.id ?? 0 });
+    V.called = 0, V.asked = V.hinted = V.praised = 0, call(world, V, n);
   }
+  // (what Grace makes of it: grace.js look1 to look3)
+  if (V.boss && !['come', 'dying'].includes(V.boss.do) && !V.boss.dead) {
+    if (V.legT > 6.4 && !V.asked && !V.boss.undone) (V.asked = V.legT), once(world, V, 'look1');
+    else if (V.asked && !V.hinted && !V.boss.undone && V.legT > V.asked + 20) (V.hinted = 1), once(world, V, 'look2');
+    if (V.boss.undone && !V.praised) (V.praised = 1), once(world, V, 'look3');
+  }
+  // (each third of him that goes, he has some more of them out: so it's together, and apart, and together again)
+  if (V.boss && !V.boss.dead && V.boss.do !== 'dying' && V.boss.stage > V.called) V.called = V.boss.stage, call(world, V, 1);
   if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
   if (!V.boss?.dead) return;
   bossGone(world, V), says(world, 'five3'), burstAll(world, V), unseal(world, 1), next('plug', 1.5);

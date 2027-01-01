@@ -12,11 +12,12 @@ import { W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { bossGone, wakeBoss } from '../js/bosses.js';
 import { chaperone, warded } from '../js/rites.js';
+import { CLEAN, aimAt, cleanly, looks, need, tied } from '../js/gaze.js';
 import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
 import { clearLine, groundUnder, rayWall, solidAt } from '../js/geo.js';
-import { COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, HILL, LOW, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
+import { BURNS, BURN_GATES, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, HILL, LOW, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
 import { PLAN, SPOT, keysFor, muster, sorts, waves } from '../js/ranks.js';
 import { U } from '../js/vurst.js';
 import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
@@ -444,22 +445,57 @@ const TESTS = {
         assert.ok([-1, 0, 1, 2, 3, 4].some((k) => clearLine(x * 1.1 + Math.sign(x) * k, 3.6, Z(44), x, y + 1.2, z)), `${n}: one of them can't be hit`);
       }
     }
-    const L = m.V.boss, hit = () => { const was = L.hp; (L.do = 'stare'), (L.t = 2), (L.from = L.to = 0), (L.long = 3), damageHotdog(m.h, slot(m.h, L.id), 20, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time); return was - L.hp; };
+    const L = m.V.boss, hit = () => { const was = L.hp; (L.do = 'stare'), (L.t = 2), (L.beams = []), (L.lit = new Set()), (L.sore = {}), damageHotdog(m.h, slot(m.h, L.id), 20, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time); return was - L.hp; };
     assert.equal(hit(), 0), assert.ok(packFive(m.V).wd?.length, 'and you can see why');
-    for (const f of [...m.V.f.all.values()]) if (f.kind === CHAPERONE) damageHotdog(m.h, m.i(f), 1e5, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time);
+    for (const f of [...m.V.f.all.values()]) if (f.kind === CHAPERONE) damageHotdog(m.h, m.i(f), 1e5, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time), assert.ok(m.i(f) >= 0, 'and nothing you have gets through to her'), damageHotdog(m.h, m.i(f), 1e5, 0, 0, 0, 0, m.w.events, null, 'gaze', m.w.time);
     m.run(0.1), assert.ok(hit() > 5, 'and then there is');
   },
-  // leave a bubble up there, and Fûtlong looks at it, and that's it open
-  torn() {
-    const g = game(['groom'], 'futlong');
-    g.P(0).c.invincible = true, g.at(0, -16, 2, 36);
-    const o = dropDome(g.w, g.V, [SPOT.J[0], 2, Z(SPOT.J[1])], SPOT.J[2], 1.7); o.key = 'J'; g.put(USHER, SPOT.J[0], 2, SPOT.J[1] + 2.6, { hid: o.id });
-    g.V.started = false;
-    let t = 1.25; g.run(t, 30);
-    for (; t < 40 && o.dome; t += 0.25) g.at(0, -16, 2, 36), g.run(0.25, 30);
-    assert.ok(!o.dome && t > 8 && t < 26, `Fûtlong: ${t}`), assert.equal(g.what('marked').length, 1);
-    // (and nothing left to open: he only ever goes for you)
-    const n = game(['groom'], 'vurst'); n.P(0).c.invincible = true, n.at(0, 20, 0, 3), (n.V.started = false), n.run(25, 30), assert.equal(n.what('marked').length, 0);
+  // Fûtlong looks at everybody at once, and it does nothing but follow them; it stops, and the deck's marked; and then it burns. Half of everybody in one place, and it's one beam: and that's what breaks a Chaperone, and a bubble, and
+  // whatever you're behind. Less than that, and it only hurts (the Groom, Jan 1)
+  gaze() {
+    assert.deepEqual([1, 2, 3, 4, 5, 8, 16].map((n) => need(n)), [1, 2, 2, 2, 3, 4, 8], 'half of you, and more than one'), assert.equal(need(8, 2), 2, 'or all there are');
+    const at = (n, x = 0) => Array.from({ length: n }, (_, k) => ({ id: k, x: x + 0.5 * k, z: 0 }));
+    assert.equal(looks(at(4)).length, 1), assert.equal(looks([...at(2), { id: 8, x: 20, z: 0 }, { id: 9, x: -20, z: 0 }]).length, 3), assert.equal(looks([0, 1, 2, 3].map((k) => ({ id: k, x: k * 9, z: 0 }))).filter((o) => o.thick).length, 0);
+    const start = (n) => {
+      const g = game(['groom', 'maid', 'caterer', 'bestman', 'dj', 'crasher', 'photo', 'ring'].slice(0, n), 'middle');
+      g.w.players.forEach((p) => (p.c.invincible = true)), g.quiet(), Object.assign(g.V, { leg: 'futlong', started: false, legT: 0, spent: 125 }), g.run(6, 30);
+      const L = g.V.boss, hers = () => [...g.V.f.all.values()].filter((f) => f.kind === CHAPERONE);
+      const until = (what, stand) => { for (let t = 0; t < 14 && L.do !== what; t += 0.05) stand(), g.run(0.05, 30); assert.equal(L.do, what); };
+      return { g, L, hers, until };
+    };
+    // (following you, it hurts nobody; and it's marked before it does)
+    { const { g, L, until } = start(1); g.P(0).c.invincible = false; const hp = () => g.P(0).c.hp, stand = () => g.at(0, 3, 2, 39);
+      until('wind', stand); const was = hp(); for (let t = 0; t < 1.9; t += 0.05) g.at(0, 3 + 2 * Math.sin(t * 3), 2, 39), g.run(0.05, 30); assert.equal(hp(), was, 'only looking');
+      until('lock', stand), assert.equal(g.what('gaze').length, 1); g.run(0.3, 30), assert.equal(hp(), was, 'not yet'); const a = L.beams[0].a; g.at(0, 8, 2, 39), until('stare', () => g.at(0, 8, 2, 39)), g.run(0.5, 30), assert.equal(L.beams[0].a, a, 'it stays where it stopped'), assert.equal(hp(), was, 'so you can be out of it');
+      until('lock', stand), until('stare', stand), g.run(0.6, 30), assert.ok(hp() < was - 25, 'or not'); }
+    // (four of you: one's not enough, and two are; and nothing else does it)
+    { const { g, L, hers, until } = start(4); const she = hers()[0], n = hers().length; assert.ok(n === 2 && hers().every((f) => tied(g.V, f)));
+      const [x, y, z] = aimAt(g.w, g.V, L, she), away = (k) => g.at(k, 14 + k, 2, 46);
+      const one = () => { g.at(0, x, y, -182 - z), [1, 2, 3].forEach(away); }, two = () => { g.at(0, x, y, -182 - z), g.at(1, x + 0.8, y, -182 - z), [2, 3].forEach(away); };
+      for (const k of [1, 2, 3]) g.V.orbs.length = 0;
+      until('lock', one), until('rest', one), assert.equal(hers().length, n, 'one of you: nothing'), assert.equal(g.what('singed').length, 1, 'but you can see it did something');
+      damageHotdog(g.h, g.i(she), 1e5, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), assert.ok(g.i(she) >= 0, 'nor a gun');
+      until('lock', two), until('rest', two), assert.equal(hers().length, n - 1, 'two: that is her gone'), assert.equal(g.what('undone').length, 1); }
+    // (a bubble in the way of it, and what you were behind)
+    { const { g, until } = start(2); const o = dropDome(g.w, g.V, [SPOT.J[0], 2, Z(SPOT.J[1])], SPOT.J[2], 1.7); (o.key = 'J'), (o.due = 99), g.put(USHER, SPOT.J[0], 2, SPOT.J[1] + 2.6, { hid: o.id });
+      const apart = () => { g.at(0, 12.4, 2, 44), g.at(1, -20, 2, 34); }, both = () => { g.at(0, 12.4, 2, 44), g.at(1, 12.8, 2, 44.4); };
+      g.run(1.3, 30), until('lock', apart), until('rest', apart), assert.ok(o.dome > 0, 'a thin one opens nothing'), until('lock', both), until('rest', both), assert.ok(!(o.dome > 0), 'and that one does'); 
+      const [x0, x1, , z1] = BURNS[3], hide = () => { g.at(0, (x0 + x1) / 2, 2, z1 - 2.2), g.at(1, (x0 + x1) / 2 + 0.6, 2, z1 - 2.2); };
+      assert.equal(g.w.gates[BURN_GATES[3]], 1), until('lock', hide), until('rest', hide), assert.equal(g.w.gates[BURN_GATES[3]], 0, 'good for one'); }
+    // (and every third of him, he has more of them out)
+    { const { g, L, hers } = start(4); for (const f of hers()) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, null, 'gaze', 0); g.run(0.1), assert.equal(hers().length, 0);
+      L.do = 'wind', L.t = 2, damageHotdog(g.h, slot(g.h, L.id), 1e6, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), assert.equal(L.stage, 1), g.run(0.1), assert.equal(hers().length, 1); }
+    // (she's tucked in by a bubble: look straight at her and that's open too; and there's a way past it, but it's narrow. And with the bubble seen to, there's nothing to it)
+    let tucked = 0, all = 0;
+    for (const n of [1, 2, 4, 8]) for (let k = 0; k < 4; k++) {
+      const g = game(['groom', 'maid', 'caterer', 'bestman', 'dj', 'crasher', 'photo', 'ring'].slice(0, n), 'middle'); for (let q = 0; q < k * 7; q++) g.w.rand();
+      g.w.players.forEach((p) => (p.c.invincible = true)), g.quiet(), muster(g.w, g.V, 1, [1, 12], n, true), Object.assign(g.V, { leg: 'futlong', started: false, legT: 0, spent: 125 }), g.run(0.1, 30);
+      const i = slot(g.h, g.V.boss.id);
+      for (const f of g.V.f.all.values()) if (tied(g.V, f)) { const [x, z] = [g.h.x[g.i(f)], g.h.z[g.i(f)]], c = () => cleanly(g.V, g.h.x[i], g.h.z[i], x, z).part; all++; if (c() >= CLEAN[0] && c() <= CLEAN[1]) tucked++; assert.ok(c() > 0.2, 'never impossible'); const was = g.V.orbs; g.V.orbs = [], assert.equal(c(), 1), (g.V.orbs = was); }
+    }
+    assert.ok(tucked >= all * 0.8, `${tucked} of ${all}`);
+    // (somewhere to stand for every one of them, however many there are, that's on the deck and not in a bubble)
+    for (const n of [1, 2, 4, 8]) { const { g, L, hers } = start(n); muster(g.w, g.V, 1, [1, 8], n, true); assert.ok(hers().length >= 1); for (const f of hers()) assert.ok(aimAt(g.w, g.V, L, f) && !solidAt(g.h.x[g.i(f)], g.h.y[g.i(f)] + 0.8, g.h.z[g.i(f)]), `${n}`); }
   },
   // her choir: on the beat, all of it, and told a bar ahead; kill them and there's more, on a bar; kill her, and that's the end of it
   concert() {

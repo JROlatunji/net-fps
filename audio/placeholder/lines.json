@@ -3032,6 +3032,24 @@
   1.12,
   ""
  ],
+ "look1": [
+  "Nothing’s getting through to him! It’s his chaperones, they won’t leave his side! How do we get rid of them?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look2": [
+  "Look at the colour of their shields! That’s the colour his eye goes! So give him a reason to look at them, all of you, together!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "look3": [
+  "He did that to his own chaperone! Right, who’s next?",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "came1": [
   "Another one made it! Come in and get your breath back.",
   "af_heart",
