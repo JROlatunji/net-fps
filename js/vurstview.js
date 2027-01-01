@@ -19,7 +19,7 @@ export class VurstView {
     Object.assign(this, { foes, t: 0, on: 0, shook: 0, later: [] });
     (this.warn = new Warnings(foes.root));
     // what comes up out of the deck along a rent: teeth of it
-    this.teeth = new THREE.InstancedMesh(foes.keep(new THREE.ConeGeometry(0.42, 2.6, 4).translate(0, 1.2, 0)), foes.keep(new THREE.MeshBasicMaterial({ color: 0x3f9be0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), 260);
+    this.teeth = new THREE.InstancedMesh(foes.keep(new THREE.ConeGeometry(0.42, 2.6, 4).translate(0, 1.2, 0)), foes.keep(new THREE.MeshBasicMaterial({ color: 0x3f9be0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), 420);
     (this.teeth.frustumCulled = false), (this.teeth.count = 0), (this.teeth.renderOrder = 4), foes.root.add(this.teeth);
     this.rents = [];
   }
@@ -37,16 +37,18 @@ export class VurstView {
     let n = 0;
     for (const r of this.rents) {
       r.t += dt;
-      for (const [k, a] of r.lanes.entries()) for (let d = 1.4; d < U.rend.long && n < 260; d += 1.15) {
-        const u = (r.t - d * 0.007) / 0.6;
-        if (u < 0 || u > 1) continue;
-        const h = u < 0.18 ? u / 0.18 : 1 - ((u - 0.18) / 0.82) ** 2;
+      for (const [k, a] of r.lanes.entries()) for (let d = 1.4; d < U.rend.long && n < 420; d += 1.15) {
+        // (up all at once, down to about two thirds, and there they stay, shivering, for as long as they hurt: then back down)
+        const u = r.t - d * 0.007, left = U.rend.stay - r.t;
+        if (u < 0 || left < -0.25) continue;
         const j = Math.sin(d * 13 + k * 5);
+        const h = (u < 0.11 ? u / 0.11 : 0.62 + 0.38 * Math.max(0, 1 - (u - 0.11) / 0.35) + 0.05 * Math.sin(time * 17 + d * 9 + k)) * clamp((left + 0.25) / 0.25);
         _e.set(0.3 * j, d * 3, 0.35 * Math.sin(d * 7 + k));
         this.teeth.setMatrixAt(n++, _m.compose(_a.set(r.x - Math.sin(a) * d + Math.cos(a) * 0.4 * j, r.y - 0.2, r.z - Math.cos(a) * d - Math.sin(a) * 0.4 * j), _q.setFromEuler(_e), _s.set(1, Math.max(0.01, h * (0.8 + 0.35 * j)), 1)));
       }
     }
-    this.rents = this.rents.filter((r) => r.t < 0.95);
+    if (b?.what !== 'vurst' || o?.do === 'dying') for (const r of this.rents) r.t = Math.max(r.t, U.rend.stay); // (they go when he does)
+    this.rents = this.rents.filter((r) => r.t < U.rend.stay + 0.25);
     (this.teeth.count = n), (this.teeth.instanceMatrix.needsUpdate = true);
     // (every step of his)
     if (here && (o.do === 'go' || (o.do === 'emerge' && o.t < 2.3))) {

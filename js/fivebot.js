@@ -4,7 +4,10 @@ import { CANDLE, CHAPERONE, CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, 
 import { clearLine, rayWall } from './geo.js';
 import { HILL, ISLES, PLUG, SPOTS, TIERS, Z, edge, isleAt, sealed } from './tiers.js';
 import { domeOver, lightOf, shield, slot } from './foes.js';
-import { inFire, warded } from './rites.js';
+import { inFire as burning, warded } from './rites.js';
+import { inTeeth } from './vurst.js';
+// (on fire, or stood in what Vurst's left sticking up out of the deck)
+const inFire = (V, ...at) => burning(V, ...at) || inTeeth(V, ...at);
 
 const flat = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
 const EYE = 1.6;

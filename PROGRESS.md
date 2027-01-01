@@ -496,3 +496,4 @@ errors, real frame rate.
 - Dec 31: **a Chaperone's got a gold line to each one she's shielding,** and whoever's left her bubble hasn't got a shield any more (`js/rites.js`).
 - Jan 1: **nobody's shielded without a line to whoever's doing it** (his rule): Fûtlong too, and the glass shells that came from nobody are gone.
 - Jan 1: **F gets you out of loading** (his): you strike at once, and the loading's lost, so it starts again from the beginning. `js/guns.js`; the gun comes down from where it had got to, `js/sidearm.js`.
+- Jan 1: **what Vurst brings up out of the deck stays up** (his): 4 s, and it hurts while you're stood in it. You can jump it, and it goes when he does. `U.rend` in `js/vurst.js`; the 4 s and the damage are Claude's, NOT approved. Pretend pairs take about one more go to get through it (4.1 to 5.3, 16 games each), and fours about the same.

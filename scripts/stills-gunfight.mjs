@@ -82,6 +82,7 @@ const PLACES = {
   sweep: [[4, 0, -188], [0, 2.8, -197], go('vurst', 240, "w.tick(6); w.vurst('sweep'); w.tick(0.5);"), 0.03],
   rend: [[4, 0, -185], [0, 2.2, -197], go('vurst', 240, "w.tick(6); w.vurst('rend'); w.tick(0.85);"), 0.03],
   rent: [[6, 0, -185], [0, 2.4, -196], go('vurst', 240, "w.tick(6); w.vurst('rend'); w.tick(1.3);"), 0.03],
+  rentstays: [[6, 0, -185], [0, 2.4, -196], go('vurst', 240, "w.tick(6); w.vurst('rend'); w.tick(3.6);"), 0.03],
   leapt: [[4, 0, -184], [0, 5, -196], go('vurst', 240, "w.tick(6); w.vurst('leap'); w.tick(0.65);"), 0.03],
   stun: [[4, 0, -187], [0, 2.4, -197], go('vurst', 240, "w.tick(6); V.boss.shield = 0.1; w.hit(); w.tick(1.6);"), 0.03],
   second: [[5, 0, -184], [0, 4, -200], go('vurst', 240, "w.tick(6); V.boss.shield = 0.1; w.hit(); w.tick(1); V.boss.hp = V.boss.max * 0.667; w.hit(); w.tick(3.4);"), 0.03],
