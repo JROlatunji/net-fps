@@ -4,6 +4,7 @@ import { CANDLE, CHAPERONE, CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, 
 import { clearLine, rayWall } from './geo.js';
 import { HILL, ISLES, PLUG, SPOTS, TIERS, Z, edge, isleAt, sealed } from './tiers.js';
 import { domeOver, lightOf, shield, slot } from './foes.js';
+import { aimAt, tied } from './gaze.js';
 import { inFire as burning, warded } from './rites.js';
 import { inTeeth } from './vurst.js';
 // (on fire, or stood in what Vurst's left sticking up out of the deck)
@@ -101,7 +102,7 @@ export function target(world, V, p, how = 'smart') {
     if (d > 74) continue;
     let score = d;
     if (how === 'smart') {
-      if (f && k !== CHAPERONE && warded(V, f)) continue; // (no use)
+      if (f && (warded(V, f) || tied(V, f))) continue; // (no use)
       if (L?.what === 'futlong' && [...V.f.all.values()].some((q) => q.kind === CHAPERONE && q.ward === L.id)) continue;
       if (k === SINGER) score = d + 3;
       else if (k === USHER) score -= f?.led ? 9 : 3;
@@ -113,7 +114,7 @@ export function target(world, V, p, how = 'smart') {
       else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
       else if (k === COUPLE) score -= f?.do === 'reel' ? 14 : 2;
       else if (L?.what === 'ghrill') score = L.do === 'sing' ? d - 5 : 99;
-      else if (L) score += ['stun', 'stare', 'reel'].includes(L.do) || L.meal ? -24 : L.what === 'vurst' ? 4 : 26;
+      else if (L) score += ['stun', 'stare', 'reel', 'lock'].includes(L.do) || (L.what === 'futlong' && L.do === 'wind') || L.meal ? -24 : L.what === 'vurst' ? 4 : 26;
       if (k === KNEELER && d < 6) score -= 7;
     } else if (L) score += 4;
     if (best && score >= best.score) continue;
@@ -193,16 +194,23 @@ export function place(world, V, p, mine, of, how = 'smart') {
       return { job: 'bait', at: inside([h.x[i] + Math.sin(a) * r, 0, h.z[i] + Math.cos(a) * r]), exact: true };
     }
   }
-  // (he's looking: behind one of the tall ones, unless he's looking the other way)
-  if (L?.what === 'futlong' && how === 'smart' && ['stare', 'wind'].includes(L.do)) {
+  // (Fûtlong: together, while there's a Chaperone up, somewhere that puts her in the way of it; out of it, once it's stopped; and apart, when there's none, where there's nothing of his to open)
+  if (L?.what === 'futlong' && how === 'smart' && !['come', 'dying'].includes(L.do)) {
     const i = slot(h, L.id);
-    const off = i < 0 ? 9 : Math.abs(Math.atan2(Math.sin(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0)), Math.cos(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0))));
-    if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -7.2 : 7.2, 4, Z(50.4)], exact: true, run: true };
-  }
-  // (nothing gets to him while there's a Chaperone up: round to where you can see the nearest of them)
-  if (L?.what === 'futlong' && how === 'smart') {
-    const up = [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && f.ward === L.id).map((f) => slot(h, f.id)).filter((i) => i >= 0).sort((a, b) => flat(p, h.x[a], h.z[a]) - flat(p, h.x[b], h.z[b]));
-    if (up.length) { const i = up[mine % up.length]; return { job: 'boss', at: [h.x[i] * 1.1 + sway, 2, Z(44)] }; }
+    if (i >= 0 && ['lock', 'stare'].includes(L.do) && L.beams) {
+      const [x, z] = [m.x - h.x[i], m.z - h.z[i]];
+      const b = L.beams.filter((q) => x * -Math.sin(q.a) + z * -Math.cos(q.a) > 0).sort((a, c) => Math.abs(x * Math.cos(a.a) - z * Math.sin(a.a)) - Math.abs(x * Math.cos(c.a) - z * Math.sin(c.a)))[0];
+      const side = b ? x * Math.cos(b.a) - z * Math.sin(b.a) : 9;
+      if (Math.abs(side) < 2.3) { const e = Math.abs(side) < 0.5 ? (mine % 2 ? 1 : -1) : Math.sign(side); return { job: 'dodge', at: [m.x + Math.cos(b.a) * 4.5 * e, m.y, m.z - Math.sin(b.a) * 4.5 * e], exact: true, run: true }; }
+    }
+    // (a bot goes to whoever's real, if there is anybody: it's for them to say)
+    const all = [...world.players.values()].filter((o) => !o.c.down);
+    const real = p.bot ? all.filter((o) => !o.bot).sort((a, b) => flat(p, a.m.x, a.m.z) - flat(p, b.m.x, b.m.z))[0] : null;
+    const hers = [...V.f.all.values()].filter((f) => tied(V, f)).sort((a, b) => a.id - b.id);
+    if (hers.length && real && ['wind', 'go', 'rest'].includes(L.do)) return { job: 'gather', at: [real.m.x + 1.3 * Math.sin(mine * 2.4), real.m.y, real.m.z + 1.3 * Math.cos(mine * 2.4)], exact: true, run: true };
+    const at = hers.map((f) => aimAt(world, V, L, f)).find(Boolean);
+    if (at && !real) return { job: 'gather', at: [at[0] + 0.7 * Math.sin(mine * 2.4), at[1], at[2] + 0.7 * Math.cos(mine * 2.4)], exact: true, run: true };
+    if (!hers.length) return { job: 'boss', at: [(mine - (all.length - 1) / 2) * Math.min(4, 16 / Math.max(1, all.length)) * 1.05 + sway, 2, Z(42.6 - 3.2 * (mine % 2))], exact: true };
   }
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 2, Z(44)] };
   if (how === 'smart') {

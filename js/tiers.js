@@ -37,7 +37,10 @@ export const COLUMNS = [[-10.6, 6], [10.6, 6], [-10.4, 13.4], [10.4, 13.4]].map(
 export const COLUMN_GATES = COLUMNS.map((_, i) => 'column' + i);
 // With a top to it, to shoot from: [x0, x1, z0, z1]. The chapel's porch and the catering stacks, with steps up one end of them; the top table; and the organ, either side of the hill
 export const ROOFS = []; // (there was the chapel's porch and the catering's stacks: they went on Dec 31, so there's nothing in the way of seeing Vurst)
-export const TABLE = [-4.4, 4.4, 35.6, 39.4];
+export const TABLE = [-4.4, 4.4, 45, 47.8]; // (it was right in front of you as you came up: now you can see who's there, and him)
+// What there is to hide behind on the middle tier, and it's good for one of Fûtlong's: gaze.js
+export const BURNS = CRATES.slice(SMASHED).filter((c) => c[2] < 49);
+export const BURN_GATES = BURNS.map((_, i) => 'burn' + i);
 export const ORGANS = [[-15.4, -12.8, 58.6, 64.4], [12.8, 15.4, 58.6, 64.4]];
 // The walkways: you can get about underneath them, and there are steps up the far end. In three lengths each, and a length comes down if Vurst walks into it (he's taller than they are)
 export const WALKS = []; // (nor walkways)
@@ -97,7 +100,7 @@ export function layTiers({ box }) {
   for (const [x0, x1, n] of FLIGHTS) steps(x0, x1, TIERS[n][3] - RISE, TIERS[n][3], TIERS[n][4], TIERS[n][4] + 2, STEPS);
   for (const [x0, x1, z0, z1, y] of LANDINGS) slab(x0, x1, z0, z1, y);
   const on = (z) => TIERS.findLast((t) => z >= t[2])[4];
-  CRATES.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, on(z0), on(z0) + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : {}));
+  CRATES.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, on(z0), on(z0) + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : BURN_GATES[i - SMASHED] ? { gate: BURN_GATES[i - SMASHED] } : {}));
   for (const [x0, x1, z0, z1] of BLOCKS) box('deckwall', x0, x1, on(z0), on(z0) + TALL, Z(z1), Z(z0));
   COLUMNS.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, 0, 5.4, Z(z1), Z(z0), { gate: COLUMN_GATES[i] }));
   // what's got a top to it

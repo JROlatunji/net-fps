@@ -8,7 +8,7 @@ import { W } from './homeward.js';
 import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
-import { BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
+import { BURNS, BURN_GATES, BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
 import { T as RULES } from './gunfight.js';
 
@@ -84,7 +84,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     for (const z of [z0 - 0.02, z1 + 0.02]) for (let x = x0 + 0.15; x < x1 - 0.1; x += 0.42) { const long = 0.2 + 0.7 * some(x * 7 + z, 4); box(x - 0.17, x + 0.17, y + h - long, y + h - 0.04, Z(z) - 0.04, Z(z) + 0.04, tone(1.35)); }
   };
   const chapel = (c) => c[1] < -12.5 && c[2] < TIERS[0][3];
-  const pewed = CRATES.map((c, i) => [c, i]).filter(([, i]) => i >= SMASHED);
+  const pewed = CRATES.map((c, i) => [c, i]).filter(([, i]) => i >= SMASHED + BURNS.length);
   for (const [c] of pewed) chapel(c) ? pew(c) : c[2] > TIERS[1][2] && c[2] < TIERS[2][2] ? table(c) : crate(c, LOW);
   BLOCKS.forEach((c, i) => {
     const [x0, x1, z0, z1] = c;
@@ -101,7 +101,7 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     view.lamp(V((x0 + x1) / 2, HIGH + 1, Z((z0 + z1) / 2)), n ? 0xffc070 : L.look.neon, 11, 1.7);
   });
   // the top table: long enough for everybody who isn't coming
-  { const [x0, x1, z0, z1] = TABLE; table(TABLE); for (let k = 0; k < 9; k++) { const x = x0 + 0.9 + k * 0.88; if (some(k, 3) > 0.25) can([x, 2 + LOW, Z(z0 + 0.7)], [x, 2 + LOW + 0.14, Z(z0 + 0.7)], 0.24, 1.6); } void x1, z1; view.lamp(V(0, 6, Z(37.5)), 0xffd9a0, 13, 1.6); }
+  { const [x0, x1, z0, z1] = TABLE; table(TABLE); for (let k = 0; k < 9; k++) { const x = x0 + 0.9 + k * 0.88; if (some(k, 3) > 0.25) can([x, 2 + LOW, Z(z0 + 0.7)], [x, 2 + LOW + 0.14, Z(z0 + 0.7)], 0.24, 1.6); } void x1, z1; view.lamp(V(0, 6, Z(46.4)), 0xffd9a0, 13, 1.6); }
   // the organ, in two halves: all pipes
   for (const [x0, x1, z0, z1] of ORGANS) {
     box(x0, x1, 4, 4 + HIGH, Z(z1), Z(z0), tone(0.4)), box(x0 - 0.08, x1 + 0.08, 4 + HIGH - 0.14, 4 + HIGH, Z(z1) - 0.08, Z(z0) + 0.08, tone(1.4));
@@ -140,6 +140,8 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
       for (let y = 0.6; y < 5.1; y += 1.55) { const w = 1.02 + 0.06 * some(y + i, 2); box(x - w, x + w, y, y + 1.5, Z(z) - w, Z(z) + w, tone(0.95 + 0.25 * some(y + i, 1))), box(x - w + 0.2, x + w - 0.2, y, y + 1.52, Z(z) - w - 0.08, Z(z) + w + 0.08, tone(1.2)), box(x - w - 0.08, x + w + 0.08, y, y + 1.52, Z(z) - w + 0.2, Z(z) + w - 0.2, tone(1.2)); }
       box(x0, x1, 0, 0.6, Z(z1), Z(z0), tone(1.25)), box(x0, x1, 5.15, 5.7, Z(z1), Z(z0), tone(1.5));
     })),
+    // and what there is on the middle tier, till Fûtlong's looked at it
+    ...BURNS.map((c) => alone(() => (chapel(c) ? pew(c) : table(c)))),
   ];
   // What's floating off either side: whole pieces of the station, torn off. Lit along the edges, so you can see where you're coming down; and a strip of light on the near one, on the way
   for (const [i, { e, y, box: [x0, x1, z0, z1], wall, low, step, spots }] of ISLES.entries()) {
@@ -192,8 +194,9 @@ export function tiersCandles() {
   return at.filter(([x, , z]) => ![...CRATES, ...BLOCKS, ...COLUMNS, TABLE].some(([a, b, c, d]) => x > a - 0.2 && x < b + 0.2 && z < Z(c) + 0.2 && z > Z(d) - 0.2));
 }
 
-const FALLS = [...COVER_GATES, ...WALK_GATES, ...COLUMN_GATES]; // (what Vurst can have down, in the order `smash` says them)
+const FALLS = [...COVER_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES]; // (what Vurst can have down, in the order `smash` says them)
 const DOWN = [...CRATES.slice(0, SMASHED), ...WALKS, ...COLUMNS];
+BURNS.forEach((c, n) => (DOWN[100 + n] = c)); // (Fûtlong's: gaze.js)
 const view_ = (t, id) => t.view.foes?.all.get(id);
 export class TiersView {
   // mesh: decksview.js still()'s: a list of blocks, as one thing
