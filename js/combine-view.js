@@ -176,8 +176,9 @@ if(boss){
   document.body.classList.add('boss-game');
   resize();
 }
-const tryJump=(boss && !params.has('lan')) || params.has('jump') || document.documentElement.hasAttribute('data-jump');
-if(practice && boss && !params.has('lan') && !params.has('seat')){
+const rooms=params.has('lan') || (boss && params.has('online'));
+const tryJump=(boss && !rooms) || params.has('jump') || document.documentElement.hasAttribute('data-jump');
+if(practice && boss && !rooms && !params.has('seat')){
   const {brideModes}=await import('./bride-modes.js');
   brideModes({game,show,scene,camera,ps1,renderer,boss});
   document.querySelector('#load').remove();

@@ -20,7 +20,7 @@ async function open(touch) {
   page.on('pageerror',e=>{console.error(e);errors.push(String(e));});
   await page.goto(url);
   await page.waitForSelector('[data-action=solo]');
-  await page.evaluate(async()=>{window.testGame=await import('./js/combine-view.js');});
+  await page.evaluate(async()=>{window.testGame=await import(document.querySelector('script[type=module][src]').src);});
   return page;
 }
 try {

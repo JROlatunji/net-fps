@@ -21,7 +21,7 @@ try {
     await page.goto('http://game.test/combine.html?t=0&crew='+crew);
     await page.waitForSelector('#load',{ state:'detached' });
     const result = await page.evaluate(async () => {
-      const { show } = await import('./js/combine-view.js');
+      const { show } = await import(document.querySelector('script[type=module][src]').src);
       const { units, eyes, mask, wings, clasp } = show.rig;
       const pilots = units.filter(u=>u.pilot);
       function sample(t) {

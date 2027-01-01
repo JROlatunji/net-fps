@@ -22,7 +22,7 @@ try{
   guest.send(JSON.stringify({join:'tddup-limbs-v4-'+code}));
   let state;
   guest.on('message',m=>{state=JSON.parse(m).data;});
-  await host.waitForFunction(async()=> (await import('./js/combine-view.js')).fight.room.occupied===72);
+  await host.waitForFunction(async()=> (await import(document.querySelector('script[type=module][src]').src)).fight.room.occupied===72);
   await host.click('[data-action=play]');
   await host.waitForSelector('[data-phase=fight]',{timeout:120000});
   let keys=0;
@@ -41,7 +41,7 @@ try{
   await check(1,[1,2,0,1]);
   await check(0,[0,0,0,0]);
   await host.evaluate(async()=>{
-    const enemy=(await import('./js/combine-view.js')).fight.sim.enemy;
+    const enemy=(await import(document.querySelector('script[type=module][src]').src)).fight.sim.enemy;
     enemy.state.round=2;
     enemy.startAttack();
   });
