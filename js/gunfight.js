@@ -111,7 +111,7 @@ function reached(world, V, k) {
   world.checkpoint = deckAt + k, world.events.push({ k: 'checkpoint', cp: world.checkpoint });
 }
 // Somebody says something. (Nobody does in here but where he's asked for it: the Groom, Dec 29. So it goes straight out, and doesn't wait its turn: director.js)
-const says = (world, id) => { world.events.push({ k: 'say', id, cut: 1 }); if (world.dir.dk) world.dir.dk.saidT = world.time + (LENGTHS[id] ?? 4) + 0.3; }; // (and whatever she's got to say about it waits: overheard.js)
+const says = (world, id) => { world.events.push({ k: 'say', id, cut: 1 }); if (['plug', 'hill'].includes(world.dir.dk?.leg)) world.dir.dk.saidT = world.time + (LENGTHS[id] ?? 4) + 0.3; }; // (on the hill, whatever she's got to explain waits for it: overheard.js)
 // A wall of lids, and whoever's looking after it: a Chaperone off to the left of it or the right, or both ('l', 'r'), that goes along with it. (They were out on what's floating off the sides, forty metres off: the Groom, Dec 29, “it's
 // visually wrong to have a light connection over the whole map”. aisle: as addWall
 function procession(world, V, at, lids, ushers, posts, aisle = 0) {

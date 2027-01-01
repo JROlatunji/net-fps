@@ -30,7 +30,8 @@ export function explain(world, V, dt, on) {
   const say = (key, id) => { if (!V[key] && once(world, V, id)) V[key] = 1; };
   const alone = world.players.size < 2;
   if (V.legT > 6.5) say('ch1', 'choir1');
-  if (V.ch1 && K.up && V.legT > 13 && K.round === 0) say('ch2', 'choir2');
+  // (somebody's shooting at one that isn't singing; or it's been a while, and they're all still there)
+  if (V.ch1 && K.up && ((V.wasted ?? 0) > 5 || (V.legT > 13 && K.round === 0))) say('ch2', 'choir2');
   // (nobody by the magnet, for a bit)
   V.off_ = on ? 0 : (V.off_ ?? 0) + dt;
   if (V.off_ > 2.5 && !V.stuck && K.up) say('ch3', alone ? 'choir8' : 'choir3');

@@ -286,10 +286,10 @@ const TESTS = {
     g.run(4), near(V.charge - was, 4, 0.2, 'a second a second, with her there or not');
     g.at(0, 12, 4, 51), g.run(2), near(V.charge, was + 4, 0.2, 'nobody there');
     // one of them, after the plug
-    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(57), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 20), (V.pulled = 1);
-    g.at(0, 12, 4, 51), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 19 && V.charge >= T.hill.long * 0.25 - 0.01, `and it goes back: ${V.charge}`);
-    for (let k = 0; k < 40; k++) g.run(0.5), g.at(0, 12, 4, 51); near(V.charge, T.hill.long * 0.25, 0.05, 'and no further back than that');
-    clear(), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'clear', 'with her still there'), assert.equal(g.h.alive, 0);
+    const i = spawnHotdog(g.h, KNEELER, { kind: 'walk', x: 1, y: 4, z: Z(57), yaw: 0, spread: 0 }, true, g.w.rand); (g.h.y[i] = 4), (g.h.tgt[i] = 1), (V.charge = 20), (V.pulled = 1), (V.boss.stage = 1);
+    g.at(0, 12, 4, 51), g.run(6), assert.ok(g.what('tug').length >= 2, 'it gets to it'), assert.ok(V.charge < 19 && V.charge >= T.hill.long * T.hill.pulls[0] - 0.01, `and it goes back: ${V.charge}`);
+    for (let k = 0; k < 40; k++) g.run(0.5), g.at(0, 12, 4, 51); near(V.charge, T.hill.long * T.hill.pulls[0], 0.05, 'and no further back than that');
+    clear(), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'fight', 'not with her still there'), bossGone(g.w, V), g.at(0, HILL.x, 4, 60.5), (V.charge = T.hill.long - 0.1), g.run(0.4), assert.equal(V.act, 'clear'), assert.equal(g.h.alive, 0);
     g.run(T.won + 0.5), assert.notEqual(g.w.dir.stage, 'decks');
   },
   // everybody on a tier's there at once: as many as it says, none of them a Frank, no Gluttons in a bubble; and nobody stood in anything, or on top of you
@@ -581,6 +581,7 @@ const TESTS = {
     g.at(0, 0, 4, 63.4), g.at(1, 3, 4, 60.5), g.run(0.1);
     const { V } = g;
     for (const f of [...V.f.all.values()]) if (f.kind !== SINGER) V.f.all.delete(f.id), (g.h.on[g.i(f)] = 0);
+    for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.kind[i] === KNEELER) (g.h.on[i] = 0), g.h.alive--;
     V.orbs = []; const K = V.con, L = V.boss;
     const choir = () => [...V.f.all.values()].filter((f) => f.kind === SINGER), stand = () => { g.at(0, 0, 4, 60.5), g.at(1, 3, 4, 60.5); }, go = (s) => { for (let t = 0; t < s; t += 0.1) stand(), g.run(0.1); };
     assert.equal(choir().length, 6), assert.equal(stalls().length, 6);
@@ -602,10 +603,14 @@ const TESTS = {
       const was = V.charge; damageHotdog(g.h, slot(g.h, L.id), 1e6, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time), assert.equal(L.stage, round + 1, 'a third of her, and no more');
       if (round < 2) { go(0.3), assert.ok(V.charge > was + 2, 'and the cake comes on'), assert.equal(g.what('lurch').length, round + 1), go(6), assert.equal(choir().length, 6, 'and there are six more'), assert.equal(L.do, 'sing'); }
     }
-    assert.equal(L.do, 'dying'), go(3), assert.equal(V.boss, null), assert.equal(V.act, 'fight'), assert.equal(choir().length, 0), go(6), assert.equal(V.act, 'clear', 'and then it is only a moment');
+    assert.equal(L.do, 'dying'), go(0.3), assert.equal(V.act, 'fight'), assert.equal(choir().length, 0), assert.ok(V.charge >= V.long * T.hill.last), go(6), assert.equal(V.act, 'clear', 'and then it is only a moment');
     // (take too long over her, and they're back; but what you've done is done)
     const q = game(['groom'], 'plug'); q.P(0).c.invincible = true, q.at(0, 0, 4, 63.4), q.run(5); const M = q.V.boss, all = () => [...q.V.f.all.values()].filter((f) => f.stall !== undefined);
     for (const f of all()) q.V.f.all.delete(f.id), (q.h.on[q.i(f)] = 0); q.run(0.1), damageHotdog(q.h, slot(q.h, M.id), 20, 0, 0, 0, 0, q.w.events, 'p0', 'gun', q.w.time); const hp = M.hp; assert.ok(hp < M.max), q.at(0, 0, 4, 63.4), q.run(C.open[0] + 3), assert.equal(all().length, 6), assert.equal(M.hp, hp), assert.equal(M.stage, 0);
+    // (she explains it: who's doing what; and when you're wasting your time on one that isn't singing)
+    { const e = game(['groom', 'maid'], 'plug'); for (const p of e.w.players.values()) p.c.invincible = true; const said = (id) => e.seen.some((q) => q.k === 'say' && q.id === id), wait = (t) => { for (let k = 0; k < t; k += 0.1) e.at(0, 0, 4, 63.4), e.at(1, 3, 4, 60.5), e.run(0.1); };
+      wait(7.2), assert.ok(said('choir1') && !said('choir2')); for (let k = 0; k < 8; k++) { const f = [...e.V.f.all.values()].find((q) => q.stall !== undefined && q.still); damageHotdog(e.h, e.i(f), 5, 0, 0, 0, 0, e.w.events, 'p0', 'gun', e.w.time); }
+      wait(LENGTHS.choir1 + 1), assert.ok(said('choir2')), (e.V.charge = e.V.long / 3), wait(LENGTHS.choir2 + 1), assert.ok(said('choir4'), 'and that the magnet is stuck'); }
     // (and there's nowhere you can stand by the magnet and see all of them)
     for (let x = -7; x <= 7; x += 1) for (let z = 55.5; z <= 65; z += 1) if (inRing({ x, y: 4, z: Z(z) })) assert.ok(stalls().filter((o) => clearLine(x, 5.6, Z(z), o[0], o[1] + 1.62, o[2])).length < 6);
   },

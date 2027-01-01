@@ -88,7 +88,7 @@ export const LENGTHS = {
  "chk9": 2.62,
  "chk9b": 1.25,
  "choir1": 5.62,
- "choir2": 4.7,
+ "choir2": 5.42,
  "choir3": 6.46,
  "choir4": 4.85,
  "choir5": 4.85,

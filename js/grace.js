@@ -751,7 +751,7 @@ Object.assign(LINES, {
 // look1, look2 and look4: the big one and the smaller ones, what's happening, and then something to try
 Object.assign(LINES, {
   choir1: ['Grace', 'That choir’s shielding the big one, and she won’t let go of the cake! You’ve got to break all six connections!', 'panicked'],
-  choir2: ['Grace', 'They take turns to sing, and their shield drops when they do! Try shooting whoever’s singing!', 'determined'], // (a bit later, and every time till they've got it)
+  choir2: ['Grace', 'They’re shielded while they’re quiet, but not while they’re singing! Wait for one to light up and sing, then shoot it!', 'determined'], // (a bit later, and every time till they've got it)
   choir3: ['Grace', 'The magnet stops if nobody’s next to it! Try splitting up, so some of you stay with it and the rest go after the choir!', 'determined'],
   choir4: ['Grace', 'The magnet’s stuck! The big one’s holding on to the cake, and she won’t let go till you’ve hurt her!', 'panicked'],
   choir5: ['Grace', 'That’s all six connections broken! Nothing’s shielding the big one now, so shoot her, quick!', 'relieved'],

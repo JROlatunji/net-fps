@@ -163,7 +163,8 @@ export function guard(world, V, id, dmg, by, cause) {
   const last = cause === 'gun' && V.f.last?.by === by ? V.f.last : null;
   const crit = Boolean(last?.crit);
   if (f.kind === WATCHER && f.do === 'come') return (V.f.nope = id), 0; // (its glass isn't down yet)
-  if (warded(V, f) || (tied(V, f) && cause !== 'gaze') || (f.stall !== undefined && f.still)) { V.f.nope = id; if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (warded(V, f) || (tied(V, f) && cause !== 'gaze') || (f.stall !== undefined && f.still)) { V.f.nope = id; if (f.stall !== undefined) V.wasted = (V.wasted ?? 0) + 1; // (on one of the choir, that's not singing: overheard.js)
+    if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
   if (f.do === 'out') dmg *= 0.08; // (he's not all here yet)
   if (f.shell > 0) {
     f.shell -= dmg;
