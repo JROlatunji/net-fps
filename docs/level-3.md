@@ -704,13 +704,13 @@ The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile
 
 **How it starts is different too (Jan 1, his): “too good to be true”.** `js/tooeasy.js`; when everything is, `js/ambush.js`. In place of them kneeling all over it, looking round and rushing you:
 
-1. The cake, five minutes to go, and all of you at the airlock, as before. It rolls open, and **there isn't a cultist anywhere,** nor any of their candles (his). Grace: get the magnet up to the module (`five1`; she doesn't say it again as the fight starts).
+1. The cake, five minutes to go, and all of you at the airlock, as before. It rolls open, and **there isn't a cultist anywhere,** nor any of their candles (his). Grace: get the magnet up to the module (`amb14`). **She doesn't mention the light of the cake, as you haven't had it yet** (his): that's `five1`, as the fight starts.
 2. **The magnet's floating over Jamal's hand,** or if he's not with you, over whoever was quickest through the jumps, and they're “him” from then on.
-3. You run, from right down by your boots, and the camera sweeps up to the module. Up one tier and the next, hand over hand. In it goes, and it's pulling the cake in.
-4. **It goes quiet.** Then they come up from underneath, over every edge, get hold of you, and drag you back to where you started.
-5. As you go, **Vurst, Ghrill and Fûtlong come in out of nothing round the magnet, and it powers down,** and she drifts off again. The veils go up behind you. Then it's as it was: the hotdog, what it does, and the cake.
+3. You run, from right down by your boots, and the camera sweeps up to the module. **Up the stairs, both lots** (his: not over the ledges).
+4. **You're nearly there, and it goes quiet. It never gets plugged in** (his). They come up from underneath, over every edge, get hold of you, and drag you back to where you started.
+5. As you go, **Vurst, Ghrill and Fûtlong come in out of nothing round the magnet, where it was knocked out of his hand, and it powers down** and drops. The veils go up behind you. Then it's as it was: the hotdog, what it does, and the cake.
 
-It's 22 s longer. The shots and the numbers are Claude's, NOT approved.
+It's 19 s longer than it was. The shots and the numbers are Claude's, NOT approved.
 
 **Since then (Jan 1, his): the module's the one from the opening, and its holster's the checkpoints', “but bigger and more souped up”:** a white drum with dark hoops, the magnet in a holster on the front, coils that light as it charges, horns, and a far bigger pair of prongs on the top with lightning across them. `js/bigmodule.js`; how it's souped up is Claude's, NOT approved. Grace's `five1` is only said on your first go, and every fourth after that (`AGAIN` in `js/gunfight.js`).
 

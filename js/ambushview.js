@@ -47,8 +47,6 @@ const FAR = [94, 64]; // m from her, when it happens, and at the end
 const DRIFT = 2.6; // m/s: she never stops
 const cakeAt = (T) => { const from = A.glow - 2; const u = clamp((T - from) / (A.eclipse - from)); return OVER.clone().addScaledVector(ACROSS, -70 * (1 - u) ** 1.3 + DRIFT * (Math.max(T, from) - A.eclipse)); };
 
-const HAULED = V(-62, 62, Z(150)); // and where the magnet's got her to, before it's stopped
-
 // Everybody who's worshipping: in rows, all over all three tiers, with their backs to you. The Aisle's kept clear, and so is where you'll be
 const SEA = [];
 let nth = 0;
@@ -224,10 +222,9 @@ export class Ambush {
     for (const o of [view.swarm.root, view.pray.root, view.points.root]) o.visible = false;
     for (const o of [...view.marks, ...view.gazes, ...view.hymns]) o.visible = false;
     for (const o of [...view.eyeLamps, ...view.hymnLamps, ...view.endLamps, view.pointLamp]) o.k = 0;
-    // (five minutes, all the way through; and what the magnet's up to)
-    const c = this.easy.charge(T);
+    // (five minutes, all the way through; and it's all lit up and waiting for the magnet, till there's no chance of that)
     tiers.clock = 300 + dt;
-    tiers.update(c ? { cl: 300, lg: 5, hd: c.k, in: 1, ...(c.back ? { bk: 1 } : {}) } : { cl: 300, lg: T > A.bang && T < A.plug + 1.3 ? 4 : 0 }, c ? 'fight' : 'in', dt, time, () => true);
+    tiers.update({ cl: 300, lg: T > A.bang && T < A.drag + 3.2 ? 4 : 0 }, 'in', dt, time, () => true);
     tiers.hill.visible = false;
     // (and none of the cult's candles, while there's nobody there: the Groom, Jan 1. They're back once you are, at the start, with all of them round you)
     view.wax.visible = view.flames.visible = T >= A.mark;
@@ -237,12 +234,10 @@ export class Ambush {
     const call = soft((T - A.bang - 0.8) / 1.5) * (0.8 + 0.2 * Math.sin(time * 3.2));
     tiers.halo.scale.setScalar(5 + 13 * call), (tiers.lamp.k = 0.7 + 2.4 * call), (tiers.lamp.r = 14 + 12 * call);
     // it's on fire, up there
-    const got = this.easy.pulled(T);
-    const calm = Math.max(soft((T - A.eclipse + 0.8) / 1.2), 0.8 * got);
-    const [x, y, z] = (this.C = cakeAt(T).lerp(HAULED, got)).toArray();
+    const calm = soft((T - A.eclipse + 0.8) / 1.2);
+    const [x, y, z] = (this.C = cakeAt(T)).toArray();
     const size = BIG;
     if (tiers.cake) tiers.cake.position.set(x, y, z), tiers.cake.scale.setScalar(size);
-    if (c && tiers.haul && tiers.cake) tiers.haul.update(tiers.at, tiers.cake.position, size, { k: c.k, on: T > A.pull - 0.3, back: c.back, show: T > A.pull - 0.3 }, 0, time);
     tiers.flames.forEach((s, i) => {
       const u = (time * 0.9 + some(i)) % 1;
       const a = i * 2.4 + time * 0.8;
@@ -288,7 +283,7 @@ export class Ambush {
       const thrown = Math.sin(Math.PI * clamp((T - A.grab - 0.3 - 0.35 * some(n, 31)) / 0.42)) * 0.5;
       f.locomote(speed, false), f.update(dt);
       const lying = down * (1 - up);
-      f.root.position.set(x + 0.02 * bad * w(43), (T < A.mark ? way.y + this.easy.hop(n, T) : floorAt(x, z, 2)) + 0.27 * lying + thrown + 1.15 * up + 0.05 * up * w(2), z + (down ? 0.75 * down - 0.75 * up : 0) - 0.8 * lying);
+      f.root.position.set(x + 0.02 * bad * w(43), (T < A.mark ? way.y : floorAt(x, z, 2)) + 0.27 * lying + thrown + 1.15 * up + 0.05 * up * w(2), z + (down ? 0.75 * down - 0.75 * up : 0) - 0.8 * lying);
       f.root.rotation.set(-1.52 * lying - 0.22 * up, Math.PI + this.easy.yaw(n, T, down) + (n ? 0.22 * (some(n, 33) - 0.5) * 2 : 0) * lying, 0.05 * lying * w(1.7), 'YXZ');
       f.root.visible = true;
       f.root.updateMatrixWorld(true);

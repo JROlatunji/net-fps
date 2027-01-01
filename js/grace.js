@@ -740,3 +740,9 @@ Object.assign(LINES, {
   breath1: ['Grace', 'Somebody’s nearly dead! Get behind cover! If nothing hits you for a few seconds, the light of the cake restores your health!', 'panicked'], // (under two fifths of it left)
   breath2: ['Grace', 'There, the light of the cake’s healing you! It always will, if you can stay out of trouble for a few seconds!', 'relieved'], // (and it is)
 });
+
+// As you run out of the airlock for the last fight, and there's nobody there (ambush.js). That it's about getting the magnet up to the module is the Groom's (Jan 1); and not a word about the light of the cake, because
+// you haven't had it yet: that's `five1`, once you have. The words are Claude's, NOT approved
+Object.assign(LINES, {
+  amb14: ['Grace', 'There’s the module! Get the magnet up there, quick, while there’s nobody about!', 'determined'],
+});
