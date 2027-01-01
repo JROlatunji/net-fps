@@ -24,7 +24,7 @@ export class CakeMeter {
     this.k = 0;
   }
   // k: how far on, 0 to 1 (nothing: put it away); on: there's somebody in the ring; back: it's being undone
-  // stuck: Ghrill's jamming it, and it's the colour of what's shielding her (gunfight.js stops)
+  // stuck: Ghrill's jamming it, and it's orange, like the lines she's got hold of: haul.js (gunfight.js stops)
   update(k, on, back, dt, time, stuck = 0) {
     const show = k !== undefined;
     if (this.shown !== show) (this.shown = show), (this.el.style.display = show ? '' : 'none');
@@ -35,9 +35,9 @@ export class CakeMeter {
     this.was_ = stuck;
     this.hop = Math.max(0, (this.hop ?? 0) - dt * 2.2);
     this.fill.style.width = `${100 * this.k}%`;
-    this.fill.style.backgroundImage = stuck ? 'repeating-linear-gradient(115deg,#b8860b 0 10px,#ffd060 10px 20px)' : back ? 'repeating-linear-gradient(65deg,#c23a08 0 10px,#ff7a1c 10px 20px)' : 'repeating-linear-gradient(115deg,#7a1fd0 0 10px,#b14bff 10px 20px)';
+    this.fill.style.backgroundImage = stuck ? 'repeating-linear-gradient(115deg,#c23a08 0 10px,#ff7a1c 10px 20px)' : back ? 'repeating-linear-gradient(65deg,#0e4fa8 0 10px,#3c9cff 10px 20px)' : 'repeating-linear-gradient(115deg,#7a1fd0 0 10px,#b14bff 10px 20px)';
     this.fill.style.backgroundPosition = `${(-time * (stuck ? 0 : back ? 60 : on ? -34 : 0)) % 200}px 0`;
-    this.track.style.borderColor = stuck ? '#ffd060' : back ? '#ffb070' : '#e6d2ff';
+    this.track.style.borderColor = stuck ? '#ffb070' : back ? '#9fd0ff' : '#e6d2ff';
     this.el.style.opacity = on || back || stuck ? 1 : 0.55 + 0.2 * Math.sin(time * 6);
     this.cake.style.left = `${100 - 93 * this.k}%`;
     const jig = stuck ? 1.6 * Math.sin(time * 60) : back ? 2.4 * Math.sin(time * 44) : 0;

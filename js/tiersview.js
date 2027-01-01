@@ -23,6 +23,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const VIOLET = 0xb65cff;
 const FIRE = 0xff7a20;
+const GHRILL = 4.8; // m up she is (bosses.js)
 const floorOf = (z) => TIERS.findLast((t) => z >= t[2])[4];
 
 // What never moves. box, beam, can, tone: decksview.js still()'s, and list what they put things on
@@ -349,10 +350,11 @@ export class TiersView {
     const waiting = k.lg === 4;
     const to = (o, key, v, rate = 6) => (o[key].value += (v - o[key].value) * (1 - Math.exp(-rate * dt)));
     this.k = hill ? k.hd : won ? 1 : 0;
-    to(this.u, 'k', this.k, 9), to(this.u, 'on', hill && k.in ? 1 : 0), to(this.u, 'back', hill && k.bk ? 1 : 0, 10), to(this.u, 'show', hill || waiting ? 1 : won ? Math.max(0, 1 - this.since) : 0.12, 3);
-    this.arcs.forEach((m, n) => { const u = clamp(this.k * 4 - n); const beat = hill && !k.bk ? 0.12 * Math.sin(time * (6 + 10 * this.k)) : 0; m.material.opacity = (waiting ? 0.35 + 0.35 * Math.sin(time * 5 - n * 0.9) : 0.1) + 0.75 * (u >= 1 ? 1 : u * (0.6 + 0.4 * Math.sin(time * 18))) + beat, m.material.color.set(hill && k.bk && u > 0 && u < 1 ? FIRE : VIOLET); });
+    const jam = hill && k.st ? 1 : 0; // (Ghrill's got it: haul.js)
+    to(this.u, 'k', this.k, 9), to(this.u, 'on', hill && k.in ? 1 : 0), to(this.u, 'back', hill && (k.bk || jam) ? 1 : 0, 10), to(this.u, 'show', hill || waiting ? 1 : won ? Math.max(0, 1 - this.since) : 0.12, 3);
+    this.arcs.forEach((m, n) => { const u = clamp(this.k * 4 - n); const beat = hill && !k.bk ? 0.12 * Math.sin(time * (6 + 10 * this.k)) : 0; m.material.opacity = (waiting ? 0.35 + 0.35 * Math.sin(time * 5 - n * 0.9) : 0.1) + 0.75 * (u >= 1 ? 1 : u * (0.6 + 0.4 * Math.sin(time * 18))) + beat, m.material.color.set(hill && jam && u > 0 ? FIRE : hill && k.bk && u > 0 && u < 1 ? 0x3c9cff : VIOLET); });
     const plugged = hill || won;
-    this.module.update(this.k, { on: plugged, back: hill && k.bk, ready: waiting }, time);
+    this.module.update(this.k, { on: plugged, back: hill && k.bk, jam, ready: waiting }, time);
     this.magnet.visible = plugged;
     this.load(plugged, dt);
     if (plugged) (this.magnet.rotation.z += dt * (0.6 + 7 * this.k)), this.magnet.scale.setScalar(1 + 0.35 * this.k + 0.03 * Math.sin(time * 30) * this.k);
@@ -361,9 +363,10 @@ export class TiersView {
     (this.lamp.k = 0.7 + 1.8 * this.k + 0.2 * Math.sin(time * 9) * this.k), (this.lamp.r = 14 + 16 * this.k);
     // everything that isn't tied down, on its way to it
     if (hill && k.in && !k.bk && Math.random() < dt * (6 + 40 * this.k)) this.spark(V((Math.random() - 0.5) * 26, 4 + Math.random() * 6, Z(49 + 15 * Math.random())), V(0, 1, 0), 1.6, 0.05 + 0.06 * Math.random(), Math.random() < 0.5 ? VIOLET : 0xd8c8ff, this.at);
-    this.fall(act, dt, time);
+    this.fall(act, dt, time, plugged);
     this.haul ??= new Haul(this.root);
-    if (this.cake) this.haul.update(this.at, this.cake.position, this.big ?? 68, { k: this.k, on: won || k.in, back: hill && k.bk, show: hill || (won && this.since < W.circle) }, dt, time);
+    const she = jam && k.bo && view_(this, k.bo[1]), her = she ? { x: she.x, y: GHRILL, z: she.z } : null;
+    if (this.cake) this.haul.update(this.at, this.cake.position, this.big ?? 68, { k: this.k, on: won || k.in, back: hill && k.bk, show: hill || (won && this.since < W.circle), her }, dt, time);
     this.hum(hill ? this.k : 0, hill && k.bk, dt);
     for (const [i, o] of this.sparks.entries()) {
       if (!o || o.t > o.life) continue;
@@ -402,23 +405,29 @@ export class TiersView {
     this.map.needsUpdate = true;
   }
   // The cake. It's the clock: lower, and bigger, and more on fire
-  fall(act, dt, time) {
+  fall(act, dt, time, plugged) {
     const { cake } = this;
     const u = clamp(1 - this.clock / RULES.clock);
     const won = act === 'clear';
     const late = act === 'late';
     let p;
     let size = 68;
-    if (late) { const s = this.since; p = V(0, mix(40, 15, s / 1.5), mix(Z(84), Z(-60), s / 1.5)); }
+    if (late && this.round > 0) { const s = clamp(this.since / 1.5); this.front ??= cake?.position.clone() ?? V(0, 50, Z(-10)); p = this.front.clone().lerp(V(40, -70, Z(-170)), s * s); }
+    else if (late) { const s = this.since; p = V(0, mix(40, 15, s / 1.5), mix(Z(84), Z(-60), s / 1.5)); }
     else if (won) {
       // (it stops dead. It sways, a bit; it's a very big cake)
       const s = soft(this.since / 1.1);
       this.from ??= cake?.position.clone() ?? V(0, 60, Z(120));
       p = this.from.clone().lerp(V(0, 27, Z(56)), s), p.y += 0.35 * Math.sin(this.since * 1.4) * s, (size = mix(68, 42, s));
     } else (this.from = null), (p = V(mix(70, 0, soft(u)), mix(150, 41, u ** 0.8), mix(Z(400), Z(88), u ** 0.7)));
+    // The magnet's got hold of it: round it swings, over your heads, and it comes down in front of you, past Ghrill, and that's where it stays (the Groom, Jan 2: “we never see the cake getting closer because it's behind us”)
+    if (act === 'fight') {
+      (this.round = this.k !== undefined && plugged ? soft(this.flown / 4.4) : 0), (this.front = null);
+      this.near = plugged ? (this.near ?? this.k) + (this.k - (this.near ?? this.k)) * (1 - Math.exp(-2.2 * dt)) : null;
+      if (this.round) { const w = this.round, v = 1 - w, q = _u.set(mix(58, 10, this.near), mix(84, 42, this.near), Z(mix(-140, -8, this.near))); p.multiplyScalar(v * v).addScaledVector(_v.set(-45, 235, Z(60)), 2 * v * w).addScaledVector(q, w * w); }
+    }
     this.big = size;
-    // (and it comes nearer, the more it's got hold of her)
-    if (this.k && act === 'fight') p.lerp(_u.set(0, 34, Z(80)), 0.55 * this.k), (p.x += 0.5 * this.k * Math.sin(time * 9));
+    if (this.k && act === 'fight') p.x += 0.5 * this.k * Math.sin(time * 9);
     const fire = won ? Math.max(0, 1 - this.since / 1.2) : clamp((u - 0.1) / 0.75);
     if (cake) (cake.visible = !(late && this.since > 1.5)), cake.position.copy(p), cake.rotation.set(0.24 + 0.12 * Math.sin(time * (0.4 + 2 * u)) * (won ? 0.2 : 1), time * (won ? 0.05 : 0.3), 0.18 * (won ? 0.3 : 1)), cake.scale.setScalar(size);
     this.flames.forEach((s, i) => { s.visible = fire > 0.02 && cake?.visible !== false; const a = i * 2.4 + time * 0.8; s.position.set(p.x + Math.sin(a) * 15, p.y - 9 + 14 * ((time * 0.9 + some(i)) % 1), p.z + Math.cos(a) * 12 - 6), s.scale.set((8 + 5 * some(i)) * (0.35 + fire), (13 + 8 * some(i, 2) + 3 * Math.sin(time * 17 + i * 3)) * (0.35 + fire), 1), s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = Math.min(1, 1.5 * fire) * (1 - 0.8 * ((time * 0.9 + some(i)) % 1))); });
@@ -426,7 +435,7 @@ export class TiersView {
     // (and the light of it, on everything: from blue to orange)
     const glow = won ? 0.35 * Math.max(0, 1 - this.since / 3) + 0.25 : fire ** 1.4;
     for (const [i, l] of this.hot.entries()) l.k = 1.9 * glow * (0.95 + 0.1 * Math.sin(time * 13 + i * 2));
-    (this.bright.k = 1.6 * fire), this.bright.p.copy(p).setY(Math.max(8, p.y - 8));
+    (this.bright.k = 1.6 * fire * (1 - 0.92 * (this.round ?? 0))), this.bright.p.copy(p).setY(Math.max(8, p.y - 8));
   }
   // A hum, that goes up as it fills. And down, if it's going down
   hum(k, back, dt) {
@@ -547,4 +556,4 @@ export class TiersView {
 }
 // top, top right, bottom right, bottom, bottom left, top left, middle
 const SEG = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'];
-const [_p, _u, _s, _c, _e, _q, _m] = [V(), V(), V(), new THREE.Color(), new THREE.Euler(), new THREE.Quaternion(), new THREE.Matrix4()];
+const [_p, _u, _v, _s, _c, _e, _q, _m] = [V(), V(), V(), V(), new THREE.Color(), new THREE.Euler(), new THREE.Quaternion(), new THREE.Matrix4()];

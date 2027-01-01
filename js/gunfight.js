@@ -207,7 +207,7 @@ function hill(world, V, dt, { many, up }) {
   if (her?.do === 'dying' && !V.freed) (V.freed = 1), (V.charge = Math.max(V.charge, H.last * V.long));
   const stop = her && her.do !== 'dying' ? H.stops[Math.min(2, her.stage)] * V.long : V.long;
   V.charge = clamp(V.charge + (on ? dt : 0) - (V.undo ?? 0), Math.min(floor, stop), stop), (V.undo = 0);
-  V.stuck = her && V.charge >= stop - 0.01 ? 1 : 0;
+  V.stuck = her && V.charge >= stop - (V.stuck ? 3 : 0.01) ? 1 : 0; // (and a Kneeler at the plug doesn't make her let go)
   explain(world, V, dt, on);
   if (V.charge >= V.long) return win(world, V);
   if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * V.long) {
