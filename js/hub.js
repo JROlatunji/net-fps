@@ -57,7 +57,7 @@ export class Hub {
     const f = frame.mesh(paint);
     f.position.set(0, 0, 1.56), this.door.add(f);
     look.root.add(this.door), this.door.traverse((o) => (o.userData.moves = true));
-    for (const e of [-1, 1]) for (const [from, to] of [[341.7, -88.4], [343.8, -88.4]]) { const [p, q] = [V(from, to, DOOR.z + e * 2.1), V(x0 + 0.4, to - (x0 - from) * 0.75, DOOR.z + e * 2.1)]; look.round(new THREE.CylinderGeometry(0.11, 0.11, p.distanceTo(q), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, p.z), tone(0.7)); }
+    for (const e of [-1, 1]) for (const [from, to] of [[343.9, -88.4], [344.9, -88.4]]) { const [p, q] = [V(from, to, DOOR.z + e * 0.85), V(x0 + 0.4, to - (x0 - from) * 0.75, DOOR.z + e * 0.85)]; look.round(new THREE.CylinderGeometry(0.11, 0.11, p.distanceTo(q), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, p.z), tone(0.7)); }
 
     // --- The light: one small lamp over the door, and what falls out of it over the door and the platform. The same blue as the candles, and nothing else down there's lit: from up on the ledge it's a speck ---
     const own = (mat) => (look.mats.set(mat.uuid, mat), mat);
@@ -67,7 +67,7 @@ export class Hub {
     // (wider as it goes: down the face of the door, and then out along the platform)
     const p = [], uv = [];
     const strip = (rows) => { for (let k = 0; k < rows.length - 1; k++) { const [[x, y_, w, t], [x_, y2, w2, t2]] = [rows[k], rows[k + 1]]; const at = (e, a, b, c, d) => (p.push(a, b, DOOR.z + e * c), uv.push(e, d)); at(-1, x, y_, w, t), at(1, x, y_, w, t), at(-1, x_, y2, w2, t2), at(1, x, y_, w, t), at(1, x_, y2, w2, t2), at(-1, x_, y2, w2, t2); } };
-    strip([[x0 - 0.62, LAMP.y - 0.05, 0.6, 0], [x0 - 0.7, DOOR.y + 0.2, 1.15, 0.3], [x0 - 0.8, -87.96, 1.6, 0.55], [x0 - 2.6, -87.95, 2.1, 0.8], [x0 - 4.5, -87.94, 2.5, 1]]);
+    strip([[x0 - 0.62, LAMP.y - 0.05, 0.6, 0], [x0 - 0.7, DOOR.y + 0.2, 1.15, 0.3], [x0 - 0.8, -87.96, 1.1, 0.55], [x0 - 1.5, -87.95, 1.1, 0.7], [x0 - 2.2, -87.94, 1.1, 0.85]]);
     const spill = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     put(spill, new THREE.ShaderMaterial({ ...glow, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vU; void main() { float a = pow(1. - vU.y, 1.5) * smoothstep(1., .55, abs(vU.x)); gl_FragColor = vec4(${BLUE} * a * .62, 1.); }` }), 3);
     // the lamp itself: never less than a couple of dots, however far off you are

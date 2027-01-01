@@ -242,7 +242,7 @@ So being slow costs you something everybody can see, and it never ends the level
 | 4:37 | Trial and error: the wrong ones throw you into the abyss, or it's a room full of the cult |
 | 4:45 to 5:09 | A garden that's out of place on a space station; a hidden hole; a narrow corridor again. In the game it's laid out new every go, hole and all (his, Dec 27): `js/garden.js` |
 | 5:15 to 5:30 | Out over the abyss, on an EXTREMELY narrow ledge that goes on and on |
-| 5:35 | A leap of faith, to a door that's a speck of light way down there |
+| 5:35 | A leap of faith, to a door that's a speck of light way down there, with only a small platform outside it, so it's easy to miss (his, Jan 1) |
 | after it | A staging area to wait for everybody, then a plain corridor to the first of the three fights |
 
 **Claude's, NOT approved:** every size and timing; the handrails; which portals do which (it's a different right one every go); and in the staging area, the window that looks back up at the leap, a mark on the floor for each of you, and the board over the door (half of you in, then 20 seconds: the rule under “Falling”). A run with no mistakes is 3:23, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with this.

@@ -169,10 +169,10 @@ function lay() {
   rail(50.2, 9.9, -37, -0.4);
   go(50, 9.2, -37), look(1.2, 60, 14, -37);
   for (let d = -50; d <= 46; d += 4) go(...round(d), 4);
-  go(78, 9.8, -37), go(81.6, 9.8, -37), look(3.2, 113, 21.8, -86), hop(112.2, 21.8, -88, 'The leap of faith');
+  go(78, 9.8, -37), go(81.6, 9.8, -37), look(3.2, 113, 21.8, -86), hop(114.5, 21.8, -88, 'The leap of faith');
   // 11. Through the door, and a room to wait for everybody in: with a window, so you can watch them jump. Then the door, a corridor, and the first fight
   from(228.8, -108, 1), (SEC = 11), sign(126, 9, -78);
-  slab(112.4, 117.4, 7.2, 12.4, -88, 'black', 0.5), slab(117.4, 120.5, 8.3, 11.3, -88, 'floor', 0.5); // (somewhere to land, outside a round door like the one you left by: his, Dec 27)
+  slab(114.8, 117.4, 8.7, 10.9, -88, 'black', 0.5), slab(117.4, 120.5, 8.3, 11.3, -88, 'floor', 0.5); // (somewhere to land, outside a round door like the one you left by: his, Dec 27. Easy to miss: his, Jan 1. It was 4.6 m by 5.2, and it's 2.2 by 2.2; the size is Claude's, NOT approved)
   // A tall round module, stood on its end (his drawing, Dec 27: about 2¾ times as high as it's wide; it had been a wall, and then far too big a one on its side). The ledge you leap from
   // is out in front of the top of it, and the door's near the bottom. Come in too high and you hit it, and drop on to the platform. It's a shell (step, below): hub.js draws it, and
   // everything else in here is inside it. gap: [z, half as wide, how high], where the door is
