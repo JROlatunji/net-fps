@@ -1,6 +1,7 @@
-// A separate PeerJS namespace keeps party-game rooms and limb rooms apart.
-// Only masks cross from guest to host. The host binds each connection to one
+// The main game supplies its existing PeerJS connection to Level 4. The
+// standalone practice and LAN transports keep their own room namespace.
 // of the eight joints and releases stale inputs independently of the socket.
+import { CHARACTERS, freeGuest, guestRole } from './party.js';
 import { order, aims } from './limbs.js';
 import { lanParty } from './lan-party.js';
 import { linkConfig } from './relay.js';
@@ -17,10 +18,17 @@ export class Room {
   constructor(boss=false) {
     this.boss=boss;
     this.members=new Map();
+    this.pilots=Array(8).fill(null);
     this.mine=order[0];
     this.code='';
     this.guest=false;
     this.occupied=1<<this.mine;
+  }
+  // Level 4 joins through the main game's existing four-letter room.
+  session(observer=false) {
+    this.integrated=true;
+    return {room:this,code:this.code,isHost:!this.guest,observer,
+      onEnd:fn=>{this.ended=fn;},leave:async()=>this.close()};
   }
   async open(joinCode,onState,onError,observer=false) {
     this.guest=!!joinCode;
@@ -67,6 +75,7 @@ export class Room {
     const member={seat:-1,keys:0,last:0};
     const release=()=>{
       if (!this.members.delete(c)) return;
+      this.pilots[member.seat]=null;
       this.occupied &= ~(1<<member.seat);
     };
     c.on('close',release);
@@ -75,6 +84,10 @@ export class Room {
       const seat=order.find(i=>!(this.occupied & (1<<i)));
       if (seat===undefined) { send(c,{full:true}); return c.close(); }
       member.seat=seat;
+      if(this.integrated){
+        const want=guestRole(c.metadata?.char);
+        this.pilots[seat]=freeGuest(CHARACTERS.some(([id])=>id===want)?want:'groom',this.pilots.filter(Boolean));
+      }
       this.occupied |= 1<<seat;
       this.members.set(c,member);
     });
@@ -95,9 +108,11 @@ export class Room {
     return all;
   }
   publish(state) {
+    if(this.integrated)state={...state,level:4,pilots:this.pilots};
     for (const [c,m] of this.members) send(c,{...state,mine:m.seat,occupied:this.occupied});
   }
   close() {
+    this.ended=null;
     const p=this.peer;
     this.peer=null;
     p?.destroy();

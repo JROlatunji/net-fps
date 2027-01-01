@@ -10,6 +10,7 @@ import { CAPACITY, uniqueName } from './team.js';
 // inputs the host hasn't confirmed yet onto each snapshot (as NET's netcode did).
 // Sessions have the same shape as net.js hostGame / joinGame (see Game.startCoop).
 
+import { Room } from './brawl-room.js';
 import { Peer } from 'peerjs';
 import { linkConfig } from './relay.js';
 import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, replay, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
@@ -83,7 +84,7 @@ function every(ms, fn) {
 
 // `observer`: the TV at the party. It runs the game and shows it (game.js
 // observe), with no player of its own, and time stands still until there's one.
-export async function hostGame({ name, char, observer = false, map = 0, startCp = -1, onStatus = () => {} }) {
+export async function hostGame({ name, char, level4 = false, observer = false, map = 0, startCp = -1, onStatus = () => {} }) {
   let peer = null;
   let code = '';
   for (let tries = 0; !peer; tries++) {
@@ -93,6 +94,20 @@ export async function hostGame({ name, char, observer = false, map = 0, startCp 
     } catch (error) {
       if (error?.type !== 'unavailable-id' || tries >= 4) throw new Error(why(error));
     }
+  }
+
+  if (level4) {
+    const room = new Room(true);
+    room.code = code;
+    room.peer = peer;
+    if (observer) { room.mine = -1; room.occupied = 0; }
+    else room.pilots[room.mine] = cleanChar(char);
+    peer.on('connection', conn => room.accept(conn));
+    peer.on('disconnected', () => setTimeout(() => {
+      if (!peer.destroyed && peer.disconnected) peer.reconnect();
+    }, 1000));
+    peer.on('error', error => console.warn('Level 4 host:', error.type));
+    return room.session(observer);
   }
 
   const myId = observer ? 'tv' : 'host';
@@ -274,7 +289,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   let rtt = null;
   let sentAt = new Map();
 
-  const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'binary' });
+  const conn = peer.connect(PREFIX + code, { metadata: { char: cleanChar(char) }, reliable: true, serialization: 'binary' });
   const end = (reason) => {
     if (ended) return;
     ended = true;
@@ -283,7 +298,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
     endListener(reason);
   };
 
-  await new Promise((resolve, reject) => {
+  const bride = await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => fail({ type: conn.open ? 'timeout' : 'negotiation-failed' }), 20000);
     function fail(error) {
       clearTimeout(timeout);
@@ -293,6 +308,31 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
     peer.once('error', fail);
     conn.on('error', fail);
     conn.on('data', function first(m) {
+      if (m?.level === 4) {
+        clearTimeout(timeout);
+        peer.off('error', fail);
+        conn.off('error', fail);
+        conn.off('data', first);
+        const room = new Room(true);
+        room.code = code;
+        room.peer = peer;
+        room.guest = true;
+        room.connection = conn;
+        const update = state => {
+          room.mine = state.mine;
+          room.occupied = state.occupied;
+          room.pilots = state.pilots;
+          room.remote = state;
+        };
+        update(m);
+        conn.on('data', update);
+        const lost = () => room.ended?.('Lost the connection to the host.');
+        conn.on('close', lost);
+        conn.on('error', lost);
+        peer.on('error', error => console.warn('Level 4 guest:', error.type));
+        return resolve(room.session());
+      }
+      if (m?.full) return fail({ type: 'capacity', message: 'All eight seats are taken.' });
       if (m?.t === 'full') return fail({ type: 'full', message: 'That game is full.' });
       if (m?.t === 'welcome') {
         myId = String(m.id);
@@ -314,6 +354,8 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
     if (/full/.test(error.message)) throw new Error('That game is full (16 players).');
     throw error;
   });
+
+  if (bride?.room) return bride;
 
   async function receive(m) {
     if (m.zip) {
