@@ -55,6 +55,7 @@ const PORTALS = 7; // the checkpoint by the portals. All of the platform's it, a
 const REACH = 2.4; // m from it that you can hit it from
 const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
 const hatched = (d) => Boolean(d.lv?.hatch) && d.t >= d.lv.hatch + ROLLS;
+const GUESSES = 3; // wrong portals, between all of you, and Grace says to listen; and again after that many more (that she does is the Groom's, Jan 1; how many is Claude's, NOT approved)
 const inPit = (m) => m.y < -0.3 && m.y > -7 && m.z > 1.2 && m.z < 14.5 && Math.abs(m.x) < 3.2;
 // (in the last room, inside its round wall: not falling past it. leapsview.js too)
 export const inRoom = (J, m) => m.y < -80 && m.y > -90 && m.x < J.DOOR.x0 && Math.hypot(m.x - J.HUB.x, m.z - J.HUB.z) < J.HUB.r;
@@ -111,9 +112,12 @@ export function afterLeap(world, p) {
   }
   const kind = m.po === d.lv.way ? 'home' : behind(d.lv, m.po);
   const all = [...world.players.values()];
+  const had = d.lv.raid;
   if (kind === 'fall') letOut(world, d.lv, all, COME, (SHAFT.y1 - SHAFT.y0) / 10); // (they wait for you)
   else if (kind === 'palm') letOut(world, d.lv, all, CHOIR_COME(Math.max(1, all.filter((q) => !q.bot && q.lv?.rail === 7).length)), 20, 'choir');
   else if (kind === 'ring') letOut(world, d.lv, all, FRANKS, 20, 'franks');
+  // (several of you through at once is one guess. The bots' don't count, if there's anybody real)
+  if (kind !== 'home' && !had && (!p.bot || all.every((q) => q.bot)) && (d.lv.wrong = (d.lv.wrong ?? 0) + 1) % GUESSES === 0) d.lv.raid.tell = true;
   if (m.po === d.lv.way) (p.m = at(J.BEHIND, -Math.PI / 2, m)), (d.lv.found = true), tell('right', { yaw: -Math.PI / 2 });
   else if (kind === 'fall') (L.down = m.po), (p.m = plunge(m, all.indexOf(p))), tell('plunge');
   else if (kind === 'palm') (L.words = words(world, d.lv)), (p.m = palmed(m, L.words, all.indexOf(p))), tell('palm', { yaw: Math.PI });
@@ -238,6 +242,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
   stepLetOut(world, V, d.t, dt, all);
+  if (V.raid?.tell && V.raid.hold <= 0 && quiet()) (V.raid.tell = false), say('sing1'); // (once you're back out of it, and Ghrill's done talking: GUESSES)
   if (!V.calm || V.raid) stepCreepers(world, V, dt, all, (p, dmg, from) => {
     const raid = raiding(V, p.m.y, p.m.z);
     if (raid) dmg = Math.round(dmg * BITE);

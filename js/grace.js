@@ -723,3 +723,8 @@ Object.assign(LINES, {
   came7: ['Grace', 'That’s one more in! Don’t wander off, I’ve only just found you.', 'relieved'],
   came8: ['Grace', 'You’re here! I knew you’d make it. I mostly knew.', 'relieved'],
 });
+
+// Level 3's jumps: you keep guessing at the portals (leapsrun.js GUESSES). Telling you to listen is the Groom's (Jan 1); the words are Claude's, NOT approved. Not what to listen for: that's still yours to work out
+Object.assign(LINES, {
+  sing1: ['Grace', 'Wrong one again! I don’t think she’s singing for fun, you know. Try listening to her!', 'determined'],
+});
