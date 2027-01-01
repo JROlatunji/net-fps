@@ -25,3 +25,5 @@ export function quickest(world) {
   const all = [...world.players.values()].filter((p) => p.lv?.took !== undefined).sort((a, b) => Boolean(a.bot) - Boolean(b.bot) || a.lv.took - b.lv.took);
   return all[0]?.id;
 }
+// And who's got it: Jamal; or whoever that was; or if they've gone, the first of you there is
+export const carrier = (world) => [world.groom, world.dir.lead].find((id) => world.players.has(id)) ?? ([...world.players.values()].find((p) => !p.bot) ?? [...world.players.values()][0])?.id;

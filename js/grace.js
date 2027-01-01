@@ -687,7 +687,7 @@ Object.assign(LINES, {
 // You've run out of time (doomed.js SAYS has when). What it's for's the Groom's (Dec 29): Grace says you've failed, and the cake has a line of verse as it falls. The words are Claude's, NOT approved.
 // The cake's goes with its other two (amb8, amb13): made to be divided, and it can't be held up but by hands
 Object.assign(LINES, {
-  doom1: ['Grace', 'We didn’t make it! The magnet never got hold of the cake, and now it’s coming down!', 'shocked'],
+  doom1: ['Grace', 'We’re out of time! The cake’s coming down, and there’s nothing holding it up!', 'shocked'], // (whether you'd got the magnet in or not)
   doom2: ['The cake', 'None held me up. So all shall have their share.'],
   doom3: ['Grace', 'Jamal? I can see it from our window.', 'calm'], // (she's in New York)
 });

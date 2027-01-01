@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { A } from './ambush.js';
 import { SEAT } from './bigmodule.js';
-import { castModel } from './cast.js';
+import { Hovering } from './hovering.js';
 import { picture } from './lab.js';
 import { FLIGHTS, TIERS, Z, floorAt } from './tiers.js';
 
@@ -14,7 +14,6 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const VIOLET = 0xb65cff;
 const LOST = [0, 10.4, 60.5]; // where the magnet ends up, once it's been knocked out of his hand: across, up (over the top of the three of them), and in
 export const SHOTS = ['hand', 'sprint', 'climb', 'top', 'reach', 'quiet', 'swarm', 'grab', 'drag'];
 // Where the stairs are that you go up: the right hand ones, both times. [the middle of them, where they start, where they've got to]
@@ -41,23 +40,8 @@ export class TooEasy {
     const { view, game } = amb;
     this.root = new THREE.Group();
     amb.root.add(this.root);
-    // --- the magnet, over his hand
-    this.magnet = new THREE.Group();
-    const model = castModel('magnet');
-    if (model) {
-      const o = model.scene.clone(true);
-      const box = new THREE.Box3();
-      o.updateMatrixWorld(true);
-      o.traverse((q) => { q.userData.shared = true; if (!q.isMesh) return; if (/Line|Field/.test(q.name) || q.parent?.name === 'Field') return void (q.visible = false); q.material = this.keep(game.lambert({ map: q.material.map ?? null, color: q.material.color ?? 0xffffff, side: THREE.DoubleSide, emissive: 0x3a1650 })); box.union(new THREE.Box3().setFromObject(q)); });
-      const size = box.getSize(V()), k = 1 / Math.max(size.x, size.y, size.z);
-      o.scale.multiplyScalar(k), o.position.sub(box.getCenter(V()).multiplyScalar(k)), this.magnet.add(o);
-    }
+    this.magnet = new Hovering(game, view, this.root); // (over his hand)
     const glow = (o) => this.keep(new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, ...o }));
-    // (its field: hoops of it)
-    const hoop = this.keep(new THREE.TorusGeometry(1, 0.018, 4, 36));
-    this.hoops = [0, 1, 2, 3, 4].map((n) => { const m = new THREE.Mesh(hoop, glow({ color: VIOLET })); m.userData.n = n, (m.renderOrder = 4), this.magnet.add(m); return m; });
-    this.halo = view.sprite(VIOLET, 1.6), (this.halo.visible = false);
-    this.root.add(this.magnet);
     // --- the three of them, and the light they come in on
     const { cult } = view.L;
     this.lords = [['carver', -4.7, 61, 1.75], ['choirmaster', 0, 63.4, 1.45], ['starer', 4.7, 61, 1.75]].map(([kind, x, m, size], n) => Object.assign(cult.add(kind, size, this.root), { x, m, n, size }));
@@ -135,27 +119,28 @@ export class TooEasy {
     const e = n % 2 ? -1 : 1;
     return (1 - down) * (look * e * (0.9 + 0.5 * some(n, 90)) + soft((T - A.swarm - 0.7) / 0.3) * e * 0.9);
   }
-  // The magnet: over his hand, and wanting to be in there; then it's knocked out of it, and hangs there; and then it's got nothing left, and down it comes. lead: him
+  // The magnet: over his hand, and wanting to be in there; then it's knocked out of it, and hangs there; and then it's got nothing left, and down it comes. And when she lets her light go, it's alight again, and it comes
+  // back to him, from right up there where it was: so that's how you've still got it to take up (his: “check the story continuity”; how is Claude's, NOT approved). lead: him
   carry(lead, T, time) {
-    const { magnet: o, halo } = this;
-    const on = Boolean(lead) && T < A.mark;
-    (o.visible = halo.visible = on);
-    if (!on) return;
-    const hand = lead.bones.get('HandL') ?? lead.bones.get('ForearmL');
-    const at = hand.getWorldPosition(_a), r = lead.root;
+    const { magnet: o } = this;
+    if (!lead || (T >= A.mark && T < A.lift + 0.55)) return o.hide();
+    const at = (lead.bones.get('HandL') ?? lead.bones.get('ForearmL')).getWorldPosition(_a), r = lead.root;
+    if (T >= A.lift) {
+      const t = T - A.lift - 0.55, u = soft((t - 0.35) / 1.25);
+      at.y += 0.34 + 0.04 * Math.sin(time * 3.1);
+      const from = _b.set(LOST[0], 4.5 + 1.6 * soft(t / 0.4), Z(LOST[2]));
+      from.lerp(at, u), (from.y += 4 * Math.sin(Math.PI * u));
+      return o.put(from, mix(1.6, 0.42, u), time, { live: soft(t / 0.3), call: 1, glow: mix(9, 1.8, u), bright: mix(1, 0.6, u), gold: 1 - 0.7 * soft((t - 1.4) / 1), spin: 14 * u });
+    }
     // (over where his hand is, more or less: it'd jump about with every step)
     _b.set(-0.36, 1.32, 0.5).multiplyScalar(lead.tall).applyQuaternion(r.quaternion).add(r.position), at.lerp(_b, 0.6);
     at.y += 0.3 + 0.04 * Math.sin(time * 3.1);
-    const want = soft((T - A.reach - 1.9) / 0.8);
-    at.lerp(_b.set(0, SEAT, Z(64.8)), 0.16 * want);
+    at.lerp(_b.set(0, SEAT, Z(64.8)), 0.16 * soft((T - A.reach - 1.9) / 0.8));
     const lost = soft((T - A.grab - 0.3) / 0.7), dead = soft((T - A.drag - 2.6) / 1.5), drop = clamp((T - A.drag - 4) / 0.45) ** 2;
     if (lost > 0) at.lerp(_b.set(LOST[0], mix(LOST[1] + 0.25 * Math.sin(time * 2), 4.4, drop), Z(LOST[2])), lost), (at.y += 0.9 * Math.sin(Math.PI * lost));
     const bad = dead > 0 && dead < 1 && Math.sin(time * 41) * Math.sin(time * 17) > 0.1 ? 0.25 : 1; // (on, and off, and on)
-    const live = (1 - dead) * bad;
-    o.position.copy(at), o.scale.setScalar(mix(0.37, 2.3, lost)), o.rotation.set(0.25 * Math.sin(time * 1.3) * (1 - dead) + 1.35 * drop, time * 1.4 * (1 - dead) + 7 * lost, 0.2 * Math.sin(time * 1.7) * (1 - dead));
     const call = clamp((T - A.sprint) / (A.quiet - A.sprint)); // (and it knows where it's going: brighter, the nearer it gets)
-    for (const h of this.hoops) { const u = (time * (0.5 + 0.8 * call) + h.userData.n / 5) % 1; h.rotation.set(h.userData.n * 1.3 + time * 0.7, h.userData.n * 2.1, 0), h.scale.setScalar(0.5 + 0.75 * u), (h.material.opacity = 0.6 * (1 - u) * Math.min(1, u * 5) * live); }
-    halo.position.copy(at), halo.scale.setScalar((1.5 + 1.4 * call + 8.5 * lost) * (1 + 0.08 * Math.sin(time * 11))), (halo.material.opacity = mix(0.55, 0.95, lost) * live);
+    o.put(at, mix(0.37, 2.3, lost), time, { live: (1 - dead) * bad, call, glow: 1.5 + 1.4 * call + 8.5 * lost, bright: mix(0.55, 0.95, lost), tip: 1.35 * drop, spin: 7 * lost });
   }
 
   // Each of them that comes for you. o: one of ambushview.js SEA, and where it lives; first: it's one of the ones that get hold of you. Gives back where it is, which way it's going and what's up, or null; or 'home'
@@ -223,7 +208,7 @@ export class TooEasy {
   film(shot, s, T, { at, light, tall, crew }) {
     const him = crew[0]?.root.position ?? V(0, 0, Z(5));
     const len = (a, b) => s / (A[b] - A[a]);
-    const near = this.magnet.position;
+    const near = this.magnet.root.position;
     const cool = [0xbfd2ff, 0.8, 20, 30, 40];
     const plug = [0xb060ff, 60, 26, 0, 8, Z(61)];
     if (shot === 'hand') {
@@ -293,11 +278,11 @@ export class TooEasy {
     return mix(72, tall ? 52 : 36, soft((k - 0.3) / 0.6));
   }
   hide() {
-    (this.magnet.visible = this.halo.visible = false);
+    this.magnet.hide();
     for (const o of [...this.lords.map((q) => q.root), ...this.beams]) o.visible = false;
   }
   dispose() {
-    this.hide(), this.root.removeFromParent();
+    this.hide(), this.magnet.dispose(), this.root.removeFromParent();
     for (const o of this.own) o.dispose();
   }
 }

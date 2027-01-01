@@ -131,7 +131,7 @@ export const LENGTHS = {
  "dk5": 2.4,
  "dk7": 3.07,
  "done1": 1.99,
- "doom1": 4.27,
+ "doom1": 3.6,
  "doom2": 6.5,
  "doom3": 2.09,
  "door1": 2.78,
