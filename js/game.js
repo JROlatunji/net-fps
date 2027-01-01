@@ -3554,7 +3554,7 @@ export class Game {
           if (mine(e)) this.shake = Math.max(this.shake, 0.25);
           break;
         case 'fail':
-          this.hud.alert('Objective failed', 3);
+          if (!this.switchOff.flat) this.hud.alert('Objective failed', 3); // (the screen's gone off: that says it)
           break;
         case 'cartdown':
           this.hud.alert('Cake lost • retrying', 3);

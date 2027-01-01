@@ -83,8 +83,9 @@ export class BigModule {
   }
 
   // k: how far on it is, 0 to 1; on: it's charging; back: it's going the wrong way; ready: it's waiting for you
-  update(k, { on, back, ready }, time) {
-    const c = back ? 0xff7a20 : VIOLET;
+  // (orange: Ghrill's jammed it. Blue: the cult's at the plug)
+  update(k, { on, back, jam, ready }, time) {
+    const c = jam ? 0xff7a20 : back ? 0x3c9cff : VIOLET;
     this.lit.color.set(c).multiplyScalar(on ? 1 + 0.25 * Math.sin(time * (8 + 14 * k)) : ready ? 0.75 + 0.45 * Math.sin(time * 5) : 0.8);
     this.coils.forEach((o, n) => { const u = Math.max(0, Math.min(1, k * 4 - n)); const run = on ? 0.25 * Math.max(0, Math.sin(time * 9 - n * 1.5)) : 0; o.material.color.set(c).multiplyScalar(0.16 + 1.0 * u + run), o.scale.setScalar(1 + 0.012 * u * Math.sin(time * 30 + n)); });
     // (a new one 14 times a second)

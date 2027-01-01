@@ -279,8 +279,7 @@ export class Brink {
     this.globe.position.y = 330;
     const start = clamp(1 - (T - D.space) / 0.25);
     const flash = t > 0 ? 0.55 * Math.exp(-t * 9) : 0;
-    const over = clamp((T - (D.end - 0.7)) / 0.6);
-    return start > 0 ? ['#fff0c8', start] : over > 0 ? ['#000', over] : flash > 0.02 ? ['#fff', flash] : ['#000', 0];
+    return start > 0 ? ['#fff0c8', start] : flash > 0.02 ? ['#fff', flash] : ['#000', 0];
   }
   dispose() {
     for (const { f, left } of this.watching?.crew ?? []) left?.dispose(), f.dispose();
