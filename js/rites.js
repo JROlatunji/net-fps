@@ -187,6 +187,9 @@ export const packRites = (world, V) => {
   const off = (c, f) => { const [a, b] = [slot(h, c.id), slot(h, f.id)]; return a < 0 || b < 0 ? 1e9 : Math.hypot(h.x[a] - h.x[b], h.z[a] - h.z[b]); };
   for (const f of all) { if (f.kind === CHAPERONE) continue; const c = [...hers.keys()].filter((q) => holds(q, f)).sort((a, b) => off(a, f) - off(b, f))[0]; if (c) hers.get(c).push(f.id); }
   const wd = [...hers].filter(([c, who]) => who.length || (c.ward && !c.ally && c.near !== false)).map(([c, who]) => { const p = wardAt(world, V, c); return p && [c.id, ...p.map(r1), ...who]; }).filter(Boolean);
+  // (Ghrill's choir, and her: a line each. The same rule: js/concert.js)
+  const her = V.boss?.what === 'ghrill' && !V.boss.dead ? slot(h, V.boss.id) : -1;
+  if (her >= 0 && !['come', 'dying'].includes(V.boss.do)) for (const f of all) if (f.stall !== undefined && f.do !== 'rise') wd.push([f.id, r1(h.x[her]), r1(h.y[her] + 3.1), r1(h.z[her])]);
   const fi = (V.f.fires ?? []).map((o) => [o.id, r1(o.x), r1(o.y), r1(o.z), r1(o.t)]);
   return { ...(wd.length ? { wd } : {}), ...(fi.length ? { fi } : {}) };
 };

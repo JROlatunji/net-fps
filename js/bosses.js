@@ -26,8 +26,8 @@ export function wakeBoss(world, V, what, many) {
   const i = spawnHotdog(h, KIND[what], { kind: 'walk', x: at[0], y: at[1], z: at[2], yaw: Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   (h.y[i] = at[1]), (h.state[i] = CHASING);
-  const part = Math.round((B[what].third ?? B[what].all) * (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[BOSSES.indexOf(what)] * (V.ease ?? 1));
-  const parts = what === 'ghrill' ? 1 : 3;
+  const part = Math.round((B[what].third ?? B[what].all / 3) * (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[BOSSES.indexOf(what)] * (V.ease ?? 1));
+  const parts = 3;
   const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: what === 'futlong' ? B.futlong.come[4] : what === 'ghrill' ? B.ghrill.come : 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
   h.hp[i] = 1e6; // (how much it's got left is ours to say: guardBoss)
   V.boss = now = L;
@@ -55,6 +55,7 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   if (looked(V, L)) { V.f.nope = id; if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
   const crit = cause === 'gun' && V.f.last?.by === by && V.f.last?.crit;
   if (cause !== 'gun' && cause !== 'cast') dmg *= 0.35;
+  if (L.what === 'ghrill' && L.do === 'shut') return 0.001; // (that's one third, and no more, each time)
   const open = L.what === 'futlong' ? ['wind', 'lock', 'stare'].includes(L.do) : true; // (whenever his eye is)
   if (!open) dmg *= 0.12;
   else if (!crit) dmg *= 0.55;
@@ -65,11 +66,12 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   L.stage++;
   say(world, 'third', { id, who: L.what, n: L.stage });
   if (L.stage >= L.parts) { (L.hp = 0), doing(L, 'dying', B[L.what].dying), say(world, 'dying', { id }); return 0.001; }
+  if (L.what === 'ghrill') return doing(L, 'shut', 2), 0.001; // (and there's more of them: concert.js)
   doing(L, 'shut', B.futlong.shut);
   return 0.001;
 }
 
-const looked = (V, L) => L.what === 'futlong' && [...V.f.all.values()].some((f) => f.kind === CHAPERONE && f.ward === L.id && !f.ally && f.near !== false);
+const looked = (V, L) => (L.what === 'ghrill' && [...V.f.all.values()].some((f) => f.stall !== undefined)) || L.what === 'futlong' && [...V.f.all.values()].some((f) => f.kind === CHAPERONE && f.ward === L.id && !f.ally && f.near !== false);
 
 export function stepBoss(world, V, dt, up) {
   const L = V.boss;
@@ -124,7 +126,7 @@ function futlong(world, V, L, i, dt, q, up) {
   if (L.cd <= 0) doing(L, 'wind', G.track[s]), say(world, 'windup', { id: L.id });
 }
 
-// Up over the steps with her arms out, keeping time. She's not in anything, and you can shoot her whenever you like: it's that, or see to everybody else
+// Up over the steps with her arms out, keeping time. Nothing touches her while there's one of her choir left (concert.js); and then she's all in, for a bit
 function ghrill(world, V, L, i, dt, q) {
   const h = world.horde;
   const [x, y, z] = B.ghrill.at;

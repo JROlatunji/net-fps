@@ -104,7 +104,7 @@ export function target(world, V, p, how = 'smart') {
     if (how === 'smart') {
       if (f && (warded(V, f) || tied(V, f))) continue; // (no use)
       if (L?.what === 'futlong' && [...V.f.all.values()].some((q) => q.kind === CHAPERONE && q.ward === L.id)) continue;
-      if (k === SINGER) score = d + 3;
+      if (k === SINGER) { if (f?.still) continue; score = V.leg === 'hill' ? d - 30 : d + 3; }
       else if (k === USHER) score -= f?.led ? 9 : 3;
       else if (k === CHAPERONE) score -= 26;
       else if (k === CANDLE) score -= 6;
@@ -113,7 +113,7 @@ export function target(world, V, p, how = 'smart') {
       else if (k === SPACER) score -= f?.do === 'tug' ? 40 : f?.do === 'panic' || f?.do === 'stuck' ? -14 : 0;
       else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
       else if (k === COUPLE) score -= f?.do === 'reel' ? 14 : 2;
-      else if (L?.what === 'ghrill') score = L.do === 'sing' ? d - 5 : 99;
+      else if (L?.what === 'ghrill') { if ([...V.f.all.values()].some((q) => q.stall !== undefined)) continue; score = d - 40; }
       else if (L) score += ['stun', 'stare', 'reel', 'lock'].includes(L.do) || (L.what === 'futlong' && L.do === 'wind') || L.meal ? -24 : L.what === 'vurst' ? 4 : 26;
       if (k === KNEELER && d < 6) score -= 7;
     } else if (L) score += 4;
@@ -151,12 +151,15 @@ export function place(world, V, p, mine, of, how = 'smart') {
   const L = V.boss && !V.boss.dead ? V.boss : null;
   if (V.leg === 'hill') {
     if (how !== 'smart' && mine % 2 && c.hp > 30) return near(world, V, p, mine, how);
-    // (one or two in it, never still; and the rest behind something, near by, or out of the way if they're hurt)
+    // (one or two of you by the magnet, never still; and the rest after the choir, wherever you can see one of them from, and two of you not after the same one. On your own it's by turns. Once there are none, she's open: and from anywhere)
     const alive = [...world.players.values()].filter((o) => !o.c.down);
     const n = alive.indexOf(p);
-    const in_ = how !== 'smart' || n < (alive.length > 3 ? 2 : 1);
-    if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.2 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
-    return { job: 'guard', at: [[-6, 6, -10, 10][mine % 4] + sway, 4, Z([54.4, 54.4, 57.6, 57.6][mine % 4])], exact: true };
+    const choir = [...V.f.all.values()].filter((f) => f.stall !== undefined).sort((a, b) => a.stall - b.stall);
+    const stay = alive.length > 1 ? n < (alive.length > 4 ? 2 : 1) && !V.stuck : !V.stuck && (!choir.length || Math.floor(V.legT / 5) % 2 === 0);
+    if (how !== 'smart' || stay || !choir.length) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.2 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
+    const f = choir[n % choir.length], e = Math.sign(h.x[slot(h, f.id)]) || 1;
+    const [x, z] = [[10.6, 52], [5.6, 51], [10.4, 53.4], [5.6, 51], [10.4, 53.4], [10.6, 52]][f.stall];
+    return { job: 'hunt', at: [x * e + 0.7 * sway, 4, Z(z)], exact: true };
   }
   // (stood in it: out of it)
   if (how === 'smart' && inFire(V, m.x, m.y, m.z, 0.4)) for (let k = 0; k < 7; k++) { const a = mine * 2.4 + k * 0.9; const at = [m.x + Math.sin(a) * 5.5, m.y, m.z + Math.cos(a) * 5.5]; if (!edge(...at) && !inFire(V, ...at, 0.4)) return { job: 'dodge', at, exact: true, run: true }; }

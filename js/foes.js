@@ -163,7 +163,7 @@ export function guard(world, V, id, dmg, by, cause) {
   const last = cause === 'gun' && V.f.last?.by === by ? V.f.last : null;
   const crit = Boolean(last?.crit);
   if (f.kind === WATCHER && f.do === 'come') return (V.f.nope = id), 0; // (its glass isn't down yet)
-  if (warded(V, f) || (tied(V, f) && cause !== 'gaze')) { V.f.nope = id; if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (warded(V, f) || (tied(V, f) && cause !== 'gaze') || (f.stall !== undefined && f.still)) { V.f.nope = id; if ((f.rang ?? -9) < world.time - 0.16) (f.rang = world.time), say(world, 'ward', { id }); return 0; }
   if (f.do === 'out') dmg *= 0.08; // (he's not all here yet)
   if (f.shell > 0) {
     f.shell -= dmg;
@@ -791,7 +791,7 @@ export function pull(world, V, what) {
 export function packFoes(V) {
   const F = V.f;
   return {
-    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (tied(V, f) ? FLAG.tied : 0) + (warded(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
+    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (tied(V, f) ? FLAG.tied : 0) + (warded(V, f) || (f.stall !== undefined && f.still) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
     sh: F.shots.map((b) => [b.id, b.k, ...b.p.map(r1), b.land ? 1 : 0]),
     ...(F.goo.length ? { go: F.goo.map((g) => [g.id, r1(g.x), r1(g.y), r1(g.z), r1(g.t)]) } : {}),
   };

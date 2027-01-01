@@ -273,6 +273,9 @@ export class DecksView {
       o.over = make('height:11px;margin-bottom:3px;border:2px solid #fff;border-radius:3px;overflow:hidden;background:#0a1830cc;transition:border-color .2s,box-shadow .2s;display:none', o.box);
       o.over.setAttribute('aria-label', 'Shield');
       o.shield = make('display:block;height:100%;width:0;background:linear-gradient(#fff 45%,#bfeaff 45%);-webkit-mask:repeating-linear-gradient(90deg,#000 0 13px,#0000 13px 16px);mask:repeating-linear-gradient(90deg,#000 0 13px,#0000 13px 16px)', o.over, 'i');
+      // (and Ghrill's choir: a light for each of them, over hers, that goes out as they do)
+      o.six = make('display:none;justify-content:center;gap:7px;margin-bottom:4px', o.box);
+      o.lights = Array.from({ length: 6 }, () => make('width:11px;height:11px;border-radius:50%;border:2px solid #ffd060;background:#ffd060;box-shadow:0 0 8px #ffd060', o.six, 'i'));
       const track = make('height:9px;border:2px solid #cfeeff;border-radius:6px;overflow:hidden;background:#0008', o.box);
       o.fill = make('display:block;height:100%;background:#8fe0ff', track, 'i');
       return o;
@@ -704,6 +707,8 @@ export class DecksView {
       const name = o.small ? '' : NAMES[o.what];
       if (b.name.textContent !== name) b.name.textContent = name;
       b.fill.style.width = `${100 * o.hp}%`;
+      const six = B?.what === 'ghrill' && B.do !== 'come' ? (k.wd ?? []).filter((q) => q.length === 4).length : null;
+      if (b.left !== six) (b.left = six), (b.six.style.display = six === null ? 'none' : 'flex'), b.lights.forEach((l, n) => { const lit = n < six; (l.style.background = lit ? '#ffd060' : 'transparent'), (l.style.boxShadow = lit ? '0 0 8px #ffd060' : 'none'), (l.style.opacity = lit ? 1 : 0.4); });
       const shield = B?.what === 'vurst' ? Math.round(100 * (this.foes.vurst.much ?? 0)) : null;
       if (b.had !== shield) {
         b.had = shield, (b.over.style.display = shield === null ? 'none' : ''), (b.shield.style.width = `${shield ?? 0}%`);
@@ -719,7 +724,7 @@ export class DecksView {
       const text = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
       if (this.last_ !== text) (this.last_ = text), (this.clock.textContent = text), (this.clock.style.fontSize = left <= 10 ? 'clamp(40px,7vw,76px)' : 'clamp(26px,4vw,44px)');
     }
-    if (FIVE) this.meter.update(act === 'fight' ? k.hd : undefined, k.in, k.bk, this.dt ?? 0.016, time);
+    if (FIVE) this.meter.update(act === 'fight' ? k.hd : undefined, k.in, k.bk, this.dt ?? 0.016, time, k.st ?? 0);
     const S = this.looked;
     // (the cake's time: going down, and flickering once there's under a minute of it; and orange all over, once it's gone)
     this.charge.style.display = act === "hold" ? "" : "none";
