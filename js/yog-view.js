@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {warnings,radius,jumpWindow} from './yog-attacks.js';
+import {warnings,radius,jumpWindow,crouch} from './yog-attacks.js';
 import {Leviathan,MOVES,REST} from './leviathan.js';
 import {eyes,runeRadius} from './yog-fight.js';
 
@@ -238,8 +238,9 @@ export function bossView(scene,sound){
         if(Math.abs(s.mark-s.position)>radius){detail='Clear · Stay out';color=teal;}
       }else if(whip){
         cue='Tail whip · '+count;
-        detail=s.jumped?'Airborne':s.queued?'Jump ready':s.left<=jumpWindow?'↑ JUMP NOW':(s.legCrew?'Legs':'All')+' · Prepare ↑';
-        if(s.queued)color=teal;
+        detail=s.jumped?'Airborne':!s.legCrew?(s.left<=jumpWindow?'↑ JUMP NOW':'All · Prepare ↑'):
+          s.left<=jumpWindow?'Straighten ↓':s.left<=crouch?(s.queued?'Crouched':'Legs · Bend ↑'):'Legs · Ready';
+        if(s.queued || s.jumped)color=teal;
       }
     }else if(strike){
       cue=s.success?(show?'Fork hand hit':blast?'Blast dodged':'Whip cleared'):(whip?'Tripped':'Hull hit');

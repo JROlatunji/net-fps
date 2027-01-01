@@ -4,18 +4,16 @@ import {Drill} from '../js/drill.js';
 import {YogFight} from '../js/yog-fight.js';
 import {heading,order} from '../js/limbs.js';
 import {standUp} from '../js/stand-up.js';
+import {Vec2} from 'planck';
 
 function fall(forward){
   const sim=new Drill(true);
   const hold=(ticks,keys)=>{for(let i=0;i<ticks;i++)sim.step(keys);};
   hold(180);
-  const swing=forward?2:1;
-  hold(270,[0,0,0,swing,swing,0,swing,swing]);
-  hold(540);
-  if(forward){
-    hold(270,[heading(90),heading(-90),heading(-90),9,9,heading(90),2,2]);
-    hold(360);
-  }
+  // Knock her over: Bridezilla now stands firm on her own.
+  sim.torso.applyAngularImpulse(forward?-6500:6500,true);
+  sim.torso.applyLinearImpulse(Vec2(forward?180:-180,0),sim.torso.getWorldPoint(Vec2(0,3)),true);
+  hold(720);
   assert.ok(sim.down && sim.torso.getPosition().y<2);
   sim.enemy=new YogFight();
   sim.enemy.update(sim);

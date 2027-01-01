@@ -203,7 +203,8 @@ export class Arena {
         u.burst.children[0].material.opacity=1-age/.48;
       }
     }
-    this.bride?.pose(link,this.time+link,enemy);
+    // Grace's lean in the heart, from her own body in the simulation.
+    this.bride?.pose(link,this.time+link,enemy,parts[17]?parts[17][2]-parts[0][2]:0);
   }
 
   draw(s,title=false,mine=-1) {

@@ -182,9 +182,11 @@ export function bridezilla(core,pilots,rig){
   caption.hidden=true;
   document.body.append(caption);
   const pos=cloth.attributes.position;
-  function pose(t,time,enemy){
+  function pose(t,time,enemy,lean=0){
     const stage=ease(t,4.64,6.06);
     const turn=ease(t,13.25,15);
+    // She bends in the heart as her body in the simulation does.
+    heart.rotation.x=-lean;
     heart.position.y=3.33+.37*stage;
     heart.position.z=.89-stage*.32+turn*.45;
     heart.rotation.y=-core.travel.rotation.y*.32;

@@ -2,6 +2,7 @@ import {manoeuvre} from './yog-attacks.js';
 import {standUp} from './stand-up.js';
 import {Brawl,STEP} from './ragdoll.js';
 import {helpers,movement,followKnee,clearSword} from './limbs.js';
+import {crewLegs} from './crew-legs.js';
 import {Vec2,Box,Circle} from 'planck';
 function inContact(body){
   for(let edge=body.getContactList();edge;edge=edge.next)
@@ -45,6 +46,11 @@ export class Drill extends Brawl {
     if(t>4.9){keys[0]=t<6.25?10:2;keys[1]=t<6.25?0:9;}
     return keys;
   }
+  // The crew's jump call: the whip telegraph, or the lesson's jump.
+  jumpCall(){
+    const s=this.enemy?.state;
+    return !!s && s.special==='whip' && !s.jumped;
+  }
   freeStep(input,mine=4){
     const x=this.torso.getPosition().x;
     if(!this.boss && x>=25 && x<36)this.paired=true;
@@ -52,7 +58,9 @@ export class Drill extends Brawl {
     const inputs=Array(8).fill(0);
     inputs[mine]=input;
     const partners=!(this.boss && this.down);
-    if(partners && (mine===3 || mine===4)){
+    if(this.boss){
+      if(partners)crewLegs(this,inputs,1<<mine,this.jumpCall());
+    }else if(partners && (mine===3 || mine===4)){
       followKnee(inputs,1<<mine,mine,this.paired);
     }else if(partners && mine>=6){
       // Drive the corresponding bot knee from thigh motion. Only the

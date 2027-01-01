@@ -31,7 +31,7 @@ for(const [seat,motor] of [[6,6],[3,7],[7,9],[4,10]]){
     assert.equal(sim.inputs[seat],input(1));
     assert.ok((hip?1:-1)*joint.getJointAngle()>.15,'Joint did not move '+seat+' attack '+round);
     sim.freeStep(0,seat);
-    for(const leg of [6,7,3,4])assert.equal(sim.inputs[leg],0);
+    assert.equal(sim.inputs[seat],0);
   }
 }
 console.log('Original hip, knee and ankle controls across all three attacks OK.');
@@ -58,21 +58,19 @@ assert.ok(run(1,()=>heading(180)).enemy.state.success);
 const jump=run(2,s=>s.left<.9?heading(90):0);
 assert.ok(jump.enemy.state.jumped && jump.enemy.state.success);
 assert.ok(!impact({special:'blast',mark:jump.torso.getPosition().x},jump));
+// Pointing anywhere but up leaves the bots crouched on the floor.
 const trip=run(2,()=>heading(0));
-assert.ok(!trip.enemy.state.success);
-for(let i=0;i<70;i++)trip.freeStep(0,2);
-assert.ok(trip.down);
+assert.ok(!trip.enemy.state.success && !trip.enemy.state.jumped);
+// Nothing lifts her but the crew: a whip cue with the legs only bent,
+// or straightened one at a time, leaves her on the floor.
 const shared=start(2);
 shared.enemy.startAttack();
-shared.enemy.state.left=.6;
-const hands=Array(8).fill(0);
-hands[3]=9;
-manoeuvre(shared,hands,(1<<3)|(1<<6));
-assert.equal(shared.enemy.state.queued,false);
-hands[3]=0; // Knee pilot has already released before the hip pilot taps.
-hands[6]=2;
-manoeuvre(shared,hands,(1<<3)|(1<<6));
+const occupied=(1<<3)|(1<<4)|(1<<6)|(1<<7);
+const legs=(right,left)=>{const keys=Array(8).fill(0);keys[3]=right;keys[4]=left;keys[6]=keys[7]=right===1?2:0;return keys;};
+for(let i=0;i<90;i++)shared.step(manoeuvre(shared,legs(1,1),occupied),occupied);
 assert.equal(shared.enemy.state.queued,true);
+for(let i=0;i<120;i++)shared.step(manoeuvre(shared,legs(2,1),occupied),occupied);
+assert.equal(shared.enemy.state.jumped,false);
 // A blade through the eye at the wrong pitch, or one metre wide, fails.
 const blade=start().parts[14];
 const angle=blade.getAngle();
@@ -86,11 +84,13 @@ const crew=start(),state=crew.enemy.state;
 for(let tick=0;tick<10000 && state.phase!=='won';tick++){
   const advance=state.phase==='open' && state.distance>1.6;
   const dodge=state.special==='blast' && state.left>0 && state.position-state.mark<3.3;
-  const jump=state.special==='whip' && state.left<.9 && state.left>.8;
+  // On the whip, bend with the crew, then straighten together.
+  const whip=state.special==='whip' && state.left>0 && !state.jumped;
+  const crouch=whip && state.left<2.2 && state.left>1;
   const cadence=dodge?(state.index===1?30:12):17;
   const lift=Math.floor(state.age*90/cadence)%2===0;
   if(state.round===3 && state.phase==='open')assert.ok(state.jumped);
-  const up=!tick || jump?1:advance || dodge?(lift?1:-1):0;
+  const up=!tick || crouch?1:whip && state.left<=1?-1:advance || dodge?(lift?1:-1):0;
   crew.freeStep(pilotMovement(4,up,0,false,true),4);
 }
 assert.equal(state.round,5);

@@ -9,6 +9,12 @@ export const STEP = 1/90;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
+// How hard a crouched Bridezilla knee springs straight, and how deep the crouch.
+export const spring={torque:3200,deep:-.9};
+export const ankle={over:.3,speed:.1,reach:.3};
+
+// Grace's lean: how far and how fast she can bend, and how she chooses.
+export const grace={density:4.4,reach:.85,torque:3200,speed:2.6,follow:.5};
 export class Brawl {
   constructor(flat=false) {
     this.straightArms=flat;
@@ -38,6 +44,7 @@ export class Brawl {
   spawn(x) {
     for (const body of this.parts ?? []) this.world.destroyBody(body);
     this.strikes=[null,null];
+    this.spring=[false,false];
     this.parts=[];
     this.motors=[];
     this.grips=[];
@@ -97,6 +104,15 @@ export class Brawl {
       },socket,gear,pivot,Vec2(1,0)));
       this.grips.push(slide);
     }
+    // Grace rides in Bridezilla's heart and leans her weight as a bot.
+    // A real mass on a real hinge: she moves the centre of gravity and
+    // pushes back on the body as she swings, and nothing else.
+    if(this.straightArms){
+      const heart=torso.getWorldPoint(Vec2(0,1.1));
+      const body=this.grace=part('grace',heart,.9,2.5,0,1.25,grace.density);
+      hinge(torso,body,-grace.reach,grace.reach,grace.torque);
+      this.graceMotor=this.motors.at(-1).j;
+    }
   }
 
   drive(inputs,occupied) {
@@ -106,6 +122,23 @@ export class Brawl {
     const a=trunk.getAngle();
     if (!this.straightArms && !this.down) trunk.applyTorque(clamp(-4000*a-1960*trunk.getAngularVelocity(),-1930,1930),true);
     const limp=this.down && (!this.straightArms || !inputs.some(Boolean));
+    // Standing still with every leg stick at rest, the ankles hold each shin
+    // square to its boot, so she stands firm without anyone's help.
+    // Getting up after a fall keeps the original ankles.
+    const still=this.straightArms && ([3,4,6,7].every(i=>!inputs[i]) || this.down || this.recovery);
+    const crouch=this.straightArms && !still && axis(inputs[3])<0 && axis(inputs[4])<0 && inputs[3]<16 && inputs[4]<16;
+    const feet=this.straightArms && !still ? this.footContacts() : [false,false];
+    // Like anyone standing, a planted boot's ankle leans the shin a little
+    // to keep the weight over it. It can only push on the floor, with the
+    // ankle's own strength, so it steadies a stance but can't save a fall.
+    let sway=0;
+    if(this.straightArms && feet.some(Boolean) && !this.down){
+      let mass=0,cx=0,vx=0;
+      for(const b of this.parts){const m=b.getMass();mass+=m;cx+=m*b.getWorldCenter().x;vx+=m*b.getLinearVelocity().x;}
+      const planted=[9,12].filter((n,i)=>feet[i]);
+      const over=cx/mass-planted.reduce((x,n)=>x+this.parts[n].getWorldPoint(Vec2(.65,0)).x,0)/planted.length;
+      sway=clamp(ankle.over*over+ankle.speed*vx/mass,-ankle.reach,ankle.reach);
+    }
     for (let i=0;i<4;i++) {
       const [upper,lower]=chains[i];
       const legAim=this.straightArms && i>=2;
@@ -182,7 +215,13 @@ export class Brawl {
             j.enableLimit(true);
           }
         }
-        if(k===2 && kneeAim)goals[k]=clamp(-wrap(j.getBodyA().getAngle()),low,high);
+        // Without a toe command a Bridezilla boot stays level with the floor,
+        // so a straight leg can roll over it instead of rocking on the heel.
+        if(k===2 && (kneeAim || (legAim && !still && !z && y>=0)))goals[k]=clamp(-wrap(j.getBodyA().getAngle())-(feet[i-2]?sway:0),low,high);
+        // In a crouch, with both knees bending, keep each boot flat on
+        // the floor so she sinks onto her heels instead of her toes.
+        if(k===2 && legAim && crouch && feet[i-2])goals[k]=clamp(-wrap(j.getBodyA().getAngle())-sway,low,high);
+        else
         // Clear the long toe on a lifted boot without sending an ankle
         // command. Explicit toe controls take priority over clearance.
         if(k===2 && legAim && !kneeAim && (occupied & (1<<lower)) && y<0){
@@ -191,8 +230,17 @@ export class Brawl {
         }
         // A toe-down extension drives this knee harder. There is no check
         // for the other pilot, ground contact or a particular arena.
-        const extend=i>=2 && k===1 && y>0 && z<0;
-        j.setMaxMotorTorque(limp ? 0 : extend ? 8500 : torque);
+        // Bridezilla's knees only spring out of a deep crouch, and one
+        // knee alone can't lift her: both have to straighten together.
+        let extend=i>=2 && k===1 && y>0 && z<0;
+        if(legAim && k===1){
+          const leg=i-2;
+          if(y<=0 || j.getJointAngle()>-.3 || this.down || this.recovery)this.spring[leg]=false;
+          else if(j.getJointAngle()<spring.deep)this.spring[leg]=true;
+          extend=this.spring[leg];
+        }
+        const power=legAim ? spring.torque : 8500;
+        j.setMaxMotorTorque(limp ? 0 : extend ? power : torque);
         const max=i<2 ? 3.2 : extend ? 8 : 2.4;
         j.setMotorSpeed(clamp((extend?16:6.4)*(goals[k]-j.getJointAngle()),-max,max));
       }
@@ -213,6 +261,21 @@ export class Brawl {
     const effort=clamp(300*(speed-blade.getAngularVelocity())+gravity,-torque,torque);
     blade.applyTorque(effort,true);
     j.getBodyA().applyTorque(-effort,true);
+  }
+
+  // Grace bends on her own, as a bot, but only with the crew: when both
+  // hip pilots lean the same way she bends her body that way too, moving
+  // her weight with theirs. She never catches a fall for them. If the
+  // hips disagree she sits up straight.
+  leanGrace(inputs){
+    const j=this.graceMotor;
+    if(!j)return;
+    const hips=[6,7].map(i=>inputs[i]>=16?0:axis(inputs[i]));
+    const together=hips[0]===hips[1]?hips[0]:0;
+    // A positive hinge angle tips her top backward, so lean forward is negative.
+    const goal=this.down || this.recovery ? 0 : -grace.follow*together;
+    j.setMaxMotorTorque(grace.torque);
+    j.setMotorSpeed(clamp(8*(goal-j.getJointAngle()),-grace.speed,grace.speed));
   }
 
   // A reversal transfers weight to the other boot. Keep supporting the
@@ -243,12 +306,7 @@ export class Brawl {
       }
       if(seats.some(i=>inputs[i]))return;
     }
-    if(!this.braceUntil || (this.t>=this.braceUntil && !knees.some(held)) || !this.footContacts().some(Boolean))return;
-    const body=this.torso;
-    const tilt=wrap(body.getAngle());
-    const speed=this.kneeStep && this.t<this.pushUntil ? 3 : 0;
-    body.applyTorque(clamp(-13500*tilt-3400*body.getAngularVelocity(),-4500,4500),true);
-    body.applyForceToCenter(Vec2(clamp(750*(speed-body.getLinearVelocity().x),-2200,2200),0),true);
+    // Nothing holds her up or pushes her along: only the crew's joints do.
   }
 
   step(inputs=[],occupied=0) {
@@ -262,7 +320,7 @@ export class Brawl {
     } else if (Math.abs(this.torso.getAngle())>1.39 || p.y-this.floorHeight(p.x)<2.95) {
       this.down=2.1;
     }
-    if(this.straightArms)this.plant(inputs,occupied);
+    if(this.straightArms){this.plant(inputs,occupied);this.leanGrace(inputs);}
     const target=this.drive(inputs,occupied);
     // Free leg swings can load a planted hand as well as the boots.
     const aiming=this.straightArms && (inputs[6]>=16||inputs[7]>=16||inputs[3]>=16||inputs[4]>=16);

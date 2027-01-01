@@ -1,10 +1,13 @@
 // Shared timing for the host and the warning marks on each screen.
 import {Vec2} from 'planck';
 import {heading,radians} from './limbs.js';
+import {spring} from './ragdoll.js';
 
 export const warnings={beam:5,blast:5,whip:4};
 export const radius=2.4;
 export const jumpWindow=1;
+// Held much longer than this, a crouch tips her back off her boots.
+export const crouch=2;
 const legs=[6,7,3,4];
 
 // Read the leg crew's existing sticks. Without a leg pilot the other
@@ -27,17 +30,24 @@ export function manoeuvre(sim,inputs,occupied){
       pose[6]=heading(lift?-90+45*dir:-90);
       pose[3]=heading(lift?-90-35*dir:-83);
     }
-  }else if(s.left>0 && s.left<=jumpWindow && !s.jumped){
-    // A tap counts for this telegraph even if another pilot taps later.
-    for(const i of pilots){
-      const up=s.legCrew?inputs[i] & (i>=6?2:1):inputs[i]>=16 && Math.sin(radians(inputs[i]))>.7;
-      if(up)s.jumpVotes|=1<<i;
+  }else{
+    // Nobody shoves her into the air. The leg crew has to crouch and
+    // straighten together; a late knee leaves a boot down or tips her.
+    const knees=[7,10].map(m=>sim.motors[m].j.getJointAngle());
+    s.queued=knees.every(a=>a<spring.deep);
+    if(!s.legCrew && s.left>0 && !s.jumped){
+      // Without leg pilots the bots crouch, and everyone pointing up
+      // during the last second tells them when to straighten.
+      if(s.left<=jumpWindow)for(const i of pilots)
+        if(inputs[i]>=16 && Math.sin(radians(inputs[i]))>.7)s.jumpVotes|=1<<i;
+      // The bots time the push so she's at her highest as the tail arrives.
+      const go=!!pilots.length && pilots.every(i=>s.jumpVotes & (1<<i)) && s.left<=.85;
+      if(go || s.left<=crouch)for(const [knee,hip] of [[3,6],[4,7]]){
+        pose[knee]=go?2:1;
+        pose[hip]=go?0:2;
+      }
     }
-    s.queued=!!pilots.length && pilots.every(i=>s.jumpVotes & (1<<i));
-    if(s.queued && s.left<=.5 && sim.footContacts().some(Boolean)){
-      for(const b of sim.parts)b.applyLinearImpulse(Vec2(0,b.getMass()*6.8),b.getWorldCenter(),true);
-      s.jumped=true;
-    }
+    if(!sim.footContacts().some(Boolean) && [9,12].every(i=>sim.parts[i].getPosition().y>2.18))s.jumped=true;
   }
   return pose;
 }

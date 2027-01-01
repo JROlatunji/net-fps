@@ -133,7 +133,7 @@ export function brideModes(view){
       tip.textContent=sim.down||sim.recovery?'Getting up…':phase==='done'?'Jump cleared!':
         !knee && practice.mine<6?'Select a knee or hip':
         phase==='walk'?'1 / 2   Walk · ↑ ↓ Repeat':
-        phase==='release'?'2 / 2   Let go to stop':'2 / 2   Jump · Tap ↑';
+        phase==='release'?'2 / 2   Let go to stop':'2 / 2   Jump · Hold ↑ then ↓';
     }
     if(!home){
       markers(sim.inputs,practice.mine);
