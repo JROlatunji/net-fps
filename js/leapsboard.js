@@ -1,9 +1,11 @@
-// The board in the room at the bottom of level 3's jumps (the Groom, Jan 1): everybody's time, and how many times they fell. Whoever's in is in order, quickest first; whoever isn't yet is
+// The board in the room at the bottom of level 3's jumps (the Groom, Jan 1): everybody's face (his), their time, and how many times they fell. Whoever's in is in order, quickest first; whoever isn't yet is
 // under them, dim, with their clock still going and their falls going up as you watch. leapstimes.js has the numbers. How it looks is Claude's, NOT approved.
 import * as THREE from 'three';
+import { guestRole } from './party.js';
 
-const AT = { x: 358, y: -85.05, z: -105.52, w: 12.4, h: 4.1 }; // (the long wall with no window in it: leaps.js, section 11)
-const [W, H] = [1240, 410];
+const AT = { x: 358, y: -85.05, z: -105.52, w: 12.4, h: 4.5 }; // (the long wall with no window in it: leaps.js, section 11)
+const [W, H] = [1240, 450];
+const HEAD = [41, 26, 112]; // (the bit of each picture that's their head: x, y, and how big)
 const FONT = 'Rajdhani, "Arial Narrow", system-ui, sans-serif';
 const INK = { back: '#04101a', line: '#123a52', first: '#ffd75a', in: '#e8f6ff', out: '#4c88a8', falls: '#ff6a5a' };
 export const clock = (s) => { const n = Math.max(0, Math.floor(s)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
@@ -11,6 +13,7 @@ export const clock = (s) => { const n = Math.max(0, Math.floor(s)); return `${Ma
 export class LeapsBoard {
   constructor(game, to) {
     this.game = game;
+    this.faces = new Map();
     const c = (this.canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }));
     this.ink = c.getContext('2d');
     this.map = new THREE.CanvasTexture(c);
@@ -22,13 +25,23 @@ export class LeapsBoard {
     to.add(this.all);
   }
 
+  // Whoever they're playing: the picture, once it's here (and then it's drawn again)
+  face_(who) {
+    if (!this.faces.has(who)) {
+      const i = new Image();
+      (i.onload = () => (this.key = '')), (i.src = `images/faces/${who}.jpg`), this.faces.set(who, i);
+    }
+    const i = this.faces.get(who);
+    return i.complete && i.naturalWidth ? i : null;
+  }
+
   // list: leapstimes.js packTimes; T: the level's clock
   update(list, T) {
     const near = this.game.camera.position.distanceTo(this.face.position) < 60;
     if (this.all.visible !== near) this.all.visible = near;
     if (!near) return;
     const names = this.game.net?.roster() ?? {};
-    const rows = (list ?? []).map(([id, v, falls]) => ({ name: (names[id]?.name ?? '').replace('Bot · ', ''), in: v >= 0, time: clock(v >= 0 ? v : T + v), falls }));
+    const rows = (list ?? []).map(([id, v, falls]) => ({ name: (names[id]?.name ?? '').replace('Bot · ', ''), who: guestRole(names[id]?.char ?? 'groom'), in: v >= 0, time: clock(v >= 0 ? v : T + v), falls }));
     const key = JSON.stringify(rows);
     if (key === this.key) return;
     (this.key = key), this.draw(rows), (this.map.needsUpdate = true);
@@ -57,9 +70,17 @@ export class LeapsBoard {
         g.fillStyle = !r.in ? INK.out : n === 0 ? INK.first : INK.in;
         (g.textAlign = 'right'), r.in && g.fillText(n + 1, place, y), g.fillText(r.time, time, y);
         g.textAlign = 'left';
+        // (their face, dim till they're in)
+        const f = tall * 0.96;
+        const pic = this.face_(r.who);
+        (g.globalAlpha = r.in ? 1 : 0.6), pic && g.drawImage(pic, HEAD[0], HEAD[1], HEAD[2], HEAD[2], name, y - 3 - f / 2, f, f);
+        // (and again over itself: it's dark in there, and they're small)
+        if (pic && r.in) (g.globalCompositeOperation = 'lighter'), (g.globalAlpha = 0.45), g.drawImage(pic, HEAD[0], HEAD[1], HEAD[2], HEAD[2], name, y - 3 - f / 2, f, f), (g.globalCompositeOperation = 'source-over');
+        g.globalAlpha = 1;
+        const from = name + f + 14;
         let s = r.name;
-        while (s.length > 1 && g.measureText(s).width > time - name - size * 2.3) s = s.slice(0, -1);
-        g.fillText(s, name, y);
+        while (s.length > 1 && g.measureText(s).width > time - from - size * 2.3) s = s.slice(0, -1);
+        g.fillText(s, from, y);
         (g.textAlign = 'right'), (g.fillStyle = r.falls ? INK.falls : g.fillStyle), (g.globalAlpha = r.in ? 1 : 0.6), g.fillText(r.falls, falls, y), (g.globalAlpha = 1);
       });
     }
