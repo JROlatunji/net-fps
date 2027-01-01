@@ -167,7 +167,7 @@ export class Ambush {
     S.root.visible = S.cover.visible = false;
     S.dawn.visible = S.rays.visible = false;
     for (const o of [...this.glare, ...this.aura]) o.visible = false;
-    this.easy.hide(), (this.view.tiers.hill.visible = true);
+    this.easy.hide(), (this.view.tiers.hill.visible = true), (this.view.wax.visible = this.view.flames.visible = true);
     for (const f of this.view.tiers?.flames ?? []) f.visible = false;
     // (and the fight has back what it lent)
     for (const o of [this.view.swarm.root, this.view.pray.root, this.view.points.root]) o.visible = true;
@@ -229,6 +229,8 @@ export class Ambush {
     tiers.clock = 300 + dt;
     tiers.update(c ? { cl: 300, lg: 5, hd: c.k, in: 1, ...(c.back ? { bk: 1 } : {}) } : { cl: 300, lg: T > A.bang && T < A.plug + 1.3 ? 4 : 0 }, c ? 'fight' : 'in', dt, time, () => true);
     tiers.hill.visible = false;
+    // (and none of the cult's candles, while there's nobody there: the Groom, Jan 1. They're back once you are, at the start, with all of them round you)
+    view.wax.visible = view.flames.visible = T >= A.mark;
     // (nothing in the way, till they've got you; and then up it goes, behind you)
     for (const m of tiers.sheets) (m.visible = T > A.drag + 3.4), (m.u.gone.value = 1 - soft((T - A.drag - 3.4) / 1.6));
     // (and it's lit up violet, where you've got to get to)

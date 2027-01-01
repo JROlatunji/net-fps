@@ -704,7 +704,7 @@ The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile
 
 **How it starts is different too (Jan 1, his): “too good to be true”.** `js/tooeasy.js`; when everything is, `js/ambush.js`. In place of them kneeling all over it, looking round and rushing you:
 
-1. The cake, five minutes to go, and all of you at the airlock, as before. It rolls open, and **there isn't a cultist anywhere.** Grace: get the magnet up to the module (`five1`; she doesn't say it again as the fight starts).
+1. The cake, five minutes to go, and all of you at the airlock, as before. It rolls open, and **there isn't a cultist anywhere,** nor any of their candles (his). Grace: get the magnet up to the module (`five1`; she doesn't say it again as the fight starts).
 2. **The magnet's floating over Jamal's hand,** or if he's not with you, over whoever was quickest through the jumps, and they're “him” from then on.
 3. You run, from right down by your boots, and the camera sweeps up to the module. Up one tier and the next, hand over hand. In it goes, and it's pulling the cake in.
 4. **It goes quiet.** Then they come up from underneath, over every edge, get hold of you, and drag you back to where you started.
