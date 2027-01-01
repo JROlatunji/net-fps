@@ -3,6 +3,7 @@
 // till your face is up against the glass; a bun comes up out of your back on both sides; and you split down the front, and more of you comes out, and it's moving. And then the cake has all of it back in again.
 // Everything's worked out where they'd be stood to have their suit made (spacesuit.js), so it bends with them. How it looks is Claude's, NOT approved. (gore.js is the astronauts'.)
 import * as THREE from 'three';
+import { FrankFace } from './frankface.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -133,6 +134,7 @@ export class Changing {
     // --- their head: whatever isn't suit
     this.heads = this.skins.flatMap((o) => [o.material].flat()).map((q) => ({ q, c: q.color.clone() }));
     this.head = f.bones.get('Head');
+    this.frank = new FrankFace(game, { char: f.char, skins: this.skins, head: this.head, at: C.face, n }); // (and whose face it is by the end: frankface.js)
     this.bowl = suit?.hat?.children[0]?.material;
     if (this.bowl) this.glass = { c: this.bowl.color.clone(), o: this.bowl.opacity };
     // --- the bun: a side of it, twice, with what it tore on its way out along the inside of it
@@ -174,7 +176,7 @@ export class Changing {
     u.cLimbs.value = on ? jerk(C.limbs) * k * (1 + 0.08 * Math.sin(time * 6 + n)) : 0;
     u.cSplit.value = on ? soft((s - C.split) / 0.22) * k * (1 + 0.12 * Math.sin(time * 9 + n)) : 0;
     (u.cCure.value = cured), (u.cTime.value = time);
-    // the face: bigger, and redder, and it's run out of room; and what's on the inside of the glass
+    // the face: bigger, and redder, and it's run out of room; and what's on the inside of the glass (not so much that you can't see what's happened to it)
     const face = on ? soft((s - C.face) / 3.2) * k : 0;
     if (this.head) {
       this.size ??= this.head.scale.clone();
@@ -182,8 +184,9 @@ export class Changing {
       this.head.scale.copy(this.size).multiplyScalar(big);
       if (this.suit?.hat) (this.k ??= this.suit.hat.scale.clone()), this.suit.hat.scale.copy(this.k).divideScalar(big), (this.at ??= this.suit.hat.position.clone()), this.suit.hat.position.copy(this.at).divideScalar(big);
     }
+    this.frank.update(on ? s : -1, k, time);
     for (const { q, c } of this.heads) q.color.copy(c).multiply(_c.setRGB(1, mix(1, 0.4, face), mix(1, 0.3, face)));
-    if (this.bowl) this.bowl.color.copy(this.glass.c).lerp(_c.set(0x9a0a08), Math.min(1, face * 1.6)), (this.bowl.opacity = mix(this.glass.o, 0.34, face));
+    if (this.bowl) this.bowl.color.copy(this.glass.c).lerp(_c.set(0x9a0a08), Math.min(1, face * 1.6)), (this.bowl.opacity = mix(this.glass.o, 0.13, face));
     // (everything else is where their chest is, as if they were stood up straight in it)
     this.root.visible = on;
     if (!on || !this.bone) return 0;
@@ -239,7 +242,7 @@ export class Changing {
   dispose() {
     this.root.removeFromParent();
     if (this.head && this.size) this.head.scale.copy(this.size);
-    this.guts.dispose(), this.drops.dispose();
+    this.guts.dispose(), this.drops.dispose(), this.frank.dispose();
     for (const o of this.own) o.dispose();
   }
 }

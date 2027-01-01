@@ -14,6 +14,7 @@ import { fightSong, levelSong } from './levelsong.js';
 import { Swarm } from './leapsswarm.js';
 import { HOME, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
+import { roundWay } from './roundway.js';
 import { suitUp } from './spacesuit.js';
 import { BLOCKS, COLUMNS, CRATES, FLIGHTS, ORGANS, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z, floorAt } from './tiers.js';
 
@@ -96,15 +97,9 @@ export class Ambush {
       return Object.assign(o, { glow: m });
     });
     this.night = ['low', 'mid', 'high'].map((k) => L.uni[k]?.value).filter(Boolean).map((v) => ({ v, c: v.clone() }));
-    // the doors, in two
-    const hull = new THREE.Color(L.look.hull);
-    const tone = (k) => [hull.r * k, hull.g * k, hull.b * k, 0];
-    this.leaves = [-1, 1].map((e) => {
-      const box = (x0, x1, y0, y1, d, k) => [new THREE.Matrix4().compose(V(e * (x0 + x1) / 2, (y0 + y1) / 2, 0), new THREE.Quaternion(), V(x1 - x0, y1 - y0, d)), tone(k)];
-      const m = view.meshOf([box(0.03, 2.2, 0, 3.4, 0.26, 0.95), box(0.03, 0.2, 0, 3.4, 0.36, 1.7), box(0.4, 1.9, 0.35, 1.45, 0.34, 0.5), box(0.4, 1.9, 1.95, 3.05, 0.34, 0.5), box(0.2, 2.2, 1.6, 1.8, 0.4, 1.4)]);
-      m.removeFromParent(), this.root.add(m);
-      return m;
-    });
+    // the door: the same round one as all the others (roundway.js)
+    this.door = roundWay(game);
+    this.door.position.set(0, 0, DOOR - 0.45), this.root.add(this.door);
     // the cakes that go round you, once she's saved you (finemark.js)
     this.rings = new CakeRings(game, this.root);
     // the light that puts a stop to it: a ring of it, out over everything; and up through all of you
@@ -133,7 +128,7 @@ export class Ambush {
       const a = castModel(info?.char) ?? castModel('groom');
       if (!a) return;
       const f = this.game.crewFigure(a);
-      Object.assign(f, { bones: new Map(), was: new Map(), n });
+      Object.assign(f, { bones: new Map(), was: new Map(), n, char: info?.char });
       f.root.traverse((o) => ((o.userData.shared = true), o.isBone ? f.bones.set(o.name.replace(/\W/g, ''), o) : o.name === 'Rage' && (o.visible = false)));
       f.update(0.01), f.root.updateMatrixWorld(true);
       const y = (b) => (f.bones.get(b) ? V().setFromMatrixPosition(f.bones.get(b).matrixWorld).y : 0);
@@ -242,10 +237,11 @@ export class Ambush {
       (s.visible = calm < 0.98), s.position.set(x + Math.sin(a) * 12, y - 7 + 16 * u, z + Math.cos(a) * 8 + 6), s.scale.set(12 + 4 * some(i), 21 + 7 * some(i, 2), 1);
       s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = 0.75 * (1 - 0.8 * u) * (1 - calm));
     });
-    // the doors: shut; and then they aren't
+    // the door: it shakes; and then it's rolled out of the way, all at once
     const go = T - A.bang;
-    const open = go < 0 ? 0 : Math.min(1, (go / 0.16) ** 2) - 0.1 * Math.exp(-go * 7) * Math.abs(Math.sin(go * 24)) * (go > 0.16 ? 1 : 0);
-    this.leaves.forEach((m, n) => m.position.set((n ? 1 : -1) * 2.45 * open + (go < 0 ? 0.004 * Math.sin(time * 47 + n) : 0), 0, DOOR - 0.45));
+    const open = clamp(go / 0.42) ** 1.5;
+    this.door.roll(open), (this.door.position.x = go < 0 ? 0.006 * Math.sin(time * 47) : 0);
+    this.door.visible = this.game.camera.position.z > DOOR + 1.5; // (not once you're through it)
     for (const o of view.doors) o.m.visible = false, (o.shut = false);
     if (go > 0 && !this.blown && go < 0.5) { this.blown = true; for (const e of [-1, 1]) view.burst(V(e * 2.1, 1.8, DOOR - 0.5), 0xffb458, 22, 5, 0.16); }
     if (go < 0) this.blown = false;
@@ -620,9 +616,9 @@ export class Ambush {
         fov = 44;
       } else if (n === 2) {
         const h = bone('Head');
-        at([h.x + mix(0.95, 0.6, soft(k)), h.y + mix(0.75, 0.86, k), h.z + mix(0.05, 0.22, k)], [h.x, h.y + 0.05, h.z + 0.12], 0.003 + 0.008 * k + 0.02 * jolt);
+        at([h.x + mix(0.8, 0.34, soft(k)), h.y + mix(0.78, 0.92, k), h.z + mix(0.05, 0.02, k)], [h.x, h.y + 0.05, h.z + mix(0.1, 0.13, k)], 0.003 + 0.008 * k + 0.02 * jolt);
         light(0.7, [0xbfd2ff, 0.6, 10, 40, -170], [[0xffeee0, 3.6, 5, h.x + 0.5, h.y + 1.3, h.z - 0.8], [0x5fc8f0, 3, 4, h.x - 0.9, h.y + 0.7, h.z + 0.5]]);
-        fov = mix(42, 34, k);
+        fov = mix(42, 31, k);
       } else {
         at([him.x + mix(1.15, 0.55, k), mix(1.3, 1.75, k), him.z - mix(0.7, 0.45, k)], [him.x + 0.04, 0.5, him.z + 1.12], 0.006 + 0.03 * jolt);
         light(0.7, [0xbfd2ff, 0.5, 10, 40, -170], [[0xffe6d8, 14, 10, him.x + 1.6, 3, him.z - 0.6], cold, [0xff5a40, 7, 8, him.x - 2, 1.4, him.z + 2]]);

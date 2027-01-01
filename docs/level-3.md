@@ -244,7 +244,7 @@ So being slow costs you something everybody can see, and it never ends the level
 | 5:15 to 5:30 | Out over the abyss, on an EXTREMELY narrow ledge that goes on and on |
 | 5:35 | A leap of faith, to a door that's a speck of light way down there, with only a small platform outside it, so it's easy to miss (his, Jan 1) |
 | after it | A staging area to wait for everybody, then a plain corridor to the first of the three fights |
-| in there | **A board with everybody's face, time and falls, eight of you at most** (his, Jan 1), on the long wall on your left: quickest first, and after them whoever's still out there, with their clock running and their falls going up. It's on a big old CRT monitor with a cracked screen (his): `js/crackedscreen.js`. `js/leapstimes.js`, `js/leapsboard.js`. The look's Claude's, NOT approved. 🔸 He still wants something to do in there while you wait, that doesn't help whoever's still jumping (his); he's turned down betting on them, a conga, and ten more |
+| in there | **A board with everybody's face, time and falls, eight of you at most** (his, Jan 1), on the long wall on your left: quickest first, and after them whoever's still out there, with their clock running and their falls going up. It's on a big old CRT monitor with a cracked screen (his): `js/crackedscreen.js`. `js/leapstimes.js`, `js/leapsboard.js`. The look's Claude's, NOT approved. **The way on out of there's the same round airlock door as you left by** (his, Jan 1), and so's the one out on to the deck, which rolls open: `js/roundway.js`. 🔸 He still wants something to do in there while you wait, that doesn't help whoever's still jumping (his); he's turned down betting on them, a conga, and ten more |
 
 **Claude's, NOT approved:** every size and timing; the handrails; which portals do which (it's a different right one every go); and in the staging area, the window that looks back up at the leap, a mark on the floor for each of you, and the board over the door (half of you in, then 20 seconds: the rule under “Falling”). A run with no mistakes is 3:23, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with this.
 
@@ -697,6 +697,8 @@ More raid ideas, matched to level 2's rooms: `docs/decks/destiny-2-encounters.pp
 The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile-servicing-system/)), and the long truss is made of pieces about 14 m each, 94 m in all ([Wikipedia](https://en.wikipedia.org/wiki/International_Space_Station)). The hour and a half between sunrises, the yellow handrails, the radiators that fold and the sails that turn are from general knowledge, not looked up.
 
 ### Five Minutes to Cake: his second spreadsheet (Dec 29)
+
+**Since then (Jan 1, his): the module's the one from the opening, and its holster's the checkpoints', “but bigger and more souped up”:** a white drum with dark hoops, the magnet in a holster on the front, coils that light as it charges, horns, and a far bigger pair of prongs on the top with lightning across them. `js/bigmodule.js`; how it's souped up is Claude's, NOT approved. Grace's `five1` is only said on your first go, and every fourth after that (`AGAIN` in `js/gunfight.js`).
 
 Thirteen changes, all his. Grace's lines are his own words too (`five1` to `five5` in `js/grace.js`; `five2` is Claude's, and he kept it). The numbers and how each one's done are Claude's, **not approved**. Where this and `level-3-gunfight.md` (locked) differ, this is what's in the game.
 

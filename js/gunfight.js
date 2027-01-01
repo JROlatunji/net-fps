@@ -26,6 +26,7 @@ export const T = {
   won: W.end, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
 };
+const AGAIN = 4; // goes between Grace telling you to get the magnet up there: your first, and then only every fourth after that (the Groom, Jan 1: “the first time and every 3-4 wipes”)
 const ON = { bottom: 0, vurst: 0, middle: 1, futlong: 1, plug: 2, hill: 2 }; // (which tier it is)
 const LEGS = ['bottom', 'vurst', 'middle', 'futlong', 'plug', 'hill'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -117,7 +118,7 @@ function bottom(world, V, dt, { many, up, next }) {
   }
   while (V.loose?.length && V.loose[0][0] <= V.legT) comeOut(world, V, V.loose.shift()[1]);
   trickle(world, V, dt, many, up);
-  if (V.legT > 0.7 && !V.told) (V.told = 1), says(world, 'five1');
+  if (V.legT > 0.7 && !V.told) (V.told = 1), world.dir.total % AGAIN || says(world, 'five1');
   if (V.legT > 16 && V.told === 1 && (V.orbs ?? []).some((f) => f.dome > 0)) (V.told = 2), once(world, V, 'gulp1');
   if (V.spent >= T.vurst) next('vurst');
 }
