@@ -178,6 +178,7 @@ export class Rescue {
     for (const { f } of this.crew) f.root.visible = held || shot === 'aboard';
     this.lights[0].intensity = 0.6, (this.lights[1].intensity = 1), (this.lights[2].intensity = 0), this.bulbs.forEach((l) => (l.intensity = 0));
     const night = this[shot]({ T, s, time, dt, cam, lens, shake, tall }) ?? 0;
+    this.rays.quaternion.copy(cam.quaternion); // (flat, and facing you: so not till the camera's where it's going to be)
     this.birth.film(T, shot, s);
     this.stars.position.copy(cam.position);
     cam.updateMatrixWorld();
@@ -229,8 +230,7 @@ export class Rescue {
   her(x, y, z, turn, much, tip = 0) {
     this.cake.position.set(x, y, z), this.cake.rotation.set(tip, turn, tip * 0.6);
     this.auraU.much.value = much;
-    const cam = this.game.camera;
-    this.aura.position.set(x, y + 0.65, z), this.aura.scale.setScalar(1.35 + 0.8 * much), this.rays.position.copy(this.aura.position), this.rays.quaternion.copy(cam.quaternion), this.rays.scale.setScalar(2.5 + 7 * much), this.beam.position.set(x, y + 0.4, z);
+    this.aura.position.set(x, y + 0.65, z), this.aura.scale.setScalar(1.35 + 0.8 * much), this.rays.position.copy(this.aura.position), this.rays.scale.setScalar(2.5 + 7 * much), this.beam.position.set(x, y + 0.4, z);
     this.lights[2].position.set(x, y + 1.2, z), (this.lights[2].intensity = 14 * much), (this.lights[2].distance = 12 + 26 * much);
   }
 

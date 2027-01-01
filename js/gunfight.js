@@ -10,7 +10,7 @@ import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull,
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
 import { balanceFor, easeOf } from './cakebalance.js';
-import { SAYS, lasts } from './doomed.js';
+import { DARK, SAYS, lasts } from './doomed.js';
 import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 import { comeOut, muster, trickle, waves } from './ranks.js';
@@ -61,7 +61,7 @@ export function stepFive(world, V, dt, many, up, d) {
   if (V.act === 'late') {
     // (that's it: it's gone over your heads, and down. Nobody gets hurt, watching)
     if ((d.late ?? 1) === 1) while (SAYS[V.said ?? 0]?.[0] <= V.t) says(world, SAYS[V.said ?? 0][1]), (V.said = (V.said ?? 0) + 1);
-    if (V.t > lasts(d.late ?? 1) && !world.fail) world.fail = 0.05;
+    if (V.t > lasts(d.late ?? 1) && !world.fail) (world.fail = DARK), say(world, 'blank');
     return;
   }
   (d.on = ON[V.leg]), (V.ease = V.eases[d.on]);
@@ -202,7 +202,7 @@ function hill(world, V, dt, { many, up }) {
   V.tugged = Math.max(0, (V.tugged ?? 0) - dt);
   V.back = V.tugged > 0 ? 1 : 0;
   V.on = on ? 1 : 0;
-  // (she's got hold of it: and it goes no further, till you've hurt her)
+  // (she's jamming it: and it goes no further, till you've hurt her)
   const her = V.boss?.what === 'ghrill' && !V.boss.dead ? V.boss : null;
   if (her?.do === 'dying' && !V.freed) (V.freed = 1), (V.charge = Math.max(V.charge, H.last * V.long));
   const stop = her && her.do !== 'dying' ? H.stops[Math.min(2, her.stage)] * V.long : V.long;

@@ -7,7 +7,7 @@ import { Doom } from './doom.js';
 import { W } from './homeward.js';
 import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
-import { D, SHORT } from './doomed.js';
+import { BOOM, D, SHORT } from './doomed.js';
 import { BURNS, BURN_GATES, BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
 import { BigModule, FRONT, SEAT } from './bigmodule.js';
@@ -464,6 +464,7 @@ export class TiersView {
       view.hear('thunder', 1.4, 0, 0.45), view.hear('sdRumble', 1.2, 0.1, 0.4), view.hear('sdLand', 1.3, 1.1, 0.3), (game.shake = Math.max(game.shake ?? 0, 1));
       return true;
     }
+    if (e.what === 'blank') return game.switchOff.shut(game), true;
     if (e.what === 'late') { view.hear('flood', 1.4, 0, 0.4), view.hear('sdRumble', 1.4, 0, 0.6), view.hear('burn', 1.2, 0.2, 0.5), (game.shake = 1); return true; }
     if (e.what === 'leg') { if (e.n === 4) view.hear('ready', 0.8, 0.4, 0.5); return true; }
     return false;
@@ -488,7 +489,7 @@ export class TiersView {
     game.hud.setCinematic(true), document.body.classList.add('filming');
     game.weapon.visible = false;
     for (const o of game.scene.children) if (o !== this.doom.root && o.visible) (o.visible = false), (this.dimmed ??= new Set()).add(o);
-    const [color, much] = this.doom.film(this.since + (k.lt > 1 ? SHORT : 0), dt);
+    const [color, much] = this.doom.film(k.lt > 1 ? Math.min(BOOM, this.since + SHORT) : Math.min(D.end, this.since), dt); // (and it holds there, while the screen goes off)
     (this.view.night.style.background = color), (this.view.night.style.opacity = much);
     game.filmed = true;
     return true;

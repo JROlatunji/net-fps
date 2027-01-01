@@ -35,6 +35,16 @@ export class SwitchOff {
     this.last = performance.now();
   }
 
+  // The same, with nothing said, and nobody fallen over: straight off, as it is (level 3's clock's run out: gunfight.js; the Groom, Jan 2)
+  shut(game) {
+    this.stop();
+    this.said.firstChild.textContent = this.said.lastChild.textContent = '';
+    this.start('off');
+    this.flat = true;
+    this.calm = game.motion === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!this.calm) game.sound.sfx('uiBack', 2.4, 0, 0.6);
+  }
+
   // They're back at the checkpoint
   back(game) {
     if (!this.phase) return;
@@ -52,6 +62,7 @@ export class SwitchOff {
 
   stop() {
     this.phase = null;
+    this.flat = false;
     document.body.classList.remove('switched-off', 'wiped');
     this.said.classList.add('hidden');
     this.show();
@@ -97,7 +108,7 @@ export class SwitchOff {
     this.said.classList.toggle('hidden', k < 1);
     if (this.calm || k >= 1) return this.show('', '', this.calm ? String(1 - k) : '0');
     const [shut, gone] = [clamp(k / 0.55), clamp((k - 0.55) / 0.45)];
-    this.show(`scale(${1 - gone}, ${1 - (1 - LINE) * ease(shut)}) ${this.slump(1)}`, `saturate(0.2) brightness(${0.45 + 2.5 * shut})`);
+    this.show(`scale(${1 - gone}, ${1 - (1 - LINE) * ease(shut)}) ${this.flat ? '' : this.slump(1)}`, `saturate(${this.flat ? 1 - 0.8 * shut : 0.2}) brightness(${(this.flat ? 1 : 0.45) + 2.5 * shut})`);
   }
 
   on(t) {

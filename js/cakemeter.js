@@ -24,7 +24,7 @@ export class CakeMeter {
     this.k = 0;
   }
   // k: how far on, 0 to 1 (nothing: put it away); on: there's somebody in the ring; back: it's being undone
-  // stuck: Ghrill's got hold of it, and it's the colour of what's shielding her (gunfight.js stops)
+  // stuck: Ghrill's jamming it, and it's the colour of what's shielding her (gunfight.js stops)
   update(k, on, back, dt, time, stuck = 0) {
     const show = k !== undefined;
     if (this.shown !== show) (this.shown = show), (this.el.style.display = show ? '' : 'none');

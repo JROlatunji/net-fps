@@ -7,7 +7,7 @@ import { STATION } from '../js/level3.js';
 import { WATCHER, WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog, spawnHotdog } from '../js/horde.js';
 import { P, burst, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T, layFive, packFive } from '../js/gunfight.js';
-import { D, SAYS, lasts } from '../js/doomed.js';
+import { BOOM, D, DARK, SAYS, SHORT, lasts } from '../js/doomed.js';
 import { W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { NOPE } from '../js/guns.js';
@@ -92,11 +92,14 @@ const TESTS = {
     g.run(2), near(g.V.clock, T.clock - 2.1, 0.3, 'and it goes');
     g.V.clock = 0.05, g.run(0.2);
     assert.equal(g.V.act, 'late'), assert.equal(g.what('late').length, 1);
-    g.run(lasts(1) + 1);
+    g.run(lasts(1) - 0.5), assert.equal(g.what('blank').length, 0), g.run(0.7), assert.equal(g.what('blank').length, 1, 'the screen goes off'), assert.equal(g.w.dir.dk.act, 'late', 'and it waits for that'), g.run(DARK + 0.5);
     // (what's said over it, the first time: and not on top of each other)
     assert.deepEqual(g.seen.filter((e) => /^doom/.test(e.id)).map((e) => e.id), SAYS.map(([, id]) => id)), SAYS.forEach(([t, id], i) => assert.ok(LINES[id] && t + lineTime(id) < (SAYS[i + 1]?.[0] ?? D.liberty) + 0.6, `${id} fits`));
     { const o = game(['groom'], 'bottom'); o.V.clock = 0.05, o.run(16, 30), assert.equal(o.seen.filter((e) => /^doom/.test(e.id)).length, SAYS.length, 'at the rate it really goes, too'); }
     assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'and it starts again');
+    // (and every time after that, it's only New York, and off; and she says nothing over it)
+    { const o = game(['groom'], 'bottom'), V = () => o.w.dir.dk; (o.w.dir.late = 1), (V().clock = 0.05), o.run(0.2), assert.equal(V().act, 'late'), assert.ok(lasts(2) < 5 && SHORT + lasts(2) > D.cave && BOOM < D.wave);
+      o.run(lasts(2) + DARK + 0.5), assert.equal(V().act, 'fight'), assert.equal(o.what('blank').length, 1), assert.equal(o.seen.filter((e) => /^doom/.test(e.id)).length, 0); }
     // (as far up as you like, and everybody down: the same. No checkpoints)
     Object.assign(g.w.dir.dk, { leg: 'hill', clock: 40 }), g.at(0, 0, 4, 60.5), Object.assign(g.w, { fail: 0.05 }), g.run(1);
     assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'you never got off the bottom');

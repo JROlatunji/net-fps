@@ -12,6 +12,7 @@ import { ACTS as BRIDE_ACTS } from '../js/bride.js';
 import { STAGES } from '../js/level1.js';
 import { ACTS as WARD_ACTS } from '../js/ward.js';
 import { CARDS, cardOf, wiped } from '../js/wiped.js';
+import { lasts } from '../js/doomed.js';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const SHOTS = process.env.SHOTS;
@@ -177,6 +178,34 @@ async function room() {
   check('guest: no page errors', !guest.errors.length, guest.errors.join(' | '));
 }
 
+// Level 3's clock's run out: New York, and then the screen goes off, as it is, and nothing said; and on again at the start. The second time it's only it hitting New York (gunfight.js)
+async function lost() {
+  const page = await open('?level=3&cp=25', { viewport: { width: 640, height: 360 } });
+  await page.evaluate(() => document.querySelector('[data-action="solo"]').click());
+  await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (['ambush', 'nearly'].includes(d?.stage)) d.t = 99; return d?.dk?.t > 0.2; }, null, { timeout: 60000 });
+  const lose = (n) => page.evaluate(async ([n, long]) => {
+    const g = window.__game, W = g.net.world, log = [];
+    (W.dir.late = n - 1), Object.assign(W.dir.dk, { act: 'fight', clock: 0.05 });
+    const t0 = W.time; let last, seen = false, skip = n > 1;
+    // (the whole of it's 36 s: to the last three)
+    const on = () => { const V = W.dir.dk; if (!skip && V?.act === 'late' && V.t > 0.3) (skip = true), (V.t = long - 3), (V.said = 9); };
+    return new Promise((done) => (function look() {
+      on();
+      const phase = g.switchOff.phase ?? 'none', T = W.time - t0;
+      if (phase !== last) log.push({ phase, T, act: W.dir.dk?.act, tilt: /rotate/.test(g.switchOff.el.style.transform), said: !g.switchOff.said.classList.contains('hidden') && g.switchOff.said.textContent });
+      (last = phase), (seen ||= phase !== 'none');
+      if ((seen && phase === 'none') || T > 60) return done({ log, act: W.dir.dk?.act, left: g.switchOff.el.style.transform + g.switchOff.el.style.opacity });
+      requestAnimationFrame(look);
+    })());
+  }, [n, lasts(1)]);
+  for (const n of [2, 1]) {
+    const o = await lose(n), off = o.log.find((e) => e.phase === 'off');
+    check(`the clock's run out, time ${n}: the screen goes off, and on`, o.log.map((e) => e.phase).join() === 'none,off,on,none' && off.act === 'late' && !off.tilt && !off.said && o.act !== 'late' && !o.left, JSON.stringify(o.log.map((e) => [e.phase, +e.T.toFixed(1)])));
+    if (n > 1) check("and it's only New York", Math.abs(off.T - lasts(n)) < 1.2, `${off.T.toFixed(1)} s`);
+  }
+  check('nothing went wrong', !page.errors.length, page.errors.join());
+}
+
 // (ONLY=laptop,room: just those)
 const all = {
   laptop,
@@ -184,6 +213,7 @@ const all = {
   phone: () => one('phone', '?bot=1&cp=9', { ...devices['iPhone 13 landscape'] }),
   calm: () => one('calm', '?bot=1&cp=9', undefined, true),
   bar: () => one('bar', '?bot=1&level=2&cp=19'),
+  lost,
   church: () => one('church', '?bot=1&level=2&cp=20'),
 };
 const only = process.env.ONLY?.split(',') ?? Object.keys(all);
