@@ -10,10 +10,12 @@ function fall(forward){
   const sim=new Drill(true);
   const hold=(ticks,keys)=>{for(let i=0;i<ticks;i++)sim.step(keys);};
   hold(180);
-  // Knock her over: Bridezilla now stands firm on her own.
-  sim.torso.applyAngularImpulse(forward?-6500:6500,true);
-  sim.torso.applyLinearImpulse(Vec2(forward?180:-180,0),sim.torso.getWorldPoint(Vec2(0,3)),true);
-  hold(720);
+  // Knock her over, harder each time: Bridezilla now stands firm on her own.
+  for(let push=25000;!(sim.down && sim.torso.getPosition().y<2) && push<80000;push+=10000){
+    sim.torso.applyAngularImpulse(forward?-push:push,true);
+    sim.torso.applyLinearImpulse(Vec2(forward?180:-180,0),sim.torso.getWorldPoint(Vec2(0,3)),true);
+    hold(720);
+  }
   assert.ok(sim.down && sim.torso.getPosition().y<2);
   sim.enemy=new YogFight();
   sim.enemy.update(sim);

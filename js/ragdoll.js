@@ -10,11 +10,12 @@ const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const pos = b => [b.getPosition().x,b.getPosition().y,b.getAngle()];
 // How hard a crouched Bridezilla knee springs straight, and how deep the crouch.
-export const spring={torque:3200,deep:-.9};
+export const spring={torque:2300,deep:-.9};
+export const upright={gain:8000,damp:3000,max:4500};
 export const ankle={over:.3,speed:.1,reach:.3};
 
 // Grace's lean: how far and how fast she can bend, and how she chooses.
-export const grace={density:4.4,reach:.85,torque:3200,speed:2.6,follow:.5};
+export const grace={density:.8,reach:.85,torque:3200,speed:2.6,follow:.5};
 export class Brawl {
   constructor(flat=false) {
     this.straightArms=flat;
@@ -121,6 +122,11 @@ export class Brawl {
     // Ordinary practice has continuous balance. Bridezilla uses grounded support.
     const a=trunk.getAngle();
     if (!this.straightArms && !this.down) trunk.applyTorque(clamp(-4000*a-1960*trunk.getAngularVelocity(),-1930,1930),true);
+    // Grace holds Bridezilla's upper body upright, as the ordinary mech's
+    // balance does, but only while a boot is on the floor to push against,
+    // and never harder than that balance. Off the floor she can't help.
+    if (this.straightArms && !this.down && !this.recovery && this.footContacts().some(Boolean))
+      trunk.applyTorque(clamp(-upright.gain*wrap(a)-upright.damp*trunk.getAngularVelocity(),-upright.max,upright.max),true);
     const limp=this.down && (!this.straightArms || !inputs.some(Boolean));
     // Standing still with every leg stick at rest, the ankles hold each shin
     // square to its boot, so she stands firm without anyone's help.

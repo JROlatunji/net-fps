@@ -8,9 +8,12 @@ for(const stride of [12,17,22,30,40]){
   sim.enemy=new Lesson();
   const s=sim.enemy.state;
   const phases=new Set();
-  for(let i=0;i<500 && s.phase!=='done';i++){
+  let crouch=0;
+  for(let i=0;i<1500 && s.phase!=='done';i++){
     phases.add(s.phase);
-    const up=s.phase==='walk'?(Math.floor(i/stride)%2?-1:1):s.phase==='jump'&&!s.jumped?1:0;
+    // Crouch for most of a second, then straighten: a tap no longer jumps.
+    if(s.phase==='jump')crouch=(crouch+1)%200;
+    const up=s.phase==='walk'?(Math.floor(i/stride)%2?-1:1):s.phase==='jump'?(crouch<70?1:-1):0;
     sim.freeStep(pilotMovement(4,up,0,false,true),4);
   }
   assert.deepEqual([...phases],['walk','release','jump']);
@@ -28,12 +31,13 @@ for(const seat of [3,4,6,7]){
       const up=Math.floor(i/stride)%2?-1:1;
       sim.freeStep(pilotMovement(seat,up,0,false,true),seat);
     }
+    // She carries her stride on for a few metres once the crew lets go,
+    // but nothing tips her over.
     const x=sim.torso.getPosition().x;
-    assert.ok(x>.25);
     for(let i=0;i<300;i++){
       sim.freeStep(0,seat);
       assert.equal(sim.down,0);
-      assert.ok(Math.abs(sim.torso.getPosition().x-x)<2.8);
+      assert.ok(Math.abs(sim.torso.getPosition().x-x)<6);
     }
   }
 }

@@ -58,8 +58,10 @@ export class Drill extends Brawl {
     const inputs=Array(8).fill(0);
     inputs[mine]=input;
     const partners=!(this.boss && this.down);
-    if(this.boss){
-      if(partners)crewLegs(this,inputs,1<<mine,this.jumpCall());
+    // Bridezilla walks with the stride rhythm of the ordinary mech; on the
+    // jump call the empty legs crouch and straighten with the person.
+    if(this.boss && partners && this.jumpCall() && [3,4,6,7].includes(mine)){
+      crewLegs(this,inputs,1<<mine,true);
     }else if(partners && (mine===3 || mine===4)){
       followKnee(inputs,1<<mine,mine,this.paired);
     }else if(partners && mine>=6){
