@@ -1,9 +1,10 @@
 // The board in the room at the bottom of level 3's jumps (the Groom, Jan 1): everybody's face (his), their time, and how many times they fell. Whoever's in is in order, quickest first; whoever isn't yet is
 // after them, dim, with their clock still going and their falls going up as you watch. leapstimes.js has the numbers. How it looks is Claude's, NOT approved.
 import * as THREE from 'three';
+import { crackedScreen } from './crackedscreen.js';
 import { guestRole } from './party.js';
 
-const AT = { x: 358, y: -85.05, z: -105.52, w: 12.4, h: 4.5 }; // (the long wall with no window in it: leaps.js, section 11)
+const AT = { x: 358, y: -85.05, z: -105.5, w: 11.3, h: 4.1 }; // (the long wall with no window in it: leaps.js, section 11)
 const [W, H] = [1240, 450];
 const HEAD = [41, 26, 112]; // (the bit of each picture that's their head: x, y, and how big)
 const FONT = 'Rajdhani, "Arial Narrow", system-ui, sans-serif';
@@ -18,10 +19,9 @@ export class LeapsBoard {
     this.ink = c.getContext('2d');
     this.map = new THREE.CanvasTexture(c);
     (this.map.colorSpace = THREE.SRGBColorSpace), (this.map.anisotropy = 4);
-    this.face = new THREE.Mesh(new THREE.PlaneGeometry(AT.w, AT.h), new THREE.MeshBasicMaterial({ map: this.map, fog: false }));
-    this.rim = new THREE.Mesh(new THREE.BoxGeometry(AT.w + 0.3, AT.h + 0.3, 0.12), new THREE.MeshBasicMaterial({ color: 0x1b2a36, fog: false }));
-    this.face.position.set(AT.x, AT.y, AT.z + 0.09), this.rim.position.set(AT.x, AT.y, AT.z);
-    this.all = new THREE.Group().add(this.rim, this.face);
+    this.screen = crackedScreen(game, this.map, AT.w, AT.h);
+    this.all = this.screen.group;
+    this.all.position.set(AT.x, AT.y, AT.z);
     to.add(this.all);
   }
 
@@ -37,9 +37,10 @@ export class LeapsBoard {
 
   // list: leapstimes.js packTimes; T: the level's clock
   update(list, T) {
-    const near = this.game.camera.position.distanceTo(this.face.position) < 60;
+    const near = this.game.camera.position.distanceTo(this.all.position) < 60;
     if (this.all.visible !== near) this.all.visible = near;
     if (!near) return;
+    this.screen.update(this.game.time);
     const names = this.game.net?.roster() ?? {};
     const rows = (list ?? []).map(([id, v, falls]) => ({ name: (names[id]?.name ?? '').replace('Bot · ', ''), who: guestRole(names[id]?.char ?? 'groom'), in: v >= 0, time: clock(v >= 0 ? v : T + v), falls }));
     const key = JSON.stringify(rows);
@@ -52,12 +53,12 @@ export class LeapsBoard {
     (g.fillStyle = INK.back), g.fillRect(0, 0, W, H);
     // A card each: their face, and next to it their name, over their time and their falls. Four of them down the middle, or two fours: there's never more than eight of you (his)
     const two = rows.length > 4;
-    const wide = W / 2;
+    const wide = 560; // (and a bit left over at the end, where it's broken: crackedscreen.js)
     const tall = (H - 24) / 4;
-    (g.fillStyle = INK.line), two && g.fillRect(wide - 1, 24, 3, H - 48);
+    (g.fillStyle = INK.line), two && g.fillRect(wide + 8, 24, 3, H - 48);
     g.textBaseline = 'middle';
     rows.forEach((r, n) => {
-      const x = two ? Math.floor(n / 4) * wide : wide / 2;
+      const x = two ? Math.floor(n / 4) * wide : (W - wide) / 2;
       const y = 12 + ((two ? n % 4 : n) + 0.5) * tall;
       const ink = !r.in ? INK.out : n === 0 ? INK.first : INK.in;
       const f = tall - 8;
@@ -75,7 +76,7 @@ export class LeapsBoard {
       g.fillText(s, name, y - tall * 0.2);
       g.globalAlpha = r.in ? 1 : 0.6;
       this.watch(name + 18, y + tall * 0.25), (g.fillStyle = ink), (g.font = `700 50px ${FONT}`), g.fillText(r.time, name + 46, y + tall * 0.27);
-      this.tumble(name + 222, y + tall * 0.25), (g.fillStyle = INK.falls), g.fillText(r.falls, name + 254, y + tall * 0.27);
+      this.tumble(name + 204, y + tall * 0.25), (g.fillStyle = INK.falls), g.fillText(r.falls, name + 236, y + tall * 0.27);
       g.globalAlpha = 1;
     });
   }
@@ -97,8 +98,7 @@ export class LeapsBoard {
   }
 
   dispose() {
-    this.all.removeFromParent();
-    for (const o of [this.face, this.rim]) o.geometry.dispose(), o.material.dispose();
+    this.screen.dispose();
     this.map.dispose();
   }
 }
