@@ -153,7 +153,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
     if (how !== 'smart' && mine % 2 && c.hp > 30) return near(world, V, p, mine, how);
     // (one or two of you by the magnet, never still; and the rest after the choir, wherever you can see one of them from, and two of you not after the same one. On your own it's by turns. Once there are none, she's open: and from anywhere)
     const alive = [...world.players.values()].filter((o) => !o.c.down);
-    const n = alive.indexOf(p);
+    const n = Math.max(0, alive.indexOf(p)); // (down: nobody's)
     const choir = [...V.f.all.values()].filter((f) => f.stall !== undefined).sort((a, b) => a.stall - b.stall);
     const stay = alive.length > 1 ? n < (alive.length > 4 ? 2 : 1) && !V.stuck : !V.stuck && (!choir.length || Math.floor(V.legT / 5) % 2 === 0);
     if (how !== 'smart' || stay || !choir.length) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.2 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
