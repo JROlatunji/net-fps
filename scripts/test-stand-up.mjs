@@ -6,12 +6,12 @@ import {heading,order} from '../js/limbs.js';
 import {standUp} from '../js/stand-up.js';
 import {Vec2} from 'planck';
 
-function fall(forward){
+function fall(forward,initial=25000){
   const sim=new Drill(true);
   const hold=(ticks,keys)=>{for(let i=0;i<ticks;i++)sim.step(keys);};
   hold(180);
   // Knock her over, harder each time: Bridezilla now stands firm on her own.
-  for(let push=25000;!(sim.down && sim.torso.getPosition().y<2) && push<80000;push+=10000){
+  for(let push=initial;!(sim.down && sim.torso.getPosition().y<2) && push<80000;push+=10000){
     sim.torso.applyAngularImpulse(forward?-push:push,true);
     sim.torso.applyLinearImpulse(Vec2(forward?180:-180,0),sim.torso.getWorldPoint(Vec2(0,3)),true);
     hold(720);
@@ -22,9 +22,13 @@ function fall(forward){
   return sim;
 }
 
-for(const forward of [false,true]){
+// The stronger forward hit flips her onto her back. Keep that regression
+// and exercise a face-down landing with a smaller impulse too.
+for(const [forward,initial] of [[false,25000],[true,25000],[true,12000]]){
   for(const seat of order){
-    const sim=fall(forward),torso=sim.torso;
+    const sim=fall(forward,initial),torso=sim.torso;
+    const front=Math.sin(torso.getAngle())<0;
+    assert.equal(front,initial===12000);
     const phases=new Set();
     let standing=0;
     for(let i=0;i<2400 && standing<220;i++){
@@ -34,7 +38,7 @@ for(const forward of [false,true]){
       standing=(!sim.recovery && !sim.down && torso.getPosition().y>10)?standing+1:0;
     }
     assert.equal(sim.torso,torso);
-    assert.equal(standing,220,'Failed to recover from '+(forward?'front':'back')+' fall with seat '+seat);
+    assert.equal(standing,220,'Failed to recover from '+(front?'front':'back')+' fall with seat '+seat);
     for(const phase of ['Tuck','Brace','Push up','Plant'])assert.ok(phases.has(phase));
   }
 }
@@ -52,4 +56,4 @@ const full=Array(8).fill(heading(32));
 standUp(sim,full,255);
 assert.ok(full.every(k=>k===heading(32)));
 assert.equal(sim.recovery,null);
-console.log('16 floor recoveries, unchanged bodies and human seat ownership OK.');
+console.log('24 floor recoveries, unchanged bodies and human seat ownership OK.');

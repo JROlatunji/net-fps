@@ -43,7 +43,11 @@ export function standUp(sim,inputs,occupied){
   }else{
     r.phase='Balance';
     pose=Array(8).fill(0);
-    const standing=body.getPosition().y>10.45 && lean>-.76 && lean<.48 && sim.footContacts().some(Boolean);
+    // Once the boots carry her, release a stalled arm brace before it
+    // pulls her back into another tuck. Normal standing controls take over.
+    const planted=sim.footContacts().some(Boolean);
+    const standing=planted && ((body.getPosition().y>10.45 && lean>-.76 && lean<.48) ||
+      (t>=555 && body.getPosition().y>8 && Math.abs(lean)<.85 && Math.abs(body.getAngularVelocity())<1));
     if(standing){
       sim.recovery=null;
     }else if(!(occupied & (1<<7)) && lean>0 && (t-465)%150<70){
