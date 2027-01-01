@@ -20,7 +20,7 @@ cd "$W/pages"
 # (party/ and .nojekyll stay: they aren't in the build)
 rm -rf audio css images index.html js models version.json; cp -r "$R/dist/." .; [ -d party ] && [ -f .nojekyll ]
 python3 -m http.server 8131 >/dev/null 2>&1 & P=$!; sleep 1
-O=$(timeout 100 node "$R/scripts/release/smoke.cjs" http://127.0.0.1:8131/ </dev/null 2>&1) || true
+O=$(timeout "${SMOKE_TIMEOUT:-100}" node "$R/scripts/release/smoke.cjs" http://127.0.0.1:8131/ </dev/null 2>&1) || true
 echo "$O" | tail -4; echo "$O" | grep -q "^bad \[\]" || { echo "page errors: not published"; exit 1; }
 [ -z "$DRY" ] || { echo "dry run: nothing published"; exit 0; }
 # (main first, all or nothing: if another agent's got there since we looked, it's refused, and nothing of ours goes live without theirs)
