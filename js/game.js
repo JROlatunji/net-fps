@@ -3056,6 +3056,7 @@ export class Game {
 
   frame() {
     const now = performance.now();
+    if (this.level4) return this.level4.frame(now);
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.time += dt;
     if (this.lineup?.visible) {
@@ -3135,6 +3136,7 @@ export class Game {
   }
 
   resize() {
+    if (this.level4) return this.level4.resize();
     const w = window.innerWidth;
     const h = window.innerHeight;
     // The title screen is drawn finer than play: at the screen's own pixels

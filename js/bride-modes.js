@@ -46,8 +46,8 @@ export class Lesson {
 
 export function brideModes(view){
   const {renderer,scene,camera,ps1,show}=view;
-  const arena=new Arena({...view,clearSky:true});
-  const practice=freePractice(true);
+  const arena=view.arena ?? new Arena({...view,clearSky:true});
+  const practice=freePractice(true,view.signal);
   const hud=document.getElementById('brawl');
   const markers=limbMarkers(hud,arena);
   const ui=document.createElement('section');
@@ -66,6 +66,7 @@ export function brideModes(view){
   const retry=ui.querySelector('#retry');
   let mode,link,previous,last;
   function enter(next){
+    if(next==='menu' && view.quit)return view.quit();
     mode=next;
     last=undefined;
     link=previous=arena.time=arena.track=arena.lastLink=0;
@@ -92,9 +93,9 @@ export function brideModes(view){
   });
   addEventListener('keydown',e=>{
     if(e.key==='Escape' && mode!=='menu')enter('menu');
-  });
-  enter('menu');
-  renderer.setAnimationLoop(now=>{
+  },{signal:view.signal});
+  enter(view.start ?? 'menu');
+  function frame(now){
     const sim=practice.sim;
     if(mode==='combine'){
       link=Math.min(LINK,link+Math.min(.2,(now-(last??now))/1000));
@@ -145,5 +146,7 @@ export function brideModes(view){
     renderer.render(scene,camera);
     ps1.end();
     if(!home)arena.closeup(practice.mine);
-  });
+  }
+  if(view.quit)view.frame=frame;
+  else renderer.setAnimationLoop(frame);
 }

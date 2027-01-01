@@ -17,7 +17,7 @@ export class GotCake {
     const { game } = this;
     const all = Object.values(game.net?.roster?.() ?? {}).map((o) => guestRole(o?.char)).filter((c) => ARMS.some((a) => a.who === c)).slice(0, 16);
     if (!all.length) all.push('groom');
-    all.sort((a, b) => (b === 'groom') - (a === 'groom'));
+    if (!game.bridal) all.sort((a, b) => (b === 'groom') - (a === 'groom'));
     all.forEach((char, n) => {
       if (only !== undefined && n !== only) return;
       const a = castModel(char);

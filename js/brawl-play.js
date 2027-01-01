@@ -12,14 +12,16 @@ import { Room } from './brawl-room.js';
 import { beatTicks, helpers, pilotMovement, followKnee, clearSword, order, seats, soloSeat } from './limbs.js';
 import { IS_TOUCH, TouchControls, stickPoint } from './touch.js';
 
-const $=id=>document.getElementById(id);
+
 const params=new URLSearchParams(location.search);
 const offline=document.documentElement.dataset.solo;
 const hints=['↑↓ shoulder · ←→ elbow','↑↓ angle · ←→ reach','↑↓ aim · ←→ reach · ↗↘ diagonal',
   '↑↓ knee · ←→ foot','↑↓ knee · ←→ foot','↑↓ shoulder · ←→ elbow','↑↓ swing thigh','↑↓ swing thigh'];
 export function playFight(view) {
-  const arena=new Arena(view);
+  let arena=view.arena ?? new Arena(view);
+  const listen=(type,fn)=>window.addEventListener(type,fn,{signal:view.signal});
   const panel=document.createElement('main');
+  const $=id=>panel.querySelector('#'+id);
   panel.id='brawl';
   document.body.append(panel);
   // The only actions here are already in the Level 1 menus and pause screen.
@@ -40,12 +42,12 @@ export function playFight(view) {
       </div>
       <div id="roster"></div>
     </footer>
-    <div id="touch" hidden>
+    <div id="limb-touch" hidden>
       <div class="touch-zone touch-move"></div><div class="stick-base"><div class="stick-knob"></div></div>
       <button data-touch="pause" aria-label="Pause">II</button>
     </div>`;
   const crew=crewDisplay(panel,true);
-  const markers=limbMarkers(panel,arena);
+  let markers=limbMarkers(panel,arena);
   const action=name=>panel.querySelector('[data-action="'+name+'"]');
   const pauseButton=panel.querySelector('[data-touch="pause"]');
   if (offline) {
@@ -53,14 +55,14 @@ export function playFight(view) {
   }
   const pads=[];
   const keys=new Set();
-  const room=new Room(view.boss);
+  const room=view.room ?? new Room(view.boss);
   let sim=new Brawl(view.boss), phase='title', link=LINK, acc=0, last=0, sent=0, remote=null;
   let beat=0, idle=0;
   let preferred=soloSeat(params.get('seat') ?? offline);
   const legSeats=order.slice(0,4);
   let lastUI='', previousMask=-1, connecting=false, guestPause=false;
   const stick=Object.assign(Object.create(TouchControls.prototype),{
-    el:$('touch'), base:panel.querySelector('.stick-base'), knob:panel.querySelector('.stick-knob'),
+    el:$('limb-touch'), base:panel.querySelector('.stick-base'), knob:panel.querySelector('.stick-knob'),
     move:{x:0,y:0},stickId:null,lookIds:new Map(),held:{},
   });
   stick.bindStick(panel.querySelector('.touch-move'),()=>view.boss && (room.mine===3 || room.mine===4));
@@ -84,10 +86,10 @@ export function playFight(view) {
   }
   // Reuse horizontal movement while paused. Never reassign a network seat.
   let swipe;
-  addEventListener('pointerdown',e=>{
+  listen('pointerdown',e=>{
     swipe=phase==='paused' && !e.target.closest('button') ? stickPoint(e)[0] : null;
   });
-  addEventListener('pointerup',e=>{
+  listen('pointerup',e=>{
     if (swipe!=null && Math.abs(stickPoint(e)[0]-swipe)>36) cycle(Math.sign(stickPoint(e)[0]-swipe));
     swipe=null;
   });
@@ -106,7 +108,7 @@ export function playFight(view) {
   resume.onpointerup=e=>{
     if (e.pointerType==='touch' && document.elementFromPoint(e.clientX,e.clientY)===resume) resume.onclick();
   };
-  addEventListener('keydown',e=>{
+  listen('keydown',e=>{
     if (e.target.tagName==='INPUT' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.code==='Escape') pause();
     if (phase==='paused' && !room.code) {
@@ -119,10 +121,10 @@ export function playFight(view) {
       keys.add(e.code);
     }
   });
-  addEventListener('keyup',e=>keys.delete(e.code));
-  addEventListener('blur',clear);
-  document.addEventListener('visibilitychange',clear);
-  addEventListener('pagehide',()=>room.close());
+  listen('keyup',e=>keys.delete(e.code));
+  listen('blur',clear);
+  document.addEventListener('visibilitychange',clear,{signal:view.signal});
+  listen('pagehide',()=>room.close());
   function input() {
     if (guestPause || phase!=='fight' || room.mine<0) return 0;
     const key=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b));
@@ -141,6 +143,7 @@ export function playFight(view) {
   action('solo').onclick=()=>begin();
   action('play').onclick=()=>begin();
   action('quit').onclick=()=>{
+    if(view.quit)return view.quit();
     if (offline) {
       clear();
       phase='title';
@@ -186,7 +189,7 @@ export function playFight(view) {
       $('menu').hidden=!title || connecting;
       $('roster').hidden=title || phase==='link';
       panel.querySelector('header').hidden=phase==='link';
-      $('touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
+      $('limb-touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
       pauseButton.hidden=!IS_TOUCH;
       action('quit').hidden=!(lobby || guestPause || phase==='paused');
       action('play').hidden=!lobby || room.guest;
@@ -208,15 +211,27 @@ export function playFight(view) {
       panel.classList.toggle('guest',room.guest);
       panel.dataset.phase=phase;
     }
-    $('distance').textContent=phase==='title' || phase==='lobby' ? 'Practice' : Math.round(s.parts[0][0])+' m';
+    $('distance').textContent=phase==='title' || phase==='lobby' ? (view.room?'Level 4 · Draft':'Practice') : Math.round(s.parts[0][0])+' m';
     for (const n of order) pads[n].classList.toggle('on',!!s.inputs[n]);
   }
   let lastDraw;
   function frame(now) {
+    if(view.refreshCrew?.()){
+      arena=view.arena;
+      panel.querySelector('.limb-map').remove();
+      markers=limbMarkers(panel,arena);
+      for(const n of order)pads[n].querySelector('img').src='images/faces/'+view.show.people.crew[n].char+'.jpg';
+      lastDraw=null;
+    }
     const dt=Math.min(0.15,(now-last)/1000);
     last=now;
     let state;
     const mask=input();
+    if(room.remote){
+      remote=room.remote;
+      if(remote.phase!==phase)clear();
+      phase=remote.phase;
+    }
     if (room.guest && remote) {
       if (now-sent>=85 || mask!==previousMask) {
         sent=now;
@@ -265,8 +280,10 @@ export function playFight(view) {
     if(phase==='fight')markers(state.inputs,room.mine,room.occupied);
     lastDraw=draw;
   }
-  if (params.has('practice') || params.has('fight')) begin(true);
+  if(view.room)phase='lobby';
+  else if (params.has('practice') || params.has('fight')) begin(true);
   else if (offline) begin();
-  view.renderer.setAnimationLoop(frame);
+  if(view.room)view.frame=frame;
+  else view.renderer.setAnimationLoop(frame);
   return {room,get sim(){return sim;},get phase(){return phase;}};
 }

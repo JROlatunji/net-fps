@@ -6,7 +6,7 @@ import {crewDisplay} from './crew-display.js';
 import {pilotMovement,seats,soloSeat} from './limbs.js';
 import {TouchControls} from './touch.js';
 
-export function freePractice(boss=false){
+export function freePractice(boss=false,signal){
   const preferred=soloSeat(new URLSearchParams(location.search).get('seat') ?? document.documentElement.dataset.startSeat);
   let mine=preferred<0?(boss?2:4):preferred;
   const hud=document.createElement('main');
@@ -21,9 +21,10 @@ export function freePractice(boss=false){
   stick.bindStick(hud.querySelector('.touch-move'),()=>boss && (mine===3 || mine===4));
   const keys=new Set();
   const axis=(code,arrow)=>Number(keys.has('Key'+code)||keys.has('Arrow'+arrow));
-  addEventListener('keydown',e=>{if(hud.hidden)return;if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
-  addEventListener('keyup',e=>keys.delete(e.code));
-  addEventListener('blur',()=>{keys.clear();stick.release();});
+  const listen=(type,fn)=>window.addEventListener(type,fn,{signal});
+  listen('keydown',e=>{if(hud.hidden)return;if(e.code.startsWith('Arrow'))e.preventDefault();keys.add(e.code);});
+  listen('keyup',e=>keys.delete(e.code));
+  listen('blur',()=>{keys.clear();stick.release();});
   let sim=new Drill(boss);
   sim.enemy=boss?new YogFight():new Sentinels();
   sim.enemy.update(sim);

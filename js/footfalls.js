@@ -42,6 +42,7 @@ export function footfalls() {
   let ctx,buffer,wind,score,playing;
   const music=fetch(DefaultLoadingManager.resolveURL('audio/fanfare.mp3'))
     .then(r=>r.arrayBuffer()).catch(()=>null);
+  let effectsLevel=1, musicLevel=1;
   function unlock() {
     if (!window.AudioContext) return;
     ctx??=new AudioContext();
@@ -65,11 +66,21 @@ export function footfalls() {
     src.buffer=air ? wind : buffer;
     src.playbackRate.value=speed;
     const gain=ctx.createGain();
-    gain.gain.value=.67*power;
+    gain.gain.value=.67*power*effectsLevel;
     src.connect(gain).connect(ctx.destination);
     src.start();
   }
   return {
+    unlock(effects,music){
+      effectsLevel=effects;
+      musicLevel=music;
+      unlock();
+    },
+    close(){
+      removeEventListener("pointerdown",unlock);
+      removeEventListener("keydown",unlock);
+      ctx?.close();
+    },
     step:(power,foot)=>play(power,foot ? .94 : 1),
     link:(from,to)=>{
       if (playing && (to===0 || to<from)) {
@@ -80,7 +91,7 @@ export function footfalls() {
         playing=ctx.createBufferSource();
         playing.buffer=score;
         const gain=ctx.createGain();
-        gain.gain.value=.57;
+        gain.gain.value=.57*musicLevel;
         playing.connect(gain).connect(ctx.destination);
         playing.start(0,to);
       }
