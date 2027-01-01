@@ -1,5 +1,5 @@
 // The board in the room at the bottom of level 3's jumps (the Groom, Jan 1): everybody's face (his), their time, and how many times they fell. Whoever's in is in order, quickest first; whoever isn't yet is
-// under them, dim, with their clock still going and their falls going up as you watch. leapstimes.js has the numbers. How it looks is Claude's, NOT approved.
+// after them, dim, with their clock still going and their falls going up as you watch. leapstimes.js has the numbers. How it looks is Claude's, NOT approved.
 import * as THREE from 'three';
 import { guestRole } from './party.js';
 
@@ -50,42 +50,36 @@ export class LeapsBoard {
   draw(rows) {
     const g = this.ink;
     (g.fillStyle = INK.back), g.fillRect(0, 0, W, H);
-    // (up to eight of you, one list. More, and it's two, side by side)
-    const cols = rows.length > 8 ? 2 : 1;
-    const deep = Math.max(5, Math.ceil(rows.length / cols));
-    const [wide, top] = [W / cols, 62];
-    const tall = (H - top - 12) / deep;
-    const size = Math.min(tall * 0.92, cols > 1 ? 52 : 62);
+    // A card each: their face, and next to it their name, over their time and their falls. Four of them down the middle, or two fours: there's never more than eight of you (his)
+    const two = rows.length > 4;
+    const wide = W / 2;
+    const tall = (H - 24) / 4;
+    (g.fillStyle = INK.line), two && g.fillRect(wide - 1, 24, 3, H - 48);
     g.textBaseline = 'middle';
-    for (let c = 0; c < cols; c++) {
-      const x = c * wide;
-      const [place, name, time, falls] = cols > 1 ? [x + 54, x + 72, x + 462, x + 572] : [x + 110, x + 150, x + 880, x + 1120];
-      this.watch(time - 34, 31), this.tumble(falls - 22, 31);
-      (g.fillStyle = INK.line), g.fillRect(x + 20, top - 4, wide - 40, 3);
-      if (c) g.fillRect(x - 1, 14, 3, H - 28);
-      rows.slice(c * deep, (c + 1) * deep).forEach((r, i) => {
-        const y = top + (i + 0.5) * tall + 3;
-        const n = c * deep + i;
-        g.font = `700 ${size}px ${FONT}`;
-        g.fillStyle = !r.in ? INK.out : n === 0 ? INK.first : INK.in;
-        (g.textAlign = 'right'), r.in && g.fillText(n + 1, place, y), g.fillText(r.time, time, y);
-        g.textAlign = 'left';
-        // (their face, dim till they're in)
-        const f = tall * 0.96;
-        const pic = this.face_(r.who);
-        (g.globalAlpha = r.in ? 1 : 0.6), pic && g.drawImage(pic, HEAD[0], HEAD[1], HEAD[2], HEAD[2], name, y - 3 - f / 2, f, f);
-        // (and again over itself: it's dark in there, and they're small)
-        if (pic && r.in) (g.globalCompositeOperation = 'lighter'), (g.globalAlpha = 0.45), g.drawImage(pic, HEAD[0], HEAD[1], HEAD[2], HEAD[2], name, y - 3 - f / 2, f, f), (g.globalCompositeOperation = 'source-over');
-        g.globalAlpha = 1;
-        const from = name + f + 14;
-        let s = r.name;
-        while (s.length > 1 && g.measureText(s).width > time - from - size * 2.3) s = s.slice(0, -1);
-        g.fillText(s, from, y);
-        (g.textAlign = 'right'), (g.fillStyle = r.falls ? INK.falls : g.fillStyle), (g.globalAlpha = r.in ? 1 : 0.6), g.fillText(r.falls, falls, y), (g.globalAlpha = 1);
-      });
-    }
+    rows.forEach((r, n) => {
+      const x = two ? Math.floor(n / 4) * wide : wide / 2;
+      const y = 12 + ((two ? n % 4 : n) + 0.5) * tall;
+      const ink = !r.in ? INK.out : n === 0 ? INK.first : INK.in;
+      const f = tall - 8;
+      const [face, name] = [x + 84, x + 84 + f + 18];
+      (g.fillStyle = ink), (g.textAlign = 'right'), (g.font = `700 64px ${FONT}`), r.in && g.fillText(n + 1, x + 68, y + 4);
+      // (dim till they're in. Then it's drawn over itself as well: it's dark in there, and they're small)
+      const pic = this.face_(r.who);
+      const put = (a) => ((g.globalAlpha = a), pic && g.drawImage(pic, HEAD[0], HEAD[1], HEAD[2], HEAD[2], face, y - f / 2, f, f));
+      put(r.in ? 1 : 0.6);
+      if (r.in) (g.globalCompositeOperation = 'lighter'), put(0.45), (g.globalCompositeOperation = 'source-over');
+      g.globalAlpha = 1;
+      (g.textAlign = 'left'), (g.font = `700 52px ${FONT}`);
+      let s = r.name;
+      while (s.length > 1 && g.measureText(s).width > x + wide - 16 - name) s = s.slice(0, -1);
+      g.fillText(s, name, y - tall * 0.2);
+      g.globalAlpha = r.in ? 1 : 0.6;
+      this.watch(name + 18, y + tall * 0.25), (g.fillStyle = ink), (g.font = `700 50px ${FONT}`), g.fillText(r.time, name + 46, y + tall * 0.27);
+      this.tumble(name + 222, y + tall * 0.25), (g.fillStyle = INK.falls), g.fillText(r.falls, name + 254, y + tall * 0.27);
+      g.globalAlpha = 1;
+    });
   }
-  // what the columns are: a stopwatch, and somebody upside down
+  // what each number is: a stopwatch, and somebody upside down
   watch(x, y) {
     const g = this.ink;
     (g.strokeStyle = g.fillStyle = INK.in), (g.lineWidth = 4);

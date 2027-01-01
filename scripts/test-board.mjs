@@ -38,4 +38,8 @@ tb = board();
 assert.deepEqual(tb.map(([id]) => id), ['late', 'a', 'b', 'c'], 'quickest first: ' + JSON.stringify(tb));
 assert.ok(tb[0][1] < 10 && tb[2][2] === 2 && tb[3][1] < 0);
 assert.ok(JSON.stringify(tb).length < 120, 'not much to send');
+// never more than eight on it
+for (let n = 0; n < 6; n++) addPlayer(w, 'more' + n, undefined, 'mother'), ids.push('more' + n);
+run(0.5);
+assert.ok(w.players.size === 10 && board().length === 8 && board()[0][0] === 'late');
 console.log('ok', JSON.stringify(tb));
