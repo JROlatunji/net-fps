@@ -11,8 +11,8 @@
 import {axis} from './limbs.js';
 
 const legs=[[3,6],[4,7]];
-const lift=27,hold=20;
-export const tune={speed:0,th:.04,still:.7};
+const hold=20;
+export const tune={speed:0,th:.04,still:.7,reach:0,lift:35,delay:10};
 const knee={bend:1,straight:2},hip={forward:2,back:1};
 
 // What a person's leg stick says: 1 step with this leg, -1 stand on it.
@@ -33,6 +33,7 @@ export function crewLegs(sim,inputs,occupied,jump=false){
     set(k,knee.straight);
     set(h,lean>tune.th?hip.forward:lean<-tune.th?hip.back:0);
   };
+
   if(jump && leader>=0){
     // Crouch with the person and straighten with them.
     const down=call(inputs,leader)>0;
@@ -56,15 +57,24 @@ export function crewLegs(sim,inputs,occupied,jump=false){
     for(const [k,h] of legs){set(k,0);set(h,0);}
     return inputs;
   }
+  // When the person plants, the other leg waits a beat for that boot to
+  // take her weight, then lifts. A leg that isn't stepping stands, and its
+  // hip keeps her upright.
+  c.tick=(c.tick??0)+1;
+  c.was??=[false,false];
+  c.reach??=[0,0];
   legs.forEach((leg,n)=>{
-    if(n!==c.swing)return stand(leg);
     const [k,h]=leg;
-    // The person's own knee decides when this boot comes down.
-    const raised=empty(k)?c.since<lift:!!(inputs[k]&1);
-    // Once the boot is back down, this leg helps to balance too.
-    if(!raised)return stand(leg);
-    set(k,knee.bend);
-    set(h,hip.forward);
+    const raised=n===c.swing && (empty(k)?c.since>=tune.delay && c.since<tune.delay+tune.lift:!!(inputs[k]&1));
+    if(c.was[n] && !raised)c.reach[n]=c.tick+tune.reach;
+    c.was[n]=raised;
+    if(raised){
+      set(k,knee.bend);
+      set(h,hip.forward);
+    }else if(c.tick<c.reach[n]){
+      set(k,knee.straight);
+      set(h,hip.forward);
+    }else stand(leg);
   });
   return inputs;
 }
