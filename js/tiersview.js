@@ -10,6 +10,7 @@ import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
 import { BURNS, BURN_GATES, BLOCKS, COLUMNS, COLUMN_GATES, COVER_GATES, CRATES, FLIGHTS, HIGH, HILL, ISLES, LANDINGS, LOW, MODULE, ORGANS, PLUG, ROOFS, SMASHED, STEP, STEPS, TABLE, TALL, TIERS, TUNNEL, VEILS, WALKS, WALK_END, WALK_GATES, WRECKS, Z } from './tiers.js';
 import { U as VURST } from './vurst.js';
+import { BigModule, FRONT, SEAT } from './bigmodule.js';
 import { T as RULES } from './gunfight.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -164,14 +165,8 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     for (let k = 0; k < 7; k++) beam([x + 3 * (some(i + k, 1) - 0.5), y - 0.6, Z(z + 3 * (some(i + k, 2) - 0.5))], [x + 7 * (some(i + k, 3) - 0.5), y - 2 - 2.5 * some(i + k, 4), Z(z + 7 * (some(i + k, 5) - 0.5))], 0.12 + 0.2 * some(k, 6), tone(0.5 + 0.5 * some(k, 7)));
     view.lamp(V(x, y + 1.6, Z(z)), L.look.neon, 8, 1.6);
   });
-  // the module: tall, and round, with a flat front to it, and that's where it goes in
-  const M = MODULE;
-  const end = Z(MODULE.z0 + 0.6);
-  can([0, -26, end - 12], [0, 14.5, end - 12], 9.6, 1), can([-28, 3, end - 13], [28, 3, end - 13], 3.6, 0.8), can([-9.2, 13.4, end - 3], [9.2, 13.4, end - 3], 1.2, 0.9);
-  for (let x = M.x0; x < M.x1 - 0.1; x += 3) for (let y = 3; y < M.high - 0.1; y += 3) if (!(Math.abs(x + 1.5) < 3 && y > 7)) box(x + 0.04, x + 2.96, y + 0.04, y + 2.96, Z(M.z0) - 0.6, Z(M.z0) - 0.06 * some(x * 3 + y, 5), tone(0.7 + 0.45 * some(x + y * 5, 6)));
-  box(M.x0, M.x1, 0, M.high, Z(M.z1), Z(M.z0) - 0.3, tone(0.4));
-  for (const x of [M.x0, M.x1]) box(x - 0.3, x + 0.3, 3, M.high + 0.4, Z(M.z0) - 0.5, Z(M.z0) + 0.25, tone(1.3));
-  box(M.x0, M.x1, M.high, M.high + 0.5, Z(M.z0) - 0.7, Z(M.z0) + 0.3, tone(1.3));
+  // (the module's bigmodule.js.) The length of the station that it's on the end of
+  can([-28, 1, Z(MODULE.z0 + 27)], [28, 1, Z(MODULE.z0 + 27)], 3.6, 0.8);
   // what it's all stood on; and solar wings, a long way out
   can([-37, -8, Z(13)], [37, -8, Z(13)], 5.5, 0.8), can([-29, -7, Z(39)], [29, -7, Z(39)], 5, 0.75), can([0, -8, Z(-6)], [0, -8, Z(68)], 5, 0.7);
   for (const e of [-1, 1]) for (const z of [10, 37, 62]) {
@@ -223,18 +218,14 @@ export class TiersView {
     this.map.magFilter = this.map.minFilter = THREE.NearestFilter;
     this.map.generateMipmaps = false, (this.map.colorSpace = THREE.SRGBColorSpace);
     const board = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(7.6, 2.85)), this.keep(new THREE.MeshBasicMaterial({ map: this.map, fog: false })));
-    board.position.set(0, 10.2, Z(MODULE.z0) + 0.32);
+    board.position.set(0, 12.6, Z(MODULE.z0) + 0.62);
     const frame = new THREE.Mesh(this.view.L.cube, this.keep(this.game.lambert({ color: 0x39424d })));
-    frame.scale.set(8.1, 3.3, 0.4), frame.position.set(0, 10.2, Z(MODULE.z0) + 0.05);
+    frame.scale.set(8.1, 3.3, 0.4), frame.position.set(0, 12.6, Z(MODULE.z0) + 0.3);
     this.root.add(frame, board);
-    // where it goes in: a socket, with four quarters of light round it
-    const at = (this.at = V(PLUG.x, PLUG.y + 1.25, Z(MODULE.z0) + 0.3));
-    const dark = this.keep(this.game.lambert({ color: 0x2a323c }));
-    const cup = new THREE.Mesh(this.keep(new THREE.CylinderGeometry(0.62, 0.8, 0.5, 12, 1, true).rotateX(Math.PI / 2)), dark);
-    const back = new THREE.Mesh(this.keep(new THREE.CircleGeometry(0.62, 12)), this.keep(new THREE.MeshBasicMaterial({ color: 0x12061f, fog: false })));
-    cup.position.copy(at), back.position.copy(at).setZ(at.z - 0.1), (dark.side = THREE.DoubleSide);
-    this.root.add(cup, back);
-    this.arcs = [0, 1, 2, 3].map((n) => { const m = new THREE.Mesh(this.keep(new THREE.RingGeometry(1.02 + 0.34 * n, 1.2 + 0.34 * n, 28)), this.keep(new THREE.MeshBasicMaterial({ color: VIOLET, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.position.copy(at).setZ(at.z + 0.02 * n), (m.renderOrder = 3); this.root.add(m); return m; });
+    // where it goes in: the holster on the front, with four quarters of light round it
+    this.module = new BigModule(this.game, this.root, Z(MODULE.z0), (o) => this.keep(o));
+    const at = (this.at = V(PLUG.x, SEAT, Z(MODULE.z0) + 0.1));
+    this.arcs = [0, 1, 2, 3].map((n) => { const m = new THREE.Mesh(this.keep(new THREE.RingGeometry(2.3 + 0.56 * n, 2.62 + 0.56 * n, 40)), this.keep(new THREE.MeshBasicMaterial({ color: VIOLET, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.position.copy(at).setZ(at.z + 0.02 * n), (m.renderOrder = 3); this.root.add(m); return m; });
     this.halo = this.view.sprite(VIOLET, 6);
     this.lamp = this.view.lamp(at.clone().add(V(0, 0.4, 1.4)), 0xa838ff, 14, 2.2);
     // the magnet, once it's in
@@ -246,10 +237,10 @@ export class TiersView {
       o.updateMatrixWorld(true);
       o.traverse((q) => { if (!q.isMesh) return; if (/Line|Field/.test(q.name) || q.parent?.name === 'Field') return void (q.visible = false); q.material = this.keep(this.game.lambert({ map: q.material.map ?? null, color: q.material.color ?? 0xffffff, side: THREE.DoubleSide, emissive: 0x3a1650 })); box.union(new THREE.Box3().setFromObject(q)); });
       const size = box.getSize(V());
-      const k = 1.25 / Math.max(size.x, size.y, size.z);
+      const k = 1.9 / Math.max(size.x, size.y, size.z);
       o.scale.multiplyScalar(k), o.position.sub(box.getCenter(V()).multiplyScalar(k)), this.magnet.add(o);
     }
-    this.magnet.position.copy(at).setZ(at.z + 0.35), (this.magnet.visible = false), this.root.add(this.magnet);
+    this.magnet.position.copy(at).setZ(Z(MODULE.z0) + FRONT.z), (this.magnet.visible = false), this.root.add(this.magnet);
     // its field: loops of it, out and round and back
     this.lines = Array.from({ length: 9 }, (_, n) => {
       const a = (n / 9) * Math.PI * 2;
@@ -361,6 +352,7 @@ export class TiersView {
     to(this.u, 'k', this.k, 9), to(this.u, 'on', hill && k.in ? 1 : 0), to(this.u, 'back', hill && k.bk ? 1 : 0, 10), to(this.u, 'show', hill || waiting ? 1 : won ? Math.max(0, 1 - this.since) : 0.12, 3);
     this.arcs.forEach((m, n) => { const u = clamp(this.k * 4 - n); const beat = hill && !k.bk ? 0.12 * Math.sin(time * (6 + 10 * this.k)) : 0; m.material.opacity = (waiting ? 0.35 + 0.35 * Math.sin(time * 5 - n * 0.9) : 0.1) + 0.75 * (u >= 1 ? 1 : u * (0.6 + 0.4 * Math.sin(time * 18))) + beat, m.material.color.set(hill && k.bk && u > 0 && u < 1 ? FIRE : VIOLET); });
     const plugged = hill || won;
+    this.module.update(this.k, { on: plugged, back: hill && k.bk, ready: waiting }, time);
     this.magnet.visible = plugged;
     if (plugged) (this.magnet.rotation.z += dt * (0.6 + 7 * this.k)), this.magnet.scale.setScalar(1 + 0.35 * this.k + 0.03 * Math.sin(time * 30) * this.k);
     this.lines.forEach((m, n) => { m.visible = plugged; if (plugged) (m.rotation.z = time * (0.3 + 0.5 * this.k) * (n % 2 ? 1 : -1)), m.scale.setScalar((0.5 + 1.5 * this.k) * (0.8 + 0.3 * ((time * 0.7 + n / 9) % 1))), (m.material.opacity = (0.2 + 0.6 * this.k) * (1 - ((time * 0.7 + n / 9) % 1))); });

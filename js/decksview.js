@@ -15,6 +15,7 @@ import { Shield } from './shield.js';
 import { Gunfire } from './gunfire.js';
 import { ARMS } from './guns.js';
 import { holdGun } from './party-view.js';
+import { roundWay } from './roundway.js';
 import { dress } from './regalia.js';
 import { heldArm } from './sidearm.js';
 import { Implosions, gulp } from './implode.js';
@@ -195,6 +196,8 @@ export class DecksView {
     this.root.add(g);
     // the doors: a slab in each, that's there or it isn't (they go with a bang: open(), below)
     this.doors = [...WAYS.map(([z0], i) => [IN[i], z0, z0 + 0.4]), ...WAYS.slice(1).map(([, z1], i) => [OUT[i], z1 - 0.4, z1])].map(([gate, z0, z1]) => {
+      // (the round one, like all the others: roundway.js)
+      if (FIVE) { const m = roundWay(this.game); m.position.z = (z0 + z1) / 2; this.root.add(m); return { gate, z: (z0 + z1) / 2, m, shut: true }; }
       const all = [];
       for (let k = 0; k < 6; k++) all.push([new THREE.Matrix4().compose(V(0, 0.29 + k * 0.57, (z0 + z1) / 2 + 0.05 * (k % 2 ? 1 : -1)), turn, V(4.4, 0.54, 0.4)), tone(k % 2 ? 0.5 : 0.75)]);
       return { gate, z: (z0 + z1) / 2, m: mesh(all), shut: true };

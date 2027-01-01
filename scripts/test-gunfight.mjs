@@ -68,6 +68,21 @@ const TESTS = {
       if (s > 0.8) assert.ok(near > (s < 1.6 ? END - 0.9 : END + 0.2), `${s.toFixed(2)} s: ${near.toFixed(1)}`);
     }
   },
+  // Grace tells you to get the magnet up there the first time; and then not every time you wipe, only every fourth (his, Jan 1)
+  again() {
+    const g = game(['groom'], null);
+    const said = () => g.seen.filter((e) => e.k === 'say' && e.id === 'five1').length;
+    const got = [];
+    for (let go = 0; go < 9; go++) {
+      const was = said();
+      g.run(2, 30);
+      assert.equal(g.w.dir.total, go, 'that many wipes');
+      got.push(said() - was + (go ? 0 : was));
+      g.w.dir.dk.clock = 0.05, g.run(0.3, 30);
+      for (let n = 0; n < 60 && g.w.dir.dk.act !== 'fight' || g.w.dir.total === go; n++) { g.run(1, 30); if (n > 58) break; }
+    }
+    assert.deepEqual(got, [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  },
   // five minutes; and when it's gone, so's that go: and it's all five minutes again, from the way in
   clock() {
     const g = game(['groom'], 'bottom');
