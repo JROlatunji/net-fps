@@ -76,7 +76,9 @@ const got = await page.evaluate(async (all) => {
     check(me.c.am < am && g.sidearm.am === me.c.am, who + ': fired');
     const left = me.c.am;
     g.swapCount++, run(0.4), check(me.c.rl > 0 && g.sidearm.loading, who + ': loading');
-    g.castCount++, step(3), check(me.c.ca > 1, who + ': no striking out of it');
+    const up = g.sidearm.arm.root.position.clone();
+    g.castCount++, step(1), check(g.sidearm.arm.root.position.distanceTo(up) < 0.08, who + ': the gun jumped ' + g.sidearm.arm.root.position.distanceTo(up)), step(2), check(me.c.ca < 0.2 && !(me.c.rl > 0) && !g.sidearm.loading && me.c.am === left, who + ': struck out of it');
+    run(2), g.swapCount++, run(0.4);
     run(2.2), check(me.c.am === full && !g.sidearm.loading, who + ': loaded, from ' + left);
     for (let n = 0; n < 3; n++) { g.castCount++, step(2), check(g.sidearm.combo === n, `${who}: strike ${n}, not ${g.sidearm.combo}`), run(0.72); }
     check(me.c.am === full, who + ': strikes are free');

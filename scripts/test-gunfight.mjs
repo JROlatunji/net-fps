@@ -227,6 +227,18 @@ const TESTS = {
       for (let t = 0; t < long; t += 0.05) { if (there && what !== 'raise') g.at(0, at[0], 0, at[1]); g.run(0.05); if (c.hp < at0 || c.down) break; }
       assert.ok(there ? at0 - c.hp > 12 : c.hp === at0, `${what}: ${there ? 'there' : 'not there'}, ${at0 - c.hp}`);
     }
+    // what comes up out of the deck stays up: it hurts whoever's stood in it, for as long as it's there, and nobody between them, or over them, or once it's gone
+    {
+      (c.invincible = false), (g.V.f.teeth = []), g.at(0, 0, 0, 3), make('rend'), g.at(0, 24, 0, 12), (L.lanes = [Math.PI]), g.run(1.25), assert.equal(g.V.f.teeth.length, 1), (L.cd = 99);
+      const hurt = (x, y, z, s) => { (c.hp = 150), (c.down = 0); for (let t = 0; t < s; t += 0.05) g.at(0, x, y, z), g.run(0.05), (L.do = 'go'), (L.cd = 99); return 150 - c.hp; };
+      assert.equal(hurt(2.5, 0, 3, 0.6), 0, 'beside it'), assert.equal(hurt(0, 1.6, 3, 0.1), 0, 'over it');
+      const one = hurt(0, 0, 3, 1);
+      assert.ok(one >= 15 && one <= 25, 'in it, for a second: ' + one);
+      hurt(24, 0, 12, 1.2), assert.ok(hurt(0, 0, 3, 0.5) > 5, 'and still'), hurt(24, 0, 12, 1);
+      assert.equal(g.V.f.teeth.length, 0), assert.equal(hurt(0, 0, 3, 0.5), 0, 'and then it has gone');
+      g.at(0, 0, 0, 3), make('rend'), g.at(0, 24, 0, 12), g.run(1.25), assert.equal(g.V.f.teeth.length, 1), (L.do = 'dying'), (L.t = 1), g.run(0.05), assert.equal(g.V.f.teeth.length, 0, 'with him');
+      (L.do = 'go'), (L.cd = 9), (L.hp = L.max);
+    }
     // his skin first; and then he's down, and it's him; and a third of the wall goes with each third of him
     g.at(0, 22, 0, 2), (c.invincible = true), Object.assign(L, { do: 'go', cd: 9, stage: 0, hp: L.max, shield: 100 }), (g.V.orbs = []);
     assert.equal(hit(20)[1], 0, 'not through that'), hit(1e4), assert.equal(L.do, 'stun'), g.run(0.05), assert.equal(g.what('bare').length, 1);

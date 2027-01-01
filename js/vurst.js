@@ -19,7 +19,9 @@ export const U = {
   charge: { wind: 1.05, lock: 0.32, run: [15, 17, 19], long: 34, wide: 1.5, dmg: 62, shove: 31, jam: 1.2 },
   slam: { wind: 1.0, after: 0.95, near: 9, dmg: 50, again: 0.62, twice: [0.3, 0.45, 0.65], ring: { far: 15, v: 12.5, dmg: 38, out: 19, up: 6.6 }, under: 2.8, shove: 27 },
   sweep: { wind: 0.62, after: 0.75, near: 6.6, arc: 1.15, dmg: 52, shove: 32 },
-  rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 50, shove: 13 },
+  rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 50, shove: 13,
+    // (and they stay up: the Groom, Jan 1. s; what stood in them does to you, a second, and how often; m either side; m high: you can go over them)
+    stay: 4, dps: 40, every: 0.25, in: 0.8, high: 1.1 },
   leap: { from: 9, far: 30, long: 1.2, high: 8, under: 2.8 },
   blow: { up: 7.6, long: 0.7, side: 0.9 }, // (whatever he hits you with, you go flying: the Groom, Dec 29: “Vurst doesn't actually smack people off the platform, his attacks need more power”. m/s up; s till you can do anything about it, and then you've your jets; and how much of it's to whichever side's nearer)
   // He eats bubbles (the Groom, Dec 31: “can he eat them to gain shield? He'll then go for another bubble when his shield bursts”). share: how much of a shield one's worth, by how big it is; run: m/s, a bit less than you can; wide: m, of him, on the way
@@ -80,8 +82,22 @@ function bite(world, V, L, f) {
 }
 const getup = (world, L) => ((L.meal = null), doing(L, 'getup', U.rise), say(world, 'getup', { id: L.id }));
 
+// What came up out of the deck, and is still there: is (x, y, z) in it? more: m further out
+export const inTeeth = (V, x, y, z, more = 0) => (V.f.teeth ?? []).some((r) => y > r.y - 1 && y < r.y + U.rend.high && r.lanes.some((a) => { const [dx, dz] = [x - r.x, z - r.z]; const on = dx * -Math.sin(a) + dz * -Math.cos(a); return on > 0.9 && on < U.rend.long && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < U.rend.in + more; }));
+function stepTeeth(world, V, dt) {
+  const { f } = V;
+  if (!f.teeth?.length) return;
+  for (const r of f.teeth) r.t -= dt;
+  f.teeth = f.teeth.filter((r) => r.t > 0);
+  if ((f.teethT = (f.teethT ?? 0) - dt) > 0) return;
+  f.teethT = U.rend.every;
+  for (const p of world.players.values()) if (!p.c.down && inTeeth(V, p.m.x, p.m.y, p.m.z)) ouch(world, p, U.rend.dps * U.rend.every, p.m.x, p.m.z + 0.01, true);
+}
+
 export function stepVurst(world, V, L, i, dt, q, up) {
   const h = world.horde;
+  // (they go when he does)
+  if (L.do === 'dying') V.f.teeth = []; else stepTeeth(world, V, dt);
   const s = Math.min(2, L.stage);
   const quick = U.quick[s];
   const fwd = () => [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
@@ -175,6 +191,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     if (L.t <= 0) {
       for (const p of all()) if (p.m.y < h.y[i] + 1.1 && L.lanes.some((a) => { const [x, z] = [p.m.x - h.x[i], p.m.z - h.z[i]]; const on = x * -Math.sin(a) + z * -Math.cos(a); return on > 0.5 && on < U.rend.long && Math.abs(x * Math.cos(a) - z * Math.sin(a)) < U.rend.wide; })) hit(p, U.rend.dmg, U.rend.shove);
       for (const f of V.f.all.values()) if (f.kind === SPACER && f.do !== 'out') { const n = slot(h, f.id); const [x, z] = [h.x[n] - h.x[i], h.z[n] - h.z[i]]; if (n >= 0 && L.lanes.some((a) => { const on = x * -Math.sin(a) + z * -Math.cos(a); return on > 0 && on < U.rend.long && Math.abs(x * Math.cos(a) - z * Math.sin(a)) < 1; })) (h.vy[n] = 7), doing(f, 'trip', 1.7); }
+      (V.f.teeth ??= []).push({ x: h.x[i], y: h.y[i], z: h.z[i], lanes: L.lanes, t: U.rend.stay }), (V.f.teethT = U.rend.every);
       say(world, 'rent', { id: L.id }), after(U.rend.after);
     }
     return;
