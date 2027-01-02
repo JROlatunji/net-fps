@@ -21,7 +21,7 @@ const halfTurn=Math.PI/2;
 export class Arena {
   constructor({show,scene,camera,ps1,renderer,clearSky=false,boss=false}) {
     Object.assign(this,{show,scene,camera,ps1,renderer});
-    ps1.dither=false;
+    if(!boss)ps1.dither=false; // (level 4's drawn as the rest of the game is: the Groom's)
     this.hills=new Group();
     scene.add(this.hills);
     this.shadows=practiceGround(this.hills,clearSky||boss,boss);
@@ -38,6 +38,10 @@ export class Arena {
     this.core=show.rig.units[0];
     this.core.burst.visible=false;
     if(boss)this.bride=bridezilla(this.core,this.pilots,show.rig);
+    if(boss)scene.traverse(o=>{
+      for(const m of [o.material??[]].flat())
+        if((m.isMeshLambertMaterial||m.isMeshBasicMaterial||m.isMeshStandardMaterial)&&!m.customProgramCacheKey().startsWith('ps1'))ps1.patch(m);
+    });
   }
 
   pose({parts,link,enemy},title,focus) {

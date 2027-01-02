@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import figures  # (hers, so the women's painter below paints into her cells)
 from figures import CELL, DRESS, FRINGE_BOX, SIDE_BOX
-import photo
+import face as hers_face
 
 spec = importlib.util.spec_from_file_location('women_paint', os.path.join(HERE, '../women/paint.py'))
 wp = importlib.util.module_from_spec(spec)
@@ -26,20 +26,21 @@ LOOK = dict(skin=(233, 195, 170), shade=(190, 134, 112), light=(252, 226, 204), 
 GOLD, GOLD_DK, PEARL, RUBY = (255, 190, 72), (170, 104, 30), (250, 244, 232), (214, 22, 76)
 
 
+LOCKS = (0, 5, 9, 15, 20, 26, 31, 35, 40)  # (px: where each piece of her fringe ends and the next begins)
+
+
 def fringe(L, atlas):
-    """cut straight across, just over her brows, the way it is in every photo"""
+    """cut straight across, just over her brows: straight, glossy, in pieces at the ends"""
     H = L['hair']
     rnd = random.Random('fringe')
-    p = Part('fringe', FRINGE_BOX, H[1])
-    for _ in range(90):  # (glossy, like hers: soft strands, not stripes)
-        x = rnd.uniform(-520, 520)
-        bend = x * 0.10
-        p.taper([(x * 0.55, 0), (x * 0.8 + bend * 0.2, 160), (x + rnd.uniform(-8, 8), 330), (x + rnd.uniform(-10, 10), 468)], [0.2, rnd.uniform(0.5, 1.0), rnd.uniform(0.6, 1.1), 0.5],
-                [H[2], H[1], H[2], H[0]][rnd.randrange(4)], 0.45, 0.35)
-    for s in (-1, 1):
-        p.line([(s * 30, 110), (s * 200, 150), (s * 380, 210)], 1.8, H[3], 0.45, 0.8)  # the sheen across it
-    for x in (-330, -150, 40, 210, 380):  # a few separated pieces, running on into the fringe in her photo
-        p.line([(x, 300), (x + 6, 500)], 0.6, H[0], 0.6, 0.2)
+    p = Part('fringe', (0, 0, 40, 26), H[1])
+    for a, b in zip(LOCKS, LOCKS[1:]):  # each piece: dark at its edges, and the light across the middle of it
+        for _ in range(9):
+            x = rnd.uniform(a + 0.5, b - 0.5)
+            p.taper([(20 + (x - 20) * 0.7, 0), (x, 9), (x + rnd.uniform(-0.4, 0.4), 26)], [0.4, 0.9, 0.5], rnd.choice([H[1], H[2], H[2], H[0]]), 0.6, 0.15)
+        p.area([(a + 0.8, 9 + rnd.uniform(-1, 1)), (b - 0.8, 9 + rnd.uniform(-1, 1)), (b - 0.8, 13), (a + 0.8, 13.6)], H[3], 0.7, 0.45)
+        p.line([(20 + (a - 20) * 0.75, 2), (a, 12), (a, 26)], 0.8, H[0], 0.85, 0.12)
+    p.area([(0, 20), (40, 20), (40, 26), (0, 26)], H[0], 0.45, 1.2)
     p.done(atlas)
 
 
@@ -103,9 +104,7 @@ def gown(L, atlas):
         for y in (688, 720):
             p.line([(-1, y), (1, y)], 0.7, L['line'], 0.9, 0.12)
         if not back:
-            heart = [(0, 724), (-0.16, 704), (-0.2, 688), (-0.12, 678), (-0.04, 680), (0, 688), (0.04, 680), (0.12, 678), (0.2, 688), (0.16, 704)]
-            p.area(heart, GOLD_DK, 1, 0.1)
-            p.area([(x * 0.72, 700 + (y - 700) * 0.72) for x, y in heart], GOLD, 1, 0.1)
+            p.area([(0, 726), (-0.15, 706), (-0.15, 690), (-0.05, 684), (0, 694), (0.05, 684), (0.15, 690), (0.15, 706)], GOLD, 1, 0.05)
         else:
             for y in range(600, 690, 14):  # buttons, down her back
                 p.oval(0, y, 0.035, 5, PEARL, 1, 0.08)
@@ -141,21 +140,18 @@ def hers(L, atlas):
     Part('white', (0, 0, 1, 1), (252, 250, 246)).done(atlas)
 
 
-# her face, painted the way the rest of the wedding party's are (the women's painter), in her colouring: her blue
-# eyes, her brows, her lip. Which of the painter's faces each mood starts from (photo.py can still cut one from her
-# photos: it came out unkind, Dec 31, so it's not used)
-PAINTED = {'calm': 'maid', 'relieved': 'maid', 'determined': 'flower', 'angry': 'flower', 'panicked': 'flower', 'shocked': 'flower'}
-FACE = dict(LOOK, brow=(78, 52, 38), iris=(104, 132, 160), lip=(192, 98, 100))
+FACE = dict(LOOK, brow=(92, 64, 48), iris=(98, 134, 168), lip=(206, 112, 108))
 
 
 def faces(size=96):
-    """her six faces, in MOODS' order, each 96 px: a strip"""
+    """her six faces (face.py), in MOODS' order, each 96 px: a strip"""
     strip = Image.new('RGB', (size * len(MOODS), size))
+    x0, y0, x1, y1 = CELL['face']
     for k, mood in enumerate(MOODS):
         a = Image.new('RGB', (128, 128), FACE['skin'])
-        wp.face(PAINTED[mood], FACE, a)
-        x0, y0, x1, y1 = CELL['face']
-        strip.paste(a.crop((x0, y0, x1, y1)).resize((size, size), Image.NEAREST), (k * size, 0))
+        hers_face.face(wp, FACE, a, mood)
+        c = a.crop((x0, y0, x1, y1)).filter(ImageFilter.UnsharpMask(1.2, 70, 0)).quantize(40, kmeans=6, dither=Image.Dither.NONE).convert('RGB')
+        strip.paste(c.resize((size, size), Image.NEAREST), (k * size, 0))
     return strip
 
 
@@ -166,14 +162,18 @@ def alpha(atlas):
     s = atlas.size[0] // 128
     x0, y0, x1, y1 = [v * s for v in CELL['veil']]
     yy, xx = np.mgrid[y0:y1, x0:x1]
-    holes = ((xx + yy) % 4 != 0) & ((xx - yy) % 4 != 0)  # (tulle: a net of diamonds)
-    keep = (yy - y0) > (y1 - y0) * 0.9  # (the hem's whole)
+    holes = (xx + yy) % 2 == 0  # (tulle: every other pixel, as the PS1 did it)
+    sprig = ((xx - x0) % 12 - 5.5) ** 2 + ((yy - y0 + 6 * (((xx - x0) // 12) % 2)) % 12 - 5.5) ** 2 < 5  # (lace: sprigs on it, whole)
+    keep = ((yy - y0) > (y1 - y0) * 0.86) | sprig | (xx < x0 + 2) | (xx >= x1 - 2)  # (and its edges are)
     px[y0:y1, x0:x1] = np.where(holes & ~keep, 0, 255)
     for name in ('bloom', 'corsage'):
         x0, y0, x1, y1 = [v * s for v in CELL[name]]
         yy, xx = np.mgrid[y0:y1, x0:x1]
         cx, cy, r = (x0 + x1 - 1) / 2, (y0 + y1 - 1) / 2, (x1 - x0) / 2
         px[y0:y1, x0:x1] = np.where((xx - cx) ** 2 + (yy - cy) ** 2 < (r * 0.92) ** 2, 255, 0)
+    x0, y0, x1, y1 = [v * s for v in CELL['fringe']]
+    for e in LOCKS[1:-1]:  # the gaps between the ends of her fringe
+        px[y1 - 7 - 2 * (e % 3):y1, x0 + e * s:x0 + e * s + 2] = 0
     return Image.fromarray(px)
 
 

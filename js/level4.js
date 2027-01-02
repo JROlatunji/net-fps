@@ -68,7 +68,7 @@ export function mountBride(game, room, cp, quit, settings) {
     renderer.setSize(w,h);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
-    ps1.resize(w,h,Math.min(432,w,h));
+    ps1.resize(w,h);
   };
   view.close = () => {
     controls.abort();

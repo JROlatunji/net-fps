@@ -2,6 +2,7 @@
 // onto that hierarchy once, in metres, and never change parents or size.
 import * as T from 'three';
 import {saurian} from './saurian.js';
+import {dinotank,remade} from './dinotank.js';
 import {armSpan} from './limbs.js';
 
 const fade=T.MathUtils.smoothstep;
@@ -15,7 +16,7 @@ function batch(group,skip=[]){
   for(const material of [paint,lamp]){
     const pos=[],rgb=[];
     for(const m of [...group.children]){
-      if(!m.isMesh || skip.includes(m) || !!m.material.isMeshBasicMaterial!==(material===lamp))continue;
+      if(!m.isMesh || m.userData.forged || skip.includes(m) || !!m.material.isMeshBasicMaterial!==(material===lamp))continue;
       m.updateMatrix();
       const {index,attributes:{position}}=m.geometry;
       for(let i=0;i<(index?.count??position.count);i++){
@@ -63,12 +64,13 @@ function bearing(parent,x,y,z,r,length){
 // All positions below are local to the joint that will carry the part
 // during play. The old dinosaur film's shrink animation is never sampled.
 export function tankFold(u){
-  const {root,head,jaw,treads,hull,tail,neck,guns,jets,shadow,hatch,crest}=saurian(u).parts;
+  const ours=remade(u)&&dinotank(u);
+  const {root,head,jaw,treads,hull,tail,neck,guns,jets,shadow,hatch,crest}=ours||saurian(u).parts;
   const side=-Math.sign(u.depth);
   const arm=!!u.forearm, boot=!!u.end, sword=!!u.blade, shield=u.tool==='shield';
   const deck=u.face??u.frame;
   for(const jet of jets)jet.userData.exhaust=true;
-  const size=arm?.73:boot?.54:sword?.56:shield?.54:.45;
+  const size=ours?ours.size:arm?.73:boot?.54:sword?.56:shield?.54:.45;
   const shell=mount(deck,'Chassis');
   // The tank belly is the rear casing of the limb. Its turret faces
   // outwards from the back. The split lids move with the breech.
@@ -78,7 +80,7 @@ export function tankFold(u){
   hull.position.set(0,arm?-1.3:u.tool?0:-1.78,arm?-.13:u.tool?-.17:-.14);
   for(const lid of hatch)lid.rotation.z=0;
   shell.add(tail);
-  tail.scale.setScalar(arm?.67:.47);
+  tail.scale.setScalar(ours?ours.lie.tail:arm?.67:.47);
   tail.position.set(0,arm?.76:sword?1.24:shield?3.02:-.35,-.69);
   // Dorsal fins ride the back of the shell, away from the crew.
   if(crest.children.length){
@@ -97,6 +99,7 @@ export function tankFold(u){
     const rail=mount(base,'Tread rail '+i,sign*(shield?2.67:arm?.89:.68),y,arm?.97:shield?-.62:-1.27);
     // Tie the slide to the casing even at the outer limit of its travel.
     solid(rail,box,steel,0,0,arm?-.26:.32,.48,.55,arm?.73:.87);
+    ours&&ours.haunch(rail,sign);
     const bogie=treads[i];
     bogie.scale.setScalar(arm?.86:boot?.73:.68);
     bogie.rotation.x=arm?-half:half;
@@ -137,9 +140,10 @@ export function tankFold(u){
     const length=(near-far)/3+.32;
     for(let i=0;i<3;i++){
       const link=mount(base,'Neck slide '+i,x,near,z-.23);
+      segments.push(link);
+      if(ours){ours.link(link,i,length);continue;}
       solid(link,box,i===1?brass:steel,0,-length/2,0,.46-i*.09,length,.44-i*.09);
       solid(link,box,brass,0,-length+.12,0,.49-i*.09,.14,.47-i*.09);
-      segments.push(link);
     }
   }
   bearing(slider,0,0,0,.25,.94);
@@ -151,6 +155,7 @@ export function tankFold(u){
   neck.position.set(0,shield?1.32:0,shield?-.36:-.18);
   head.scale.setScalar(size);
   head.position.set(0,0,shield?.23:0);
+  if(ours){head.position.set(...ours.lie.head);neck.position.set(...ours.lie.neck);}
   root.remove(shadow);
   root.removeFromParent();
   for(const g of [head,jaw,...treads,hull,tail,neck,crest,...guns,...hatch])batch(g,jets);
@@ -161,6 +166,14 @@ export function tankFold(u){
     const drift=fade(t,1.74,2.47);
     const offset=(far-near)*(1-slide);
     carriage.position.y=near+offset;
+    // (its head's in the middle of it while it's a dinosaur, and out on the shoulder once it's an arm)
+    if(ours){
+      for(const g of [carriage,...segments])g.position.x=x*slide;
+      // (and it comes down into the shoulder, clear of her face)
+      head.position.y=ours.lie.head[1]-ours.sink*drift;
+      neck.position.y=ours.lie.neck[1]-ours.sink*drift;
+      head.position.x=neck.position.x=side*.42*drift;
+    }
     const lift=stroke*fade(t,.46,1.06)*(1-fade(t,1.78,2.45));
     slider.position.z=lift;
     ram.forEach((link,i)=>{link.position.z=(i+1)*lift/3;});

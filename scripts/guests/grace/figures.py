@@ -124,7 +124,7 @@ def parts(m, who, B, K):
             (91, 17.6 * hips, 12.4 * hips, 16.0 * hips, 1, cloth), (99, 15.2 * hips, 10.4 * hips, 13.0 * hips, 1, cloth), (106.4, 10.7 * waist, 7.9 * waist, 8.1 * waist, 1, cloth)])
 
     # ---- head: five points across her face, and her jaw down into her neck ----
-    m.smooth = who == 'grace'  # (her face is her photos': no hard facets across it)
+    m.smooth = False  # (hard facets, like everybody else's)
     F = [(173.4, (0, -7.6), (4.2, -5.6), (7.8, -0.4)),    # hairline
          (166.9, (0, -9.7), (4.8, -8.4), (8.8, -0.8)),    # brow
          (161.4, (0, -9.4), (5.0, -8.5), (8.9, -0.9)),    # cheekbone
@@ -134,7 +134,7 @@ def parts(m, who, B, K):
     up = {5: (0, 0.3, 2.8), 4: (0, 0, 0.9)}
     rows = []
     for q, (z, *pts) in enumerate(F):
-        half = [(x * (NARROW if who == 'grace' else 1), y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0)))]  # (hers is a long, narrow face)
+        half = [(x * ((NARROW, NARROW, NARROW, 0.85, 0.78, 0.7)[q] if who == 'grace' else 1), y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0)))]  # (hers is a long, narrow face)
         rows.append([m.v((-x, y, zz), 'Head') for x, y, zz in half[:0:-1]] + [m.v(c, 'Head') for c in half])
     rows = rows[::-1]
     face = lambda q: head_uv('face', max(-8.2, min(8.2, m.V[q][0])), m.V[q][2])
@@ -304,27 +304,35 @@ def parts(m, who, B, K):
 
 
 def extras(m):
-    """What's hers: the bun, her earrings, the crown and the veil. All on her head, but the veil, which has its own three bones."""
+    """What's hers: the fringe, her ears, the bun, her earrings, the crown and the veil. All on her head, but the veil, which has its own three bones."""
     import math
     from mathutils import Vector
     TAU = math.tau
     hair = lambda j, i, n, rows: cell('hair', 0.1 + 0.8 * i / n, j / (rows - 1))
+    # the fringe: a thick one, straight across and round to her temples, standing off her forehead, its ends in pieces (the gaps are cut out of its picture)
+    F = [(-8.5, -2.0), (-7.0, -6.4), (-4.4, -9.4), (-1.6, -10.9), (1.6, -10.9), (4.4, -9.4), (7.0, -6.4), (8.5, -2.0)]
+    rows = [[m.v((x * k, y * k + (1 - k) * 2, z + (0, 0.3, 1.5)[(abs(x) > 6) + (abs(x) > 8)] * (z < 167.5)), 'Head') for x, y in F] for k, z in ((0.98, 167.1), (1.02, 170.4), (0.92, 175.6), (0.62, 178.6))]
+    m.grid(rows, lambda j, i: cell('fringe', i / 7, (1, 0.62, 0.16, 0)[j]), closed=False)
+    for q in (-1, 1):  # an ear: a wedge, standing off behind her cheekbone
+        e = [m.v((q * x, y, z), 'Head') for x, y, z in ((7.5, 0.6, 163.2), (7.8, 3.8, 164.0), (7.4, 1.8, 158.2), (8.8, 2.8, 162.6))]
+        for tri in ((0, 3, 1), (0, 2, 3), (1, 3, 2)):
+            m.f([e[t] for t in (tri if q > 0 else tri[::-1])], [cell('arm', 0.5, 0.95), cell('arm', 0.1, 0.5), cell('arm', 0.5, 0.6)])
     # the bun: low at the back of her head, wound round on itself
-    path = [((0, 8.6, 159.0), 2.4, 2.4, 'Head'), ((0, 11.0, 158.6), 5.0, 4.6, 'Head'), ((0, 14.0, 157.8), 5.4, 4.8, 'Head'), ((0, 16.4, 157.2), 2.8, 2.6, 'Head'), ((0, 17.2, 157.0), 0.02, 0, 'Head')]
+    path = [((0, 8.6, 159.0), 2.4, 2.4, 'Head'), ((0, 11.0, 158.6), 5.0, 4.6, 'Head'), ((0, 14.6, 157.6), 5.2, 4.6, 'Head'), ((0, 17.2, 157.0), 0.02, 0, 'Head')]
     m.tube(path, 6, lambda j, i: hair(j, i, 6, len(path)), side=Vector((1, 0, 0)), close=(False, False))
-    # her earrings: long and pale, from her lobes to her collarbones (every photo of her)
+    # her earrings: long and pale, from her lobes to her collarbones
     for q in (-1, 1):
-        drop = [((q * 8.2, 1.4, 157.4), 0.5, 0.5, 'Head'), ((q * 8.4, 1.6, 155.8), 0.32, 0.32, 'Head'), ((q * 8.6, 1.8, 143.2), 0.42, 0.42, 'Head'), ((q * 8.6, 1.8, 142.0), 0.02, 0, 'Head')]
-        m.tube(drop, 3, lambda j, i: cell('pearl', i / 3, j / 3), side=Vector((0, 1, 0)), close=(False, False))
+        drop = [((q * 8.4, 1.8, 158.6), 0.5, 0.5, 'Head'), ((q * 8.6, 1.4, 156.4), 0.34, 0.34, 'Head'), ((q * 8.8, 0.8, 145.0), 0.62, 0.62, 'Head')]
+        m.tube(drop, 3, lambda j, i: cell('gold' if j < 1 else 'pearl', i / 3, j / 3), side=Vector((0, 1, 0)), close=(False, True))
     # the crown: a gold band round her head, tipped up at the front, flowers all round it, and five gold points at the front
     def band(a, out=0.0, up=0.0):  # a: round from the front (0) to her left (+)
         x = (7.6 + out) * math.sin(a)
         y = (1.8 - (8.4 + out) * math.cos(a)) if math.cos(a) > 0 else (1.8 - (10.0 + out) * math.cos(a))
         z = 175.8 + 2.4 * math.cos(a) + up
         return Vector((x, y, z))
-    N = 16
-    rows = [[m.v(band(TAU * i / N, d, u), 'Head') for i in range(N)] for d, u in ((0.2, -0.7), (1.0, -0.3), (1.0, 0.5), (0.2, 0.9))]
-    for j in range(3):
+    N = 12
+    rows = [[m.v(band(TAU * i / N, d, u), 'Head') for i in range(N)] for d, u in ((0.9, -0.7), (1.1, 0.9))]
+    for j in range(1):
         for i in range(N):
             k = (i + 1) % N
             m.f([rows[j][i], rows[j][k], rows[j + 1][k], rows[j + 1][i]], [cell('gold', 0.5, (0.2, 0.5, 0.8)[j])] * 4)
@@ -353,13 +361,12 @@ def extras(m):
         c = band(a, 1.6, 0.2)
         n_ = (c - Vector((0, 1.8, c.z))).normalized()
         side = Vector((0, 0, 1)).cross(n_).normalized()
-        r = 1.8 if i % 2 else 1.6
+        r = 2.2 if i % 2 else 1.9
         name = 'corsage' if i % 2 else 'bloom'
         for d1, d2 in ((side, Vector((0, 0, 1))), ((side + n_ * 0.9).normalized(), Vector((0, 0, 1)))):
             q4 = [m.v(c + (d1 * x + d2 * y) * r + n_ * 0.4, 'Head') for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             uv = [cell(name, 0, 1), cell(name, 1, 1), cell(name, 1, 0), cell(name, 0, 0)]
             m.f(q4, uv)
-            m.f(q4[::-1], uv[::-1])
     # the veil: from under the back of the crown, out round her shoulders and down past her hips. Sheer: its picture has holes in it
     Z = [(174.0, 7.5, 0.0), (160.0, 12.5, 0.12), (140.0, 21.0, 0.36), (118.0, 27.5, 0.64), (96.0, 32.0, 1.0)]
     cols = 9
@@ -375,4 +382,3 @@ def extras(m):
         grid.append(row)
     uv = lambda j, i: cell('veil', i / (cols - 1), j / (len(Z) - 1))
     m.grid(grid, uv, closed=False)
-    m.grid(grid, uv, closed=False, flip=True)

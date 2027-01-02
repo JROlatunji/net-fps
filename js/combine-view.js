@@ -22,7 +22,7 @@ function resize() {
   renderer.setSize(w,h,false);
   camera.aspect = w/h;
   camera.updateProjectionMatrix();
-  ps1.resize(w,h,Math.min(practice ? 432 : 540,w,h));
+  ps1.resize(w,h,boss ? 0 : Math.min(practice ? 432 : 540,w,h));
 }
 addEventListener('resize',resize);
 resize();

@@ -1,5 +1,6 @@
 // The boss shares the arena's *pivots*, including both independent weapon
 // shafts. Each moving hard surface is cut in its own joint's local space.
+import {bridalArm} from './bridal-arm.js';
 import {armSpan, legSpan, shieldHeight, shieldOffset} from './limbs.js';
 
 const ink=0x171431, wine=0x49122f, satin=0xfff5df, lilac=0x998cba;
@@ -170,7 +171,7 @@ function gear(u,sword,group,build){
   });
 }
 
-export function bridalRig({root,units,unit,group,build}){
+export function bridalRig({root,units,unit,group,build,lambert}){
   const core=unit('Heart',0,3,.8);
   core.pilot=null;
   build(core.frame,torso);
@@ -192,6 +193,10 @@ export function bridalRig({root,units,unit,group,build}){
     }
     u.depth=-s*(arm?3.02:1.07);
     u.body=({0:1,5:4,6:7,7:10,3:8,4:11})[station];
+    if(station===0){ // (the first to be made again in the game's own look: bridal-arm.js)
+      bridalArm(u,s,lambert);
+      continue;
+    }
     if(arm){
       build(u.frame,b=>shoulder(b,s));
       u.forearm=group(u.frame,0,-armSpan[0]);
