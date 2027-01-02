@@ -124,6 +124,9 @@ export function* voice(seat) {
   return level(out, 0.24, v.cut ?? 0.78);
 }
 
+// how much of it a phone would play
+export const small = (p) => { let a = 0, b = 0, e = 0; const k = 1 - Math.exp((-TAU * 250) / RATE); for (const v of p) (a += (v - a) * k), (b += (v - a - b) * k), (e += (v - a - b) ** 2); return Math.sqrt(e / p.length); };
+
 // --- Engines ---
 // By seat: how many cylinders, how low it runs, how uneven it is, how bright, and where it rings
 export const ENGINES = [
@@ -146,7 +149,10 @@ export function* motor(seat, hard) {
     ring.forEach((f, k) => (y += f.run(x).band * [1.3, 1.7, 1 + 1.4 * e.bright][k]));
     return top.run(Math.tanh(y * (hard ? 3.4 : 2.2)) + (hard ? 0.05 * noise[i] * e.bright : 0)).low;
   });
-  return { pcm: trim(lift(out, 0.88, 2), 0.24), fires };
+  // (all of them as loud as each other out of a phone: by what's over about 250 Hz)
+  let p = trim(lift(out, 0.88, 2), 0.22);
+  for (let i = 0; i < 4; i++) { const k = 0.072 / small(p); p = trim(p, Math.min(0.34, Math.sqrt(p.reduce((a, v) => a + v * v, 0) / p.length) * 1.06 * k)); }
+  return { pcm: p, fires };
 }
 // (the same loudness, and nothing at the join)
 function trim(pcm, want) { let m = 0, e = 0; for (const v of pcm) m += v; m /= pcm.length; for (let i = 0; i < pcm.length; i++) (pcm[i] -= m), (e += pcm[i] ** 2); const k = want / (Math.sqrt(e / pcm.length) || 1); for (let i = 0; i < pcm.length; i++) pcm[i] = Math.tanh(pcm[i] * k * 1.1) / 1.1; return pcm; }
