@@ -48,6 +48,16 @@ function lights(h, i) {
 // How much of a hit counts; and what happens when it's lost another third
 export function guardBoss(world, V, id, dmg, by, cause) {
   const L = V.boss;
+  const left = () => (L ? L.hp + Math.max(0, L.shield ?? 0) : 0);
+  const was = left();
+  const much = counts(world, V, id, dmg, by, cause);
+  // (whose it was: for the scorecard, drinks.js)
+  const off = was - left();
+  if (off > 0 && world.players.has(by)) (world.horde.dealt ??= new Map()).set(by, (world.horde.dealt.get(by) ?? 0) + off);
+  return much;
+}
+function counts(world, V, id, dmg, by, cause) {
+  const L = V.boss;
   if (!L || L.id !== id || L.dead || L.do === 'gone' || L.do === 'dying') return 0;
   if (L.do === 'come' || L.do === 'emerge') return (V.f.nope = id), 0;
   if (L.what === 'vurst') return guardVurst(world, V, L, cause !== 'gun' && cause !== 'cast' ? dmg * 0.35 : dmg, cause === 'gun' && V.f.last?.by === by && V.f.last?.crit);

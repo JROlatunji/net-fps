@@ -478,7 +478,7 @@ const TESTS = {
     const g = game(['groom'], null);
     assert.deepEqual(g.V.eases, [1, 1, 1]);
     for (const [leg, want] of [['bottom', [1, 0, 0]], ['vurst', [2, 0, 0]], ['middle', [2, 1, 0]], ['hill', [2, 1, 1]]]) {
-      const d = g.w.dir; (d.on = { bottom: 0, vurst: 0, middle: 1, hill: 2 }[leg]), (d.goes = 1);
+      const d = g.w.dir; (d.onTier = { bottom: 0, vurst: 0, middle: 1, hill: 2 }[leg]), (d.goes = 1);
       const V = {}; layFive(g.w, V, d); assert.deepEqual(d.by, want), assert.deepEqual(V.eases, want.map(easeOf));
     }
   },

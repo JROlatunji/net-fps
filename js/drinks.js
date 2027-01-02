@@ -9,6 +9,7 @@
 import { HEAP } from './names.js';
 import { MAP } from './level1.js';
 import { LAB } from './level2.js';
+import { STATION } from './level3.js';
 
 // Off for now (the Groom, Dec 20): sips, shots, the Cheers break's drink, the
 // HUD tally and the sips a fast detour earns are all switched off until the
@@ -64,7 +65,9 @@ export const COLUMNS = [
 ];
 // Level 2 has no hotdogs and no Shub-Dogoth: it's Interns, and throws of the concoction (sim.js flushEvents)
 const COLUMNS2 = [{ ...COLUMNS[0], name: 'Interns' }, { name: 'Throws', of: (p) => p.throws ?? 0, gold: 1 }, ...COLUMNS.slice(2)];
-export const columnsOf = (level2) => (level2 ? COLUMNS2 : COLUMNS);
+// Level 3: the cult, and the three who lead it (bosses.js guardBoss), and who kept falling off: the jumps, and the last fight (sim.js flushEvents)
+const COLUMNS3 = [{ ...COLUMNS[0], name: 'Cultists' }, { ...COLUMNS[1], name: 'Bosses' }, { name: 'Falls', of: (p) => p.fell ?? 0, red: 1, low: 1 }, ...COLUMNS.slice(2)];
+export const columnsOf = (level) => [COLUMNS, COLUMNS2, COLUMNS3][level - 1]; // (1, 2 or 3)
 // Who's at one end of a column: everyone tied there; and from 10 players, whoever's
 // next too, if that makes two. Nobody, when they're all the same.
 function ends(values, high, n) {
@@ -81,7 +84,7 @@ export function scoreRows(world) {
   if (all.length < 2) return null; // (nobody to drink with)
   const people = all.filter((p) => !p.bot);
   const on = people.length > 1 ? people : all; // (bots don't drink; but on your own with them you see how it goes)
-  const columns = columnsOf(MAP.seed === LAB);
+  const columns = columnsOf(MAP.seed === LAB ? 2 : MAP.seed === STATION ? 3 : 1);
   const cols = columns.map((c) => on.map((p) => c.of(p, world)));
   const rows = on.map((p) => [p.id, [], 0, 0, [], []]);
   columns.forEach((c, k) => {
@@ -120,5 +123,5 @@ export const packCard = ({ card, t, on, ready }) => (card ? { sc: { r: card.r, s
 export function clearScores(world) {
   delete world.dir.card;
   world.horde.dealt?.clear();
-  for (const p of world.players.values()) p.ups = p.downs = p.throws = 0;
+  for (const p of world.players.values()) p.ups = p.downs = p.throws = p.fell = 0;
 }

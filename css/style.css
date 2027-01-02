@@ -1058,6 +1058,8 @@ body:not(.touch-playing) .hud-bottom-right { padding:6px 12px; margin:-6px -12px
 /* (--u: a row, as tall as there's room for) */
 .sc-table { --u: min(9.6vh, calc(86vh / var(--n)), 7.6vw); --f: calc(var(--u) * 0.84); width: min(94vw, calc(var(--u) * 18.5)); display: flex; flex-direction: column; gap: calc(var(--u) * 0.09); font-size: calc(var(--u) * 0.56); line-height: 1; }
 .sc-row { display: grid; grid-template-columns: var(--u) 4.1fr repeat(4, 1.7fr) 3.1fr; align-items: center; height: var(--u); padding: 0 calc(var(--u) * 0.25) 0 calc(var(--u) * 0.1); border-radius: calc(var(--u) * 0.12); background: #12161dd9; text-align: center; }
+/* (level 3's got five) */
+.sc-table.five .sc-row { grid-template-columns: var(--u) 4.9fr repeat(5, 1.45fr) 3fr; }
 .sc-row > * { min-width: 0; }
 .sc-row.gives { background: linear-gradient(90deg, #4a3410e0, #12161dd9 60%); }
 .sc-row.drinks { background: linear-gradient(90deg, #4b1518e0, #12161dd9 60%); }

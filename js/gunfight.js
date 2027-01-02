@@ -41,9 +41,9 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export function layFive(world, V, d) {
   d.total = d.goes ? (d.total ?? 0) + 1 : 0;
   // (every go's easier than the last, down to a point: but only the tier it went wrong on. cakebalance.js)
-  d.by ??= [0, 0, 0];
-  if (d.goes && d.on !== undefined) d.by[d.on]++;
-  V.eases = d.by.map(easeOf), (V.ease = V.eases[0]), (d.on = 0);
+  d.by ??= [0, 0, 0]; // (not `on`: that's drinks.js's, for the next level being ready behind the scorecard)
+  if (d.goes && d.onTier !== undefined) d.by[d.onTier]++;
+  V.eases = d.by.map(easeOf), (V.ease = V.eases[0]), (d.onTier = 0);
   const k = (d.tier ??= 0);
   Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), from: k, clock: T.clocks[k], leg: ['bottom', 'middle', 'plug'][k], legT: 0, spent: T.from[k], started: false, rest: T.breathe[k], charge: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
   for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES]) world.gates[g] = 1;
@@ -64,7 +64,7 @@ export function stepFive(world, V, dt, many, up, d) {
     if (V.t > lasts(d.late ?? 1) && !world.fail) (world.fail = DARK), say(world, 'blank');
     return;
   }
-  (d.on = ON[V.leg]), (V.ease = V.eases[d.on]);
+  (d.onTier = ON[V.leg]), (V.ease = V.eases[d.onTier]);
   (V.freed ? 0 : (V.clock -= dt)), (V.spent += dt), (V.legT += dt); // (not while she's dying: you've done it)
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);

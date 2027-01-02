@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, tickWorld, worldEntities } from '../js/sim.js';
 import { CARD, columnsOf, scoreRows } from '../js/drinks.js';
 import { LAB } from '../js/level2.js';
+import { STATION } from '../js/level3.js';
+import { damageHotdog } from '../js/horde.js';
 import { Bot } from '../js/bot.js';
 
 const party = (list, bots = []) => {
@@ -97,8 +99,8 @@ assert.ok(sc().o && !sc().s.length);
 }
 // level 2: Interns and throws, nothing of New York's (whatever was done to Shub-Dogoth doesn't count), and nobody drinks for not throwing
 {
-  assert.deepEqual(columnsOf(false).map((c) => c.name), ['Hotdogs', HEAP, 'Revives', 'Downs']);
-  assert.deepEqual(columnsOf(true).map((c) => c.name), ['Interns', 'Throws', 'Revives', 'Downs']);
+  assert.deepEqual(columnsOf(1).map((c) => c.name), ['Hotdogs', HEAP, 'Revives', 'Downs']);
+  assert.deepEqual(columnsOf(2).map((c) => c.name), ['Interns', 'Throws', 'Revives', 'Downs']);
   w = createWorld({ map: LAB, seed: 1, startCp: 22 });
   [9, 5, 1].forEach((kills, i) => { addPlayer(w, 'p' + i, undefined, 'dj').c.kills = kills; });
   w.horde.dealt = new Map([['p0', 500]]);
@@ -110,5 +112,24 @@ assert.ok(sc().o && !sc().s.length);
   Object.assign(w.dir, { stage: 'demo', t: 0 });
   replay(w);
   assert.ok([...w.players.values()].every((p) => p.throws === 0), 'and from nothing the next time');
+}
+// level 3: the cult, the three who lead it, and who fell off (in the jumps or the last fight); nothing of New York's; and nobody drinks for falls if nobody fell
+{
+  assert.deepEqual(columnsOf(3).map((c) => c.name), ['Cultists', 'Bosses', 'Falls', 'Revives', 'Downs']);
+  w = createWorld({ map: STATION, seed: 1, startCp: 27 });
+  ['a', 'b', 'c'].forEach((id, i) => (addPlayer(w, id, undefined, 'dj').c.kills = 9 - i));
+  const V = () => w.dir.dk, go = (s) => { for (let t = 0; t < s; t += TICK) { for (const p of w.players.values()) p.c.invincible = true; tickWorld(w, TICK); } };
+  go(3), Object.assign(w.players.get('a').m, { x: 0, y: 4, z: -245.4 }), go(7), assert.equal(V().boss?.what, 'ghrill');
+  const hit = (by, n) => { const i = w.horde.id.findIndex((id, k) => w.horde.on[k] && id === V().boss.id); damageHotdog(w.horde, i, n, 0, 0, 0, 0, w.events, by, 'gun', w.time); };
+  w.horde.dealt?.clear(), hit('a', 50), assert.ok(!w.horde.dealt?.size, 'nothing got through: nothing to count');
+  for (const f of [...V().f.all.values()]) if (f.stall !== undefined) V().f.all.delete(f.id);
+  hit('a', 30), hit('b', 10), hit(null, 10);
+  assert.deepEqual(scoreRows(w).map((r) => [r[0], r[1][2]]), [['a', 0], ['b', 0], ['c', 0]]), assert.ok(scoreRows(w).every((r) => !r[5].includes(2)));
+  w.events.push({ k: 'leap', p: 'c', what: 'fell', n: 1 }, { k: 'deck', p: 'c', what: 'fell', n: 1 }), tickWorld(w, TICK);
+  const rows = Object.fromEntries(scoreRows(w).map((r) => [r[0], r]));
+  assert.deepEqual([rows.a[1], rows.b[1], rows.c[1]], [[9, 75, 0, 0, 0], [8, 25, 0, 0, 0], [7, 0, 2, 0, 0]]), assert.ok(rows.c[5].includes(2) && rows.a[4].includes(1));
+  // (and it's level 3 that's over, and there's nothing after it)
+  Object.assign(w.dir, { stage: 'demo', t: 0 }), go(1); { const q = worldEntities(w)['d:0'].sc; assert.ok(q.r.length === 3 && q.r[0][1].length === 5 && !q.n && !q.g, JSON.stringify(q)); }
+  replay(w), assert.ok([...w.players.values()].every((p) => p.fell === 0) && !w.horde.dealt?.size);
 }
 console.log('Scorecard passed');
