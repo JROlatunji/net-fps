@@ -2,12 +2,12 @@
 // from ticking over to flat out that it's crossfaded and repitched between as it goes through its gears, played at its own size; its tracks, its skid, its gun going round;
 // every round, shot and rocket it fires and what they hit; its landings; and its roar. Nothing's heard till the pack's here (a moment, as level 4 starts).
 // ctx, out: the game's own sound (audio.js), so it goes by its volume; wet: where it goes for its echo.
-import { SIZE, THROATS, has, info, loadBank, named, roarOf, samples } from './tank-voices.js';
+import { SIZE, THROATS, has, info, loadBank, roarOf, samples } from './tank-voices.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (v, a, b) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const GEARS = [0.25, 0.48, 0.74, 1.05]; // how fast each of them'll go, of its most
-// (what the game calls them: what the pack does. The ones being picked between have a take on the end: tank-voices.js named())
+// (what the game calls them: what the pack does)
 const ONCE = { gauss: 'gauss', charge: 'charge', rocket: 'rocket', boom: 'boom', land: 'land', ping: 'ping', smash: 'smash', shift: 'shift' };
 // How much lower each one's gun goes round, by seat (only the chainguns: the T. rex's, the Spinosaurus's a bit lower, the Dilophosaurus's higher)
 const CHAIN = { 0: 1, 3: 0.94, 6: 1.12 };
@@ -62,7 +62,7 @@ export class TankSounds {
   // Everything that only happens once. seat: whose it is (a chaingun's rounds and its tail go by it)
   once(name, level = 1, rate = 1, side = 0, far = 0, from = 0, long, seat) {
     if (name === 'chain') return this.round(level, side, far, seat ?? 0);
-    return ONCE[name] ? this.play(this.any(named(ONCE[name])), level, rate, side, far, from, long) : null;
+    return ONCE[name] ? this.play(this.any(ONCE[name]), level, rate, side, far, from, long) : null;
   }
   // A round out of the chaingun (his pick, Jan 2: a heavy machine gun's), one of four; and once it stops, its echo
   round(level, side, far, seat) {

@@ -234,7 +234,7 @@ def trim_tail(x, floor=0.003):
     a = np.abs(x); k = np.nonzero(a > floor * a.max())[0]
     return fade(x[: k[-1] + 1], 0.001, 0.08)
 
-# ============ The roars, by seat. The T. rex's is the one he picked (Jan 2: A); the other seven have two each, A and B, to pick from ============
+# ============ The roars, by seat. Two of each were made for him to pick from, A and B; he picked A for every one (Jan 2), and only A's packed ============
 def roar_rex():
     # The film's: a breath in, a tiger's attack and a baby elephant's scream, a long way down, over an alligator, and the alligator's rattle to finish
     out = np.zeros(int(4.5 * SR))
@@ -391,7 +391,7 @@ def casings():
         if all(abs(j - k) > SR * 0.4 for k, _ in out): out.append((j, fade(s, 0.0005, 0.1)))
     return [s for _, s in out]
 
-# ============ The gauss cannon, the rockets, what they hit, and the landings. Two of each, A and B, to pick from ============
+# ============ The gauss cannon, the rockets, what they hit, and the landings. Two of each were made, A and B; he picked A (Jan 2) ============
 def thump(long, f0, f1, k=18):
     t = np.arange(int(long * SR)) / SR; f = f1 + (f0 - f1) * np.exp(-t * 12)
     return np.exp(-t * k) * np.sin(2 * np.pi * np.cumsum(f) / SR)
@@ -463,7 +463,7 @@ def air():
 
 def build():
     for seat, make in enumerate(ROARS):
-        rr = make()
+        rr = make()[:1]   # (his picks, Jan 2: A for all of them)
         add('roar %d' % seat, rr, -16, mouth=[mouth(t) for t in rr])
     add('engine', engine(), -22, True, rev=ENGINE_REV)
     add('tracks', tracks(), -24, True)
@@ -474,15 +474,15 @@ def build():
     add('casing', casings(), -30)
     add('shift', shifts(), -24)
     add('air', air(), -28)
-    g = gauss(); c = charge(); r = rocket()
-    for i, k in enumerate('ab'):
-        add('gauss ' + k, [g[i]], -15)
-        add('charge ' + k, [c[i]], -21)
-        add('rocket ' + k, [r[i]], -20)
-        add('boom ' + k, booms(k), -14)
-        add('land ' + k, lands(k), -17)
-        add('ping ' + k, pings(k), -22)
-        add('smash ' + k, smashes(k), -18)
+    # (his picks, Jan 2: A for all of these too. B's still in here, unused, should he want to hear it again: pass 'b')
+    k = 'a'; i = 0
+    add('gauss', [gauss()[i]], -15)
+    add('charge', [charge()[i]], -21)
+    add('rocket', [rocket()[i]], -20)
+    add('boom', booms(k), -14)
+    add('land', lands(k), -17)
+    add('ping', pings(k), -22)
+    add('smash', smashes(k), -18)
 
 # --- The pack (as audio/sounds.bin: a JSON index, then IMA ADPCM, 4 bits a sample) ---
 STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767]

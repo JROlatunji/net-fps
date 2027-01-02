@@ -3,13 +3,13 @@
 // It can't say whether any of it sounds good. Only somebody listening can.
 //   node scripts/test-voices.mjs                 the checks
 //   node scripts/test-voices.mjs <url> <folder>  and, through the game's own player in a browser (the repo served at url), what it all sounds like in use,
-//                                                as .mp3, in both takes (A and B) where there are two: every roar, all eight one after another, each engine on a drive,
+//                                                as .mp3: every roar, all eight one after another, each engine on a drive,
 //                                                the gauss cannon and the rockets firing, and the landings and hits
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { NAMES, THROATS, gape, info, samples, useBank } from '../js/tank-voices.js';
+import { NAMES, THROATS, gape, samples, useBank } from '../js/tank-voices.js';
 
 const file = readFileSync(new URL('../audio/dinotanks.bin', import.meta.url));
 const index = useBank(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
@@ -48,8 +48,8 @@ function bands(p, R) {
   const m = out.reduce((a, b) => a + b, 0) / out.length, d = Math.sqrt(out.reduce((a, b) => a + (b - m) ** 2, 0));
   return out.map((v) => (v - m) / d);
 }
-for (const k of [0, 1]) {
-  const shapes = NAMES.map((_, seat) => { const e = info('roar ' + seat), s = samples('roar ' + seat, Math.min(k, e.t.length - 1)); return bands(s.pcm, s.rate); });
+for (const k of [0]) {
+  const shapes = NAMES.map((_, seat) => { const s = samples('roar ' + seat, k); return bands(s.pcm, s.rate); });
   let close = [9];
   for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) { const d = Math.sqrt(shapes[a].reduce((s, v, i) => s + (v - shapes[b][i]) ** 2, 0)); if (d < close[0]) close = [d, NAMES[a], NAMES[b]]; }
   console.log(`take ${k}: the most alike are ${close[1]} and ${close[2]}, ${close[0].toFixed(2)} apart`);
@@ -104,15 +104,15 @@ if (url && dir) {
   };
   const mp3 = (name, pcm) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', '-', '-b:a', '160k', `${dir}/${name}.mp3`], { input: pcm });
   const silence = (s) => Buffer.alloc(Math.round(48000 * s) * 2);
-  for (const v of ['a', 'b']) {
+  for (const v of ['a']) {
     const all = [];
     for (let seat = 0; seat < 8; seat++) {
       const r = await render(v, 'roar', seat);
-      if (seat) mp3(`${seat}-${NAMES[seat]}-roar-${v.toUpperCase()}`, r);
+      mp3(`${seat}-${NAMES[seat]}-roar`, r);
       all.push(r, silence(0.5));
     }
-    mp3(`all-eight-roars-${v.toUpperCase()}`, Buffer.concat(all));
-    for (const [what, seat, name] of [['gun', 1, 'gauss-cannon'], ['gun', 2, 'rockets'], ['hits', 0, 'landings-and-hits']]) mp3(`${name}-${v.toUpperCase()}`, await render(v, what, seat));
+    mp3('all-eight-roars', Buffer.concat(all));
+    for (const [what, seat, name] of [['gun', 1, 'gauss-cannon'], ['gun', 2, 'rockets'], ['hits', 0, 'landings-and-hits']]) mp3(name, await render(v, what, seat));
   }
   for (let seat = 1; seat < 8; seat++) mp3(`${seat}-${NAMES[seat]}-engine`, await render('a', 'drive', seat));
   await b.close();

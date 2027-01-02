@@ -4,9 +4,6 @@ export const BANK = 'audio/dinotanks.bin';
 // The eight, by seat (as tank-guns.js's GUN goes), and how big each one is: its engine and its tracks go by that, the big ones lower
 export const NAMES = ['Tyrannosaurus', 'Triceratops', 'Brachiosaurus', 'Spinosaurus', 'Ankylosaurus', 'Stegosaurus', 'Dilophosaurus', 'Parasaurolophus'];
 export const SIZE = [1, 0.93, 0.76, 0.96, 0.86, 1.04, 1.22, 1.1];
-// The T. rex's are his picks (Jan 2). The rest come in two takes, A and B, while he picks: ?v=b hears B. Only for trying them: nothing on the screen says so
-const pick = typeof location === 'object' ? new URLSearchParams(location.search).get('v') : null;
-export const TAKE = pick === 'b' ? 'b' : 'a';
 
 let index = null, bytes = null, loading = null;
 export const loaded = () => Boolean(index);
@@ -26,8 +23,6 @@ export function useBank(data) {
 }
 export const has = (name) => Boolean(index?.[name]);
 export const info = (name) => index?.[name];
-// A sound's name in the pack: the ones that are still being picked between have their take on the end
-export const named = (name) => (index?.[name + ' ' + TAKE] ? name + ' ' + TAKE : name);
 // Its samples, as they were packed (IMA ADPCM, 4 bits each: as js/audio.js's), and how loud to play them back
 export function samples(name, take = 0) {
   const e = index?.[name], t = e?.t[take];
@@ -49,8 +44,8 @@ export function unpack(b, at, out, [v, k] = [0, 0]) {
   }
 }
 
-// Which take of a seat's roar (the T. rex has the one; the rest, A or B)
-export const roarOf = (seat) => (seat === 0 || (info('roar ' + seat)?.t.length ?? 0) < 2 ? 0 : TAKE === 'b' ? 1 : 0);
+// Which take of a seat's roar (there's one each: his picks, Jan 2)
+export const roarOf = () => 0;
 // How long each one's roar is (till the pack's here, near enough)
 export const THROATS = NAMES.map((name, seat) => ({
   name,
