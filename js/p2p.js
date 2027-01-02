@@ -322,6 +322,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
           room.mine = state.mine;
           room.occupied = state.occupied;
           room.pilots = state.pilots;
+          if (state.spots) (room.aboard = state.aboard), (room.spots = state.spots), (room.rides = state.rides ?? room.rides); // (the white room: hangar.js)
           room.remote = state;
         };
         update(m);

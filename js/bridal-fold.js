@@ -1,44 +1,12 @@
-// Each vehicle is the folded limb itself. The dinosaur modules are bolted
-// onto that hierarchy once, in metres, and never change parents or size.
+// Each vehicle is the folded limb itself. The dinosaur (dinotank.js) is bolted
+// onto that hierarchy once, in metres, and never changes parents or size.
 import * as T from 'three';
-import {saurian} from './saurian.js';
+import {dinotank} from './dinotank.js';
 import {armSpan} from './limbs.js';
+import {DARK,GOLD,IRON,TRIM,across,ahead} from './bridal-forge.js';
 
 const fade=T.MathUtils.smoothstep;
-const paint=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
-const lamp=new T.MeshBasicMaterial({vertexColors:true});
-const v=new T.Vector3();
-
-// The wheels never move relative to the tread. Batch those and the head
-// plating separately from the jaw, exhaust, tail, lids and neck.
-function batch(group,skip=[]){
-  for(const material of [paint,lamp]){
-    const pos=[],rgb=[];
-    for(const m of [...group.children]){
-      if(!m.isMesh || skip.includes(m) || !!m.material.isMeshBasicMaterial!==(material===lamp))continue;
-      m.updateMatrix();
-      const {index,attributes:{position}}=m.geometry;
-      for(let i=0;i<(index?.count??position.count);i++){
-        v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(m.matrix);
-        pos.push(v.x,v.y,v.z);
-        m.material.color.toArray(rgb,rgb.length);
-      }
-      group.remove(m);
-    }
-    if(!pos.length)continue;
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    geo.computeVertexNormals();
-    group.add(new T.Mesh(geo,material));
-  }
-}
-
 const half=Math.PI/2;
-const brass=new T.MeshLambertMaterial({color:0xefab41});
-const steel=new T.MeshLambertMaterial({color:0x36324c});
-const cylinder=new T.CylinderGeometry(1,1,1,10);
-const box=new T.BoxGeometry();
 function mount(parent,name,x=0,y=0,z=0){
   const g=new T.Group();
   g.name=name;
@@ -46,29 +14,17 @@ function mount(parent,name,x=0,y=0,z=0){
   parent.add(g);
   return g;
 }
-function solid(parent,geo,mat,x,y,z,w,h,d){
-  const m=new T.Mesh(geo,mat);
-  m.position.set(x,y,z);
-  m.scale.set(w,h,d);
-  parent.add(m);
-  return m;
-}
-function bearing(parent,x,y,z,r,length){
-  const m=solid(parent,cylinder,steel,x,y,z,r,length,r);
-  m.rotation.z=half;
-  for(const s of [-1,1])
-    solid(parent,cylinder,brass,x+s*length/2,y,z,r*.73,.09,r*.73).rotation.z=half;
-}
 
 // All positions below are local to the joint that will carry the part
-// during play. The old dinosaur film's shrink animation is never sampled.
+// during play. lie: where this one's own things go (dinotank.js).
 export function tankFold(u){
-  const {root,head,jaw,treads,hull,tail,neck,guns,jets,shadow,hatch,crest}=saurian(u).parts;
+  const {make}=u;
+  const ours=dinotank(u);
+  const {root,head,jaw,treads,hull,tail,neck,guns,jets,hatch,crest,lie,size}=ours;
   const side=-Math.sign(u.depth);
   const arm=!!u.forearm, boot=!!u.end, sword=!!u.blade, shield=u.tool==='shield';
   const deck=u.face??u.frame;
   for(const jet of jets)jet.userData.exhaust=true;
-  const size=arm?.73:boot?.54:sword?.56:shield?.54:.45;
   const shell=mount(deck,'Chassis');
   // The tank belly is the rear casing of the limb. Its turret faces
   // outwards from the back. The split lids move with the breech.
@@ -76,16 +32,12 @@ export function tankFold(u){
   hull.rotation.x=-half;
   hull.scale.setScalar(arm?.66:shield?.81:.58);
   hull.position.set(0,arm?-1.3:u.tool?0:-1.78,arm?-.13:u.tool?-.17:-.14);
-  for(const lid of hatch)lid.rotation.z=0;
   shell.add(tail);
-  tail.scale.setScalar(arm?.67:.47);
-  tail.position.set(0,arm?.76:sword?1.24:shield?3.02:-.35,-.69);
-  // Dorsal fins ride the back of the shell, away from the crew.
+  tail.position.set(0,...lie.tail);
+  // What stands up along its back folds down round the limb.
   if(crest.children.length){
     shell.add(crest);
-    crest.scale.setScalar(.46);
-    crest.position.set(0,-1.94,-.31);
-    crest.rotation.x=-half;
+    crest.position.set(0,...lie.crest);
   }
   const wheels=[];
   for(let i=0;i<2;i++){
@@ -95,19 +47,20 @@ export function tankFold(u){
     const base=arm?u.forearm:shield?u.fins[i]:deck;
     const y=arm?-1.82:u.tool?.05:-1.85;
     const rail=mount(base,'Tread rail '+i,sign*(shield?2.67:arm?.89:.68),y,arm?.97:shield?-.62:-1.27);
-    // Tie the slide to the casing even at the outer limit of its travel.
-    solid(rail,box,steel,0,0,arm?-.26:.32,.48,.55,arm?.73:.87);
     const bogie=treads[i];
     bogie.scale.setScalar(arm?.86:boot?.73:.68);
     bogie.rotation.x=arm?-half:half;
     const shoe=mount(rail,'Slide '+i);
-    solid(rail,box,steel,sign*.24,0,0,.79,.48,.39);
-    solid(shoe,box,brass,-sign*.32,0,0,.95,.27,.24);
+    // Tie the slide to the casing even at the outer limit of its travel.
+    make(rail,f=>{
+      f.box(0,0,arm?-.26:.32,.48,.55,arm?.73:.87,IRON).box(sign*.24,0,0,.79,.48,.39,IRON);
+      ours.haunch?.(f,sign);
+    });
+    make(shoe,f=>f.box(-sign*.32,0,0,.95,.27,.24,GOLD));
     shoe.add(bogie);
-    bogie.position.set(0,0,0);
     const gun=guns[i];
     rail.add(gun);
-    gun.position.set(sign*.17,arm?1.14:-1.08,arm?-.67:.53);
+    gun.position.set(sign*(sword?.3:.17),arm?1.14:-1.08,arm?-.67:.53);
     gun.scale.setScalar(arm?.73:.6);
     wheels.push({rail,shoe,gun,sign});
   }
@@ -115,9 +68,9 @@ export function tankFold(u){
   // the deck. Its overlapping steel channels keep the head connected.
   const base=boot?u.end:deck;
   const near=arm?1.1:boot?-.49:sword?2.47:shield?2.95:-.35;
-  const far=arm?-3.93:boot?near:sword?-2.3:shield?-.85:-3.85;
+  const far=arm?-3.93:boot?near:sword?-2.3:shield?-2.2:-3.5;
   const x=arm?side*1.04:u.tool||boot?0:side*.65;
-  const z=arm?1.18:boot?1.67:sword?.51:shield?.65:.55;
+  const z=arm?1.18:boot?1.67:sword?.51:shield?.65:.8;
   const carriage=mount(base,'Neck carriage',x,near,z);
   const slider=mount(carriage,'Neck pivot');
   // Lift over the cockpit before retracting the head. The ram slides
@@ -127,8 +80,8 @@ export function tankFold(u){
   if(stroke){
     for(let i=0;i<3;i++){
       const sleeve=mount(carriage,'Riser '+i);
-      const length=stroke/3+.18;
-      solid(sleeve,cylinder,i===1?brass:steel,0,0,-length/2,.26-i*.05,length,.26-i*.05).rotation.x=half;
+      const length=stroke/3+.18,r=.26-i*.05;
+      make(sleeve,f=>ahead(f,[[-length,r,r],[0,r,r]],6,i===1?GOLD:IRON));
       ram.push(sleeve);
     }
   }
@@ -137,23 +90,16 @@ export function tankFold(u){
     const length=(near-far)/3+.32;
     for(let i=0;i<3;i++){
       const link=mount(base,'Neck slide '+i,x,near,z-.23);
-      solid(link,box,i===1?brass:steel,0,-length/2,0,.46-i*.09,length,.44-i*.09);
-      solid(link,box,brass,0,-length+.12,0,.49-i*.09,.14,.47-i*.09);
+      const w=.48-i*.09;
+      make(link,f=>f.box(0,-length/2,0,w,length,.3,i===1?GOLD:IRON,i===1?TRIM:DARK).box(0,-length+.1,0,w*1.2,.18,.4,TRIM));
       segments.push(link);
     }
   }
-  bearing(slider,0,0,0,.25,.94);
-  // The long-necked shield uses its articulated neck as a spine along
-  // the centre of the shield. Its head folds down over the top bezel.
+  make(slider,f=>across(f,[[-.47,.2,GOLD],[-.4,.25,IRON],[.4,.25,GOLD],[.47,.2]],6));
   slider.add(head);
-  (shield?base:slider).add(neck);
-  neck.scale.setScalar(size);
-  neck.position.set(0,shield?1.32:0,shield?-.36:-.18);
-  head.scale.setScalar(size);
-  head.position.set(0,0,shield?.23:0);
-  root.remove(shadow);
+  slider.add(neck);
+  for(const g of [head,neck])g.scale.setScalar(size);
   root.removeFromParent();
-  for(const g of [head,jaw,...treads,hull,tail,neck,crest,...guns,...hatch])batch(g,jets);
   const folded=arm?-half:half;
   return t=>{
     const unfold=fade(t,.82,2.24);
@@ -161,6 +107,11 @@ export function tankFold(u){
     const drift=fade(t,1.74,2.47);
     const offset=(far-near)*(1-slide);
     carriage.position.y=near+offset;
+    // (its head's in the middle of it while it's a dinosaur, and off to the
+    // side of the cockpit, and lower, once it's a limb)
+    for(const g of [carriage,...segments])g.position.x=x*slide;
+    for(const [g,at] of [[head,lie.head],[neck,lie.neck]])
+      g.position.set((u.tool||boot?0:side*lie.out*drift),at[0]-lie.sink*drift,at[1]);
     const lift=stroke*fade(t,.46,1.06)*(1-fade(t,1.78,2.45));
     slider.position.z=lift;
     ram.forEach((link,i)=>{link.position.z=(i+1)*lift/3;});
@@ -168,8 +119,9 @@ export function tankFold(u){
     slider.rotation.x=boot?.1:half*(1-unfold)+.18*unfold;
     head.rotation.y=(u.tool||boot?0:side*(arm?.71:.93))*drift;
     jaw.rotation.x=.1+.55*Math.sin(Math.PI*fade(t,.18,1.41))+.14*Math.exp(-12*Math.abs(t-u.lockTime));
-    if(u.station===3)crest.rotation.z=1.46*(1-unfold);
-    tail.rotation.x=half-Math.PI*fade(t,.75,1.73);
+    tail.rotation.x=half-Math.PI*fade(t,1.15,2.1); // (once it is high enough to clear the ground)
+    ours.move?.({unfold,drift,t});
+    if(u.bib)u.bib.rotation.x=half*fade(t,.7,1.42);
     for(const [i,{rail,shoe,gun,sign}] of wheels.entries()){
       if(shield)rail.rotation.y=-u.fins[i].rotation.y;
       const shift=fade(t,2.1+i*.12,3.12+i*.1);
@@ -201,6 +153,8 @@ export function unfoldLimb(u,t,parts,turn,title,mine){
     u.forearm.position.set(0,-armSpan[0]-offset*Math.sin(a),offset*(Math.cos(a)-1));
     u.forearm.rotation.x=a+angle-parts[body+1][2];
     u.hand.rotation.x=parts[body+1][2]-parts[body+2][2]+.32*(1-fade(t,2.56,3.27));
+    // (drawn up inside the forearm till it's wanted)
+    u.hand.position.y=-armSpan[1]+1.3*(1-fade(t,2.5,3.2));
     u.plates.forEach((plate,i)=>{
       const f=fade(t,2.31+i*.17,3.21+i*.16);
       plate.rotation.z=side*(-1.36*(1-f)-.42*fade(t,9.07,10.26));

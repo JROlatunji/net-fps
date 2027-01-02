@@ -157,8 +157,8 @@ const ui = new UI({
 });
 // Where a game you start or host begins (the Groom, Dec 25: “somewhat hidden but not a secret”): the line at the bottom of the main menu.
 // [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
-const brideStarts = [['Boss fight', -1], ['Combine replay', -2], ['Walk & jump tutorial', -3]];
-if (level4) CP = params.get('mode') === 'combine' ? -2 : params.get('mode') === 'lesson' ? -3 : -1;
+const brideStarts = [['The beginning', -1], ['Combine replay', -2], ['Walk & jump tutorial', -3], ['Boss fight', -4]];
+if (level4) CP = params.get('mode') === 'combine' ? -2 : params.get('mode') === 'lesson' ? -3 : params.get('mode') === 'fight' ? -4 : -1;
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], [HEAP, 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
@@ -180,7 +180,7 @@ function startFrom(level, cp) {
   soundtrack();
   // (in the address too, so it's the same if you reload, or send it to somebody)
   const url = new URL(location.href);
-  for (const [k, v] of [['mode', level4 ? (cp === -2 ? 'combine' : cp === -3 ? 'lesson' : null) : null], ['level', level4 ? 4 : level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+  for (const [k, v] of [['mode', level4 ? (cp === -2 ? 'combine' : cp === -3 ? 'lesson' : cp === -4 ? 'fight' : null) : null], ['level', level4 ? 4 : level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   showStarts();
 }
@@ -461,7 +461,7 @@ document.addEventListener('pointerlockchange', () => {
     pause();
   }
 });
-document.addEventListener('pointerlockerror', lockFailed);
+document.addEventListener('pointerlockerror', () => state !== 'bride' && lockFailed()); // (level 4's got a pointer of its own: hangar.js)
 
 // A phone switching apps or locking its screen pauses the game (on a
 // computer, losing the pointer lock does that)
