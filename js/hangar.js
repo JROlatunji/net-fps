@@ -279,6 +279,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   const keys = new Set();
   // Esc. On your own everything stops; with other people it can't
   const esc = ui.querySelector('.esc');
+  let lift = 0;
   function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false); }
   const grip = { fire: false, brake: false, mouse: false };
   let turn = home(Math.max(0, room.mine))[2] + Math.PI, tip = 0, wants = false, out = false, shout = false, locked = 0;
@@ -637,7 +638,8 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
       if (blend > 0) {
         const k = soft(blend, 0, 1), hub = V(t.root.position.x, t.root.position.y + Math.max(5, t.size.y * 0.9 + 1.5), t.root.position.z);
         const back = V().copy(hub).addScaledVector(d, -(6.4 + t.size.z * 0.42)), low = height(clamp(back.x, ROOM.x0, ROOM.x1), clamp(back.z, ROOM.z0, ROOM.z1)) + 0.9;
-        back.y = Math.max(back.y, low), (back.x = clamp(back.x, ROOM.x0 + 0.7, ROOM.x1 - 0.7)), (back.z = clamp(back.z, ROOM.z0 + 0.7, ROOM.z1 - 0.7));
+        // (up over whatever's behind you, and not all at once)
+        lift += (Math.max(0, low - back.y) - lift) * (1 - Math.exp(-dt * 9)), (back.y += lift), (back.x = clamp(back.x, ROOM.x0 + 0.7, ROOM.x1 - 0.7)), (back.z = clamp(back.z, ROOM.z0 + 0.7, ROOM.z1 - 0.7));
         goal.lerp(back, k), eye.lerp(hub.addScaledVector(d, 30), k);
         if (k === 1) at.copy(goal), to.copy(eye);
       }

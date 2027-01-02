@@ -1,6 +1,6 @@
 # Halo 3's vehicle levels, and the road to Eastbourne
 
-The Groom, Jan 2: “Study halo 3 vehicular levels meticulously.” This is from written sources, not from playing or watching them. There are no measurements of Halo's spaces in any of them, so there are none here. **“Ours” is Claude's suggestion, NOT approved, and none of it's built.**
+The Groom, Jan 2: “Study halo 3 vehicular levels meticulously.” This is from written sources, not from playing or watching them. There are no measurements of Halo's spaces in any of them, so there are none here. **“Ours” is Claude's suggestion, NOT approved.** Since then (Jan 2) he's said that nothing goes in that isn't really in Wellington, and that Petone and its beach are the one arena: so no container yard and no tunnels, whatever it says below.
 
 ## What's in them
 

@@ -2,6 +2,7 @@ import * as T from 'three';
 
 import { FINE } from './ps1.js';
 import { knots } from './harbour-road.js';
+import { DEEP, FROM, TO, mouth, petone, taken } from './petone.js';
 
 const clamp = T.MathUtils.clamp;
 const blend = (d, a, b) => T.MathUtils.smoothstep(d, a, b);
@@ -31,13 +32,8 @@ const bridge = (d) => blend(d, 2490, 2540) - blend(d, 2600, 2660);
 // (how far from the middle of it to the edge: as it was mapped, and as it is)
 const narrow = (d) => 10 - 3 * blend(d, 1890, 2010) - 1.7 * blend(d, 2980, 3110);
 export const width = (d) => narrow(d) * WIDER;
-// Open ground on the harbour side, to drive about on (his: at least two): from, to, and how far out. harbour-course.js puts
-// what's on it there
-export const YARDS = [
-  { name: 'containers', from: 960, to: 1420, out: 170, color: 0x8b8f99 },
-  { name: 'beach', from: 2050, to: 2498, out: 170, color: 0xdabb82 },
-];
-export const yard = (d) => YARDS.reduce((sum, y) => sum + y.out * (blend(d, y.from, y.from + 45) - blend(d, y.to - 45, y.to)), 0);
+// (Petone's flat, and the road's right along the front of it: petone.js)
+export const front = (d) => blend(d, FROM, FROM + 15) - blend(d, TO - 15, TO);
 export function frame(d) {
   const t = clamp(d / length, 0, 1),
     p = curve.getPointAt(t),
@@ -58,14 +54,13 @@ export function shore(d) {
   const coast = w + 4 + beach * 23 + town * 36 + foreshore * 7 + 44 * industrial + 2 * Math.sin(d / 35);
   const bank = 22 + town * 64 + foreshore * 42 + hill * (6 + 6 * Math.cos(d / 39));
   const more = width(d) - w;
-  return { w: width(d), beach, hill, coast: coast + more + yard(d), bank: bank + more, yard: yard(d) };
+  return { w: width(d), beach, hill, coast: coast + more + 45 * front(d), bank: bank + more + DEEP * front(d), town: front(d) };
 }
 
-// Everything that's drawn is put where it was on the narrow road: this is that, moved out to either side of the wide one, and
-// beyond the open ground on the harbour's
+// Everything that's drawn is put where it was on the narrow road: this is that, moved out to either side of the wide one
 function drawn(d) {
-  const p = frame(d), w = narrow(d), more = width(d) - w, out = yard(d);
-  return (x = 0, y = 0, z = 0) => p(Math.abs(x) < w - 1e-6 ? x * WIDER : x < 0 ? x - more : x + more + out, y, z);
+  const p = frame(d), w = narrow(d), more = width(d) - w;
+  return (x = 0, y = 0, z = 0) => p(Math.abs(x) < w - 1e-6 ? x * WIDER : x < 0 ? x - more : x + more, y, z);
 }
 
 export function makeHarbour(scene, ps1) {
@@ -230,13 +225,6 @@ function harbour(scene, ps1, real, frame, width) {
     box(x, 0.045, z, 1 + rand() * 11, 0.02, 0.25 + rand() * 0.55, pick([0x87dada, 0x50b9ca, 0x2d93b0]));
   }
   // Harbour ferry with twin stacks, windows and a red waterline.
-  const ashore = (x, z) => {
-    for (const y of YARDS) for (let d = y.from; d <= y.to; d += 20) {
-      const [a, , b] = real.frame(d)(), [u, , v] = real.frame(d)(1), side = (x - a) * (u - a) + (z - b) * (v - b), along = (x - a) * (b - v) + (z - b) * (u - a);
-      if (side > -60 && side < real.width(d) + yard(d) + 90 && Math.abs(along) < 40) return true;
-    }
-    return false;
-  };
   for (const [x, z] of [
     [560, -380],
     [1690, -300],
@@ -254,7 +242,6 @@ function harbour(scene, ps1, real, frame, width) {
     const x = 570 + rand() * 1370,
       z = -30 - rand() * Math.min(910, x * 0.62),
       h = 6 + rand() * 12;
-    if (ashore(x, z)) continue;
     box(x, 0, z, 6, 1, 3, dark);
     tri([x, 1, z], [x, h, z], [x + 4, 2, z + 3], white);
     tri([x - 0.4, 1, z], [x - 0.4, h * 0.8, z], [x - 3, 2, z - 2], i % 4 ? white : red);
@@ -263,7 +250,7 @@ function harbour(scene, ps1, real, frame, width) {
   // Continuous cross sections keep the tarmac, kerbs and shoreline joined.
   function section(d) {
     const p = real.frame(d),
-      { w, beach, hill, coast, bank, yard: open } = shore(d);
+      { w, beach, hill, coast, bank } = shore(d);
     const crest = hill * (90 + 20 * Math.cos(d / 41) + 28 * Math.sin(d / 67)) + 36;
     return [
       [-bank - 185, crest * 0.53],
@@ -273,8 +260,7 @@ function harbour(scene, ps1, real, frame, width) {
       [-w - 2, 0],
       [-w, 0],
       [w, 0],
-      [w + open, 0],
-      [w + open + 2, 0],
+      [w + 2, 0],
       [coast, 0],
       [coast + 2 + beach * 19, -13],
     ].map(([x, y]) => {
@@ -305,13 +291,12 @@ function harbour(scene, ps1, real, frame, width) {
       0x91a258,
       0xbbb6a8,
       0x474958,
-      YARDS.find((y) => d >= y.from && d <= y.to + 5)?.color ?? 0xbcb6a2,
       0xbcb6a2,
       sand ? 0xdabb82 : 0x888979,
       sand ? 0xe9c993 : 0x575667,
     ];
-    for (let k = 0; k < 10; k++) {
-      if (d >= 2540 && d <= 2600 && (k < 4 || k > 7)) continue;
+    for (let k = 0; k < 9; k++) {
+      if (d >= 2540 && d <= 2600 && (k < 4 || k > 6)) continue;
       const shade = () => (k < 3 ? 0.77 + 0.16 * Math.sin(d / 22 + k) + rand() * 0.14 : 1);
       tri(last[k], last[k + 1], row[k], colors[k], shade());
       tri(row[k], last[k + 1], row[k + 1], colors[k], shade());
@@ -335,7 +320,7 @@ function harbour(scene, ps1, real, frame, width) {
     box(0, 0, 0, 0.3, 0.07, 0.5, yellow);
   }
   // The Esplanade side streets and Seaview's industrial frontage.
-  for (const d of [2055, 2148, 2245, 2340, 2430, 2670, 2720, 2790, 2900]) {
+  for (const d of [2670, 2720, 2790, 2900]) {
     at = frame(d);
     box(-width(d) - 21, -0.16, 0, 42, 0.24, 10, 0x525361);
     box(-width(d) - 3, 0.1, 0, 0.32, 0.04, 4, white);
@@ -596,7 +581,7 @@ function harbour(scene, ps1, real, frame, width) {
     }
   }
   // Foreshore wharves and Days Bay ferry shelter.
-  for (const d of [2148, 3960, 4250]) {
+  for (const d of [3960, 4250]) {
     at = frame(d);
     box(65, -0.3, 0, 116, 0.45, 4, 0x96684e);
     for (let x = 12; x < 125; x += 6) for (const z of [-1.9, 1.9]) box(x, -10, z, 0.4, 11, 0.4, 0x493738);
@@ -645,18 +630,20 @@ function harbour(scene, ps1, real, frame, width) {
     at = frame(d);
     const w = width(d);
     if (d > 2535 && d < 2605) continue;
+    const inTown = d > FROM && d < TO;
     if (d < 425 || (d > 2010 && d < 2470) || d > 3900) {
       if (d % 32 === 12 && d > 30)
         for (const s of [-1, 1]) {
-          // (from its own post, and not from the middle of the road, or its arm's as long as the beach)
-          const p = real.frame(d), post = s * (real.width(d) + 1 + (s > 0 ? yard(d) : 0));
+          if (inTown && (s < 0 ? mouth(d) : taken(d))) continue;
+          // (from its own post, and not from the middle of the road, or its arm's as long as the road's wide)
+          const p = real.frame(d), post = s * (real.width(d) + 1);
           at = (x, y, z) => p(post + x, y, z);
           box(0, 0, 0, 0.3, 11, 0.3, dark);
           box(-s * 1.6, 11, 0, 3.6, 0.3, 0.4, dark);
           box(-s * 3, 10.75, 0, 1.4, 0.26, 0.6, white);
           at = frame(d);
         }
-      if (d % 24 === 4 && Math.abs(d - 4250) > 15) {
+      if (d % 24 === 4 && Math.abs(d - 4250) > 15 && !(inTown && taken(d))) {
         pohutukawa(w + 6.4, 0, 0); // (its branches clear of the road)
         // Broken shadows across the seaward shoulder.
         const shade = new T.Mesh(new T.CircleGeometry(1, 8), shadow);
@@ -670,7 +657,7 @@ function harbour(scene, ps1, real, frame, width) {
       box(w + 1, 0, 0, 0.3, 1.2, 0.3, dark);
       box(w + 1, 1, 0, 0.34, 0.18, 0.34, yellow);
     }
-    if (d > 480 && (d < 2490 || d > 3090)) {
+    if (d > 480 && (d < 2490 || d > 3090) && !inTown) {
       for (let j = 0; j < 3; j++) {
         const tx = -w - 11 - rand() * 10,
           tz = rand() * 9;
@@ -707,7 +694,6 @@ function harbour(scene, ps1, real, frame, width) {
   }
   // Road furniture uses real text in the scene, like the game signs.
   function sign(d, label) {
-    // (over the road, and not out over the beach)
     at = real.frame(d);
     const w = real.width(d);
     const canvas = document.createElement('canvas');
@@ -735,6 +721,7 @@ function harbour(scene, ps1, real, frame, width) {
   }
   sign(108, 'Aotea Quay');
   sign(812, 'SH2   Hutt');
+  flush(), petone({ frame: real.frame, tri, addSign, flush: () => flush() }), flush();
   sign(1860, 'Petone');
   sign(2020, 'Esplanade');
   sign(2450, 'Waione St');

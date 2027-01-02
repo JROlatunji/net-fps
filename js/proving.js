@@ -25,14 +25,14 @@ export const RAMPS = [
 const STEP = 1.5; // m: any more than this over you's a wall, not a floor
 // A list of those, as something to drive on: over(x, z, y, h) how high it is there, for something at y, if the ground's at h; shove: out of whatever it's run into the side of. y: what it's stood on
 export function raised(list) {
-  const all = list.map((r) => ({ y: 0, ...r, s: Math.sin(r.yaw), c: Math.cos(r.yaw) }));
+  const all = list.map((r) => ({ y: 0, ...r, s: Math.sin(r.yaw), c: Math.cos(r.yaw), reach: Math.hypot(r.w, r.l) / 2 + 12 }));
   const local = (r, x, z) => { const [dx, dz] = [x - r.x, z - r.z]; return [dx * r.c - dz * r.s, dx * r.s + dz * r.c]; };
   const top = (r, f) => r.y + (r.flat ? r.h : (r.h * (f + r.l / 2)) / r.l);
   return {
     all,
     over(x, z, y, h) {
       for (const r of all) {
-        if (Math.abs(x - r.x) > 30 || Math.abs(z - r.z) > 30) continue;
+        if (Math.abs(x - r.x) > r.reach || Math.abs(z - r.z) > r.reach) continue;
         const [a, f] = local(r, x, z);
         if (Math.abs(a) > r.w / 2 || Math.abs(f) > r.l / 2) continue;
         const t = top(r, f);
@@ -42,7 +42,7 @@ export function raised(list) {
     },
     shove(x, z, y, radius) {
       for (const r of all) {
-        if (Math.abs(x - r.x) > 34 || Math.abs(z - r.z) > 34) continue;
+        if (Math.abs(x - r.x) > r.reach || Math.abs(z - r.z) > r.reach) continue;
         const [a, f] = local(r, x, z), [na, nf] = [Math.max(-r.w / 2, Math.min(r.w / 2, a)), Math.max(-r.l / 2, Math.min(r.l / 2, f))];
         if (top(r, nf) - y < STEP) continue;
         let [da, df] = [a - na, f - nf], d = Math.hypot(da, df);
