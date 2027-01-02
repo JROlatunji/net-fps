@@ -762,9 +762,7 @@ Object.assign(LINES, {
 
 // You've won level 3, and got the cake back (homeward.js SAYS has when). That she says something's the Groom's (Jan 2); the words are Claude's, NOT approved. Nothing from her once you're over the station: what's behind you does that by itself
 Object.assign(LINES, {
-  won1: ['Grace', 'You’ve got it! Oh, it’s beautiful! Please, nobody drop it!', 'relieved'], // it's floating down between you
-  won2: ['Grace', 'Why are they still coming? You won!', 'panicked'], // the cult, up over the edges
-  won3: ['Grace', 'They’re kneeling to my wedding cake. Run, before one of them wants a slice!', 'shocked'], // and you do
-  won4: ['Grace', 'You’re off! I’ll let Liberty Island know we’re running a bit late.', 'relieved'], // the ship's let go (it was for tonight: start3)
+  won1: ['Grace', 'You’ve got it! Oh, it’s beautiful!', 'relieved'], // it's floating down between you
+  won2: ['Grace', 'Quick, bring it home!', 'determined'], // the cult's on its knees, and you run for it
   won5: ['Grace', 'It’s been eaten, burped into space and set on fire. I’m still having the first slice.', 'calm'], // everybody's dancing
 });
