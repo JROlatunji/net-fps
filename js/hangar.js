@@ -615,7 +615,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
       if ((!landed || near_ < 0.2) && t.motor) t.motor.stop(), (t.motor = null);
       if (t.motor) {
         const [l, side_, far] = t.mine_ ? [1, 0, 0] : from_(t.root.position), { hog } = t;
-        t.motor.set({ dt, speed: hog.speed, most: HOG.top, push: t.mine_ ? t.throttle ?? 0 : clamp(Math.abs(hog.speed) / 16, 0, 1), air: t.mine_ && hog.air > 0.12, drift: t.mine_ ? hog.drift : t.press & 2 ? Math.abs(hog.spin.y) * 6 : 0, brake: Boolean(t.press & 2), spin: t.gun.kind === 'chain' ? t.gun.spin : 0, level: t.mine_ ? 1 : 0.8 * l, side: side_, far });
+        t.motor.set({ dt, speed: hog.speed, most: HOG.top, push: t.mine_ ? t.throttle ?? 0 : clamp(Math.abs(hog.speed) / 16, 0, 1), air: t.mine_ && hog.air > 0.12, drift: t.mine_ ? hog.drift : t.press & 2 ? Math.abs(hog.spin.y) * 6 : 0, brake: Boolean(t.press & 2), spin: t.gun.kind === 'chain' ? t.gun.spin : 0, level: t.mine_ ? 1 : 0.8 * l, side: side_, far, mine: Boolean(t.mine_) });
       }
       // (a gauss cannon, coming back up to full)
       const load = t.gun.kind === 'gauss' ? t.gun.wait : 0;

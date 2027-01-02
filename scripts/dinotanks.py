@@ -26,8 +26,6 @@ rng = np.random.default_rng(7)
 # --- Where every recording's from: Freesound id: (who, what it is). All CC0 1.0, checked on each sound's page ---
 SOURCES = {
     # animals
-    675442: ('craigsmith', 'S01-22_Lion snarls & roars 3.wav'),
-    437980: ('craigsmith', 'G12-47-Lions Roaring.wav'),
     263115: ('lauramellis', 'Tiger Roar (Louisville Zoo)'),
     527844: ('D.jones', 'Alligator Growls 02.wav'),
     527845: ('D.jones', 'Elephant Trumpets Growls.flac'),
@@ -40,22 +38,59 @@ SOURCES = {
     718409: ('bruno.auzet', 'Tractor engine working'),
     406194: ('kyles', 'dump truck engine work loud close pull away.wav'),
     187676: ('qubodup', 'Driving Tank Engine.flac'),
-    405086: ('kyles', 'truck large diesel or military tank APC armored personnel carrier'),
-    572294: ('monosfera', 'tank_engine.wav'),
-    637914: ('kyles', 'truck big diesel engine work up a hill sustained'),
     # tracks, skids
     849062: ('christerljung', 'tracks moving'),
-    121531: ('cognito perceptu', 'tracked vehicle.wav'),
-    88422: ('cognito perceptu', 'construction equipment tracked.wav'),
     124397: ('alienistcog', 'chain-rattle-large.aif'),
     534853: ('deerlord', 'MetalScrape_4.wav'),
     637161: ('kyles', 'auto car or van stop brake skid gravel short.flac'),
     # the chaingun
-    160355: ('qubodup', 'Air Defense Artillery Avenger Training .50cal'),
     396324: ('SuperPhat', 'HeavyMachineGun.wav'),
-    675620: ('craigsmith', 'S19-33 Gatling gun.wav'),
     210102: ('GrayJoy', 'Brass bullet shell casing drop onto concrete'),
     723999: ('D31V228', 'Servo motor working'),
+    # the other seven's throats
+    538697: ('bruno.auzet', 'horse snort.wav'),
+    827111: ('TheKingOfGeeks360', 'Bovines - Cattle; Loud Bellow from Hereford Bull'),
+    535810: ('Breviceps', 'Indian rhinoceros (Rhinoceros unicornis)'),
+    513565: ('spurioustransients', 'Cow moo #8'),
+    117795: ('felix.blume', 'Cows moo at 10m in an estancia of Tierra del fuego'),
+    684188: ('muri_kuri', 'whale song'),
+    171945: ('RebekahDay', 'LowWhalesong.wav'),
+    759858: ('cmp1', 'Hippopotamus Sounds'),
+    499564: ('felix.blume', 'Sea Lion screaming in Caleta Portales (Chile)'),
+    519599: ('Nivatius', 'Grizzly Bear growl eating'),
+    849186: ('Diim_1', 'Lobo Marino Grunendo - Growling Sea Lion'),
+    257858: ('tompallant', 'Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav'),
+    352698: ('Jofae', 'Angry Pig Oinking'),
+    437960: ('craigsmith', 'G12-28-Seal Bark.wav'),
+    456802: ('Breviceps', 'Kea screaming'),
+    697363: ('GrayEpic', 'Eagle s.mp3'),
+    268580: ('7h3_lark', 'Rattle_Snake.wav'),
+    361470: ('Jofae', 'Crow Caw'),
+    332726: ('sethlind', 'screaming monkey or bird.wav'),
+    740195: ('el_boss', 'Goose Hiss'),
+    553374: ('xoiziox', 'Snake Hiss'),
+    805297: ('jahjahjahjah', 'goose honk'),
+    # the gauss cannon, the rockets, what they hit, the landings
+    162260: ('qubodup', 'Railgun - Extremely LOUD Cannon'),
+    396240: ('weaveofkev', 'Welding_Electric Sparks.wav'),
+    616992: ('TRP', '210914 Thunder, crack, pretty close, bit of distance'),
+    127845: ('GaryQ', 'Tank fire Mixed.wav'),
+    675760: ('craigsmith', 'S16-18 Tesla coil sparking and humming.wav'),
+    842933: ('sammerz_', '[Loud] Camera Flash Charge-Up'),
+    125326: ('adeluc4', 'camera flash charge.wav'),
+    521377: ('Jarusca', 'Rocket Launch'),
+    587173: ('derplayer', 'firework_rocket_ignition.ogg'),
+    840511: ('qubodup', 'Rocket Launch'),
+    151858: ('NHMWretched', 'Missile firing fl.mp3'),
+    560510: ('Nox_Sound', 'Explosion_Debris_Short_Stereo.wav'),
+    231765: ('unfa', 'Tank Explosion'),
+    132929: ('deleted_user_1887925', 'Explosion and Rubble/Debris'),
+    859154: ('qubodup', 'Loud Bang Crashing Metal Chunk Dropped in Metal Container'),
+    569555: ('Nox_Sound', 'Foley_Impact_Metal_Long_Mono.wav'),
+    587443: ('SamsterBirdies', 'Scrap metal dropping / crashing'),
+    30932: ('aust_paul', 'bullet ricochet.wav'),
+    237375: ('squareal', 'Car Crash'),
+    471192: ('AuDRoger', 'metal crash 2.wav'),
     # gears and air
     118243: ('E-Audio', 'Column Gear Select Up (mono).wav'),
     457294: ('brunoboselli', 'Air (or steam) pressure release'),
@@ -161,103 +196,168 @@ def mouth(x):
     """How far the jaw's open, 60 times a second, from how loud the roar is (the game's gape())"""
     e = env(x, 40); e = e / (e.max() + 1e-9); step = SR // 60
     m = [float(e[i:i + step].max()) for i in range(0, len(e), step)]
-    # (it opens fast, and closes slower, and it's open or it's not: the bottom third's shut)
+    # (it opens fast, over a few frames, and closes slower, and it's open or it's not: the bottom third's shut)
     o, out = 0, []
-    for v in m: v = max(0, (v - 0.12) / 0.88) ** 0.7; o = v if v > o else o + (v - o) * 0.18; out.append(round(o, 3))
-    return out
+    for v in m: v = max(0, (v - 0.12) / 0.88) ** 0.7; o = o + (v - o) * (0.45 if v > o else 0.18); out.append(o)
+    top = max(out) or 1
+    return [round(v / top, 3) for v in out]
 
-# ============ T. rex: the biggest thing there is. Three of it, to pick from ============
 # how a roar goes, from the moment it opens its mouth: up fast, held, falling away, and a rattle at the end that dies
-ARC = lambda at: [[0, 1], [at, 1], [at + 0.25, 1], [at + 0.9, 0.95], [at + 1.7, 0.55], [at + 2.4, 0.25], [at + 2.9, 0]]
-def rex_roars():
-    takes = []
-    # A. The film's: a breath in, a tiger's attack and a baby elephant's scream, a long way down, over an alligator, and the alligator's rattle to finish
-    breath = speed(src(397236, 0.38, 0.5)[::-1], 0.7)                      # a horse's snort, backwards: drawn in
-    tiger = speed(src(263115, 0.92, 1.35), 0.72)
-    trumpet = speed(src(527845, 0.06, 1.02), 0.58)                         # 1 s of trumpet, 1.75 s of scream
-    gator = speed(src(527844, 0.4, 3.6), 0.78)
-    out = np.zeros(int(4.5 * SR))
-    put(out, fade(hp(breath, 120), 0.08, 0.1), 0, 0.35)
-    put(out, fade(shape(eq(tiger, 700, 4), [[0, 1], [0.9, 1], [1.8, 0.2]]), 0.01, 0.3), 0.42, 0.75)
-    put(out, fade(eq(eq(trumpet, 1200, 3, 0.8), 3500, -4), 0.03, 0.35), 0.5, 0.9)
-    put(out, fade(shape(lp(gator, 2400), [[0, 0.5], [0.4, 0.7], [1.6, 0.9], [4, 0.6]]), 0.15, 0.6), 0.5, 0.8)
-    x = comp(sat(shape(out, ARC(0.42)), 0.5), 0.35, 2)
-    x = x + sine_under(env(x, 60) * (np.arange(len(x)) / SR > 0.45), 52, 38, 0.35)
-    takes.append(room(fade(hp(x, 45), 0.002, 0.3), 1.5, 0.22))
-    # B. A bellow: a lion's roar, slowed, with a bison under it and the alligator's rattle after; no scream
-    lion = speed(src(675442, 9.95, 1.55), 0.66)
-    bison = speed(src(519594, 6.12, 1.2), 0.7)
-    lion2 = speed(src(675442, 4.72, 1.3), 0.62)
-    gator = speed(src(527844, 7.2, 2.4), 0.72)
-    out = np.zeros(int(4.5 * SR))
-    put(out, fade(hp(speed(src(397236, 1.9, 0.45)[::-1], 0.65), 120), 0.06, 0.1), 0, 0.3)
-    put(out, fade(eq(lion, 900, 3), 0.005, 0.4), 0.3, 1.0)
-    put(out, fade(lp(bison, 3000), 0.04, 0.4), 0.36, 0.7)
-    put(out, fade(shape(lion2, [[0, 0.5], [1, 0.7], [2.1, 0.3]]), 0.2, 0.5), 1.6, 0.6)
-    put(out, fade(lp(gator, 2000), 0.3, 0.6), 1.9, 0.6)
-    x = comp(sat(shape(out, ARC(0.3)), 0.6), 0.35, 2)
-    x = x + sine_under(env(x, 60) * (np.arange(len(x)) / SR > 0.3), 48, 34, 0.35)
-    takes.append(room(fade(hp(x, 45), 0.002, 0.3), 1.6, 0.24))
-    # C. A screamer: an elephant's roar and a pig's squeal, both slowed right down, on a lion, with the alligator under
-    ele = speed(src(819668, 6.12, 1.6), 0.62)
-    pig = speed(src(233177, 0.14, 0.9), 0.42)
-    lion = speed(src(437980, 10.9, 1.0), 0.64)
-    gator = speed(src(527844, 4.4, 2.4), 0.75)
-    out = np.zeros(int(4.5 * SR))
-    put(out, fade(eq(lion, 600, 3), 0.004, 0.35), 0.05, 0.9)
-    put(out, fade(eq(ele, 1500, 3), 0.05, 0.4), 0.22, 0.85)
-    put(out, fade(eq(lp(pig, 4500), 1100, 2), 0.06, 0.5), 0.3, 0.55)
-    put(out, fade(lp(gator, 2200), 0.3, 0.6), 0.6, 0.7)
-    x = comp(sat(shape(out, ARC(0.05)), 0.55), 0.35, 2)
-    x = x + sine_under(env(x, 60), 56, 40, 0.32)
-    takes.append(room(fade(hp(x, 45), 0.002, 0.3), 1.4, 0.22))
-    return [trim_tail(t) for t in takes]
-
+ARC = lambda at, long=2.9: [[0, 1], [at, 1], [at + 0.25, 1], [at + 0.31 * long, 0.95], [at + 0.59 * long, 0.55], [at + 0.83 * long, 0.25], [at + long, 0]]
+def cut(sid, at, d, r=1.0):
+    """A piece of a recording, played r times as fast"""
+    x = src(sid, at, d); return speed(x, r) if r != 1 else x
+def bend(x, r0, r1):
+    """Played faster or slower as it goes, from r0 times as fast to r1: a note that bends"""
+    n = len(x); pos = [0.0]; t = 0.0
+    while pos[-1] < n - 2: t += 1; pos.append(pos[-1] + r0 + (r1 - r0) * min(1, pos[-1] / n))
+    return np.interp(np.array(pos), np.arange(n), x)
+def events(sid, at, d, n, gap=0.15, long=0.35):
+    """The n loudest moments of a recording, each long seconds, at least gap apart, in the order they come"""
+    x = src(sid, at, d); e = env(x, 20); taken = []
+    for j in np.argsort(-e):
+        if len(taken) >= n: break
+        if all(abs(j - k) > gap * SR for k in taken): taken.append(j)
+    return [fade(x[max(0, k - int(0.03 * SR)): k + int(long * SR)], 0.004, 0.08) for k in sorted(taken)]
+def crest(x, hz, fb=0.55):
+    """Through a long tube, as the Parasaurolophus's crest: a resonance at hz and its overtones"""
+    dl = int(SR / hz); y = x.copy()
+    for i in range(dl, len(y)): y[i] += fb * y[i - dl]
+    return y / (np.abs(y).max() + 1e-9) * np.abs(x).max()
+def finish(out, at, long, drive, sub, t60, wet, size=1.0, tone=3000, presence=0):
+    """Every roar ends the same way: shaped, pushed, a low sine for weight, and the room. presence: dB more of what a phone can play, for the ones that are mostly rumble"""
+    if presence: out = eq(shelf(out, 160, -presence / 2), 1600, presence, 0.6)
+    x = comp(sat(shape(out, ARC(at, long)), drive), 0.35, 2)
+    if sub: x = x + sine_under(env(x, 60) * (np.arange(len(x)) / SR > at), sub[0], sub[1], sub[2])
+    return trim_tail(room(fade(hp(x, 45), 0.002, 0.3), t60, wet, size=size, tone=tone))
 def trim_tail(x, floor=0.003):
     a = np.abs(x); k = np.nonzero(a > floor * a.max())[0]
     return fade(x[: k[-1] + 1], 0.001, 0.08)
 
-# ============ Engines. Each is four loops, from ticking over to flat out, crossfaded and repitched by the game ============
-# rev: where on the way up it's at its own speed (0 ticking over, 1 flat out)
-def engine(parts):
+# ============ The roars, by seat. The T. rex's is the one he picked (Jan 2: A); the other seven have two each, A and B, to pick from ============
+def roar_rex():
+    # The film's: a breath in, a tiger's attack and a baby elephant's scream, a long way down, over an alligator, and the alligator's rattle to finish
+    out = np.zeros(int(4.5 * SR))
+    put(out, fade(hp(speed(src(397236, 0.38, 0.5)[::-1], 0.7), 120), 0.08, 0.1), 0, 0.35)   # (a horse's snort, backwards: drawn in)
+    put(out, fade(shape(eq(cut(263115, 0.92, 1.35, 0.72), 700, 4), [[0, 1], [0.9, 1], [1.8, 0.2]]), 0.01, 0.3), 0.42, 0.75)
+    put(out, fade(eq(eq(cut(527845, 0.06, 1.02, 0.58), 1200, 3, 0.8), 3500, -4), 0.03, 0.35), 0.5, 0.9)
+    put(out, fade(shape(lp(cut(527844, 0.4, 3.6, 0.78), 2400), [[0, 0.5], [0.4, 0.7], [1.6, 0.9], [4, 0.6]]), 0.15, 0.6), 0.5, 0.8)
+    return [finish(out, 0.42, 2.9, 0.5, (52, 38, 0.35), 1.5, 0.22)]
+def roar_triceratops():
+    # A. Two snorts through its nose, and a bull: a Hereford's bellow, slowed, with a bison under it
+    out = np.zeros(int(4 * SR))
+    for k, (a, d) in enumerate([(7.8, 0.55), (9.3, 0.45)]): put(out, fade(bp(cut(538697, a, d, 0.7), 150, 6000), 0.005, 0.12), 0.02 + 0.33 * k, 0.55)
+    put(out, fade(eq(cut(827111, 0.55, 2.1, 0.72), 500, 3), 0.04, 0.4), 0.7, 1.0)
+    put(out, fade(lp(cut(519594, 9.65, 1.3, 0.72), 2500), 0.05, 0.4), 0.74, 0.55)
+    A = finish(out, 0.7, 2.6, 0.45, (62, 46, 0.3), 1.2, 0.2)
+    # B. A rhino's grunts, twice, and a cow's moo, a long way down, over a bison
+    out = np.zeros(int(4 * SR)); g = events(535810, 0, 9, 2, 0.6, 0.4)
+    for k, x in enumerate(g): put(out, fade(speed(x, 0.65), 0.005, 0.1), 0.02 + 0.36 * k, 0.6)
+    put(out, fade(eq(cut(513565, 3.55, 1.1, 0.55), 700, 3), 0.04, 0.4), 0.72, 1.0)
+    put(out, fade(lp(cut(519594, 6.12, 1.2, 0.75), 2500), 0.05, 0.4), 0.76, 0.6)
+    B = finish(out, 0.72, 2.6, 0.5, (58, 44, 0.3), 1.2, 0.2)
+    return [A, B]
+def roar_brachiosaurus():
+    # A. A song more than a roar: a whale's, a little lower, and a baby elephant's trumpet slowed right down into a horn in the middle of it; a huge space round it
+    out = np.zeros(int(5 * SR))
+    put(out, fade(cut(684188, 0.2, 3.1, 0.85), 0.3, 0.8), 0.0, 0.9)
+    put(out, fade(eq(cut(527845, 0.06, 1.0, 0.45), 600, 3), 0.25, 0.6), 0.55, 0.8)
+    A = finish(out, 0.25, 3.4, 0.25, (44, 36, 0.25), 2.6, 0.45, 1.6, 2200)
+    # B. A hippo's long call, slowed, with an elephant's roar an octave down under it, and a whale under that
+    out = np.zeros(int(5 * SR))
+    put(out, fade(eq(cut(759858, 0.1, 2.0, 0.5), 400, 3), 0.15, 0.6), 0.0, 0.8)
+    put(out, fade(lp(cut(819668, 6.12, 1.55, 0.5), 2000), 0.2, 0.6), 0.2, 0.75)
+    put(out, fade(lp(cut(171945, 1.6, 3.2, 1.0), 1200), 0.3, 0.8), 0.1, 1.0)
+    B = finish(out, 0.2, 3.4, 0.35, (40, 32, 0.3), 2.6, 0.45, 1.6, 2200, presence=3)
+    return [A, B]
+def roar_spinosaurus():
+    # A. A crocodile: an alligator's rattle, so low you can count it, that tears open into a sea lion's scream, slowed, with a tiger's snarl in it
+    out = np.zeros(int(4.5 * SR))
+    put(out, fade(lp(cut(527844, 7.2, 2.0, 0.62), 2000), 0.1, 0.3), 0.0, 0.9)
+    put(out, fade(eq(cut(499564, 3.6, 0.75, 0.55), 1200, 5), 0.01, 0.35), 0.95, 1.5)
+    put(out, fade(cut(263115, 0.95, 1.0, 0.8), 0.01, 0.3), 1.0, 0.45)
+    A = finish(out, 0.95, 2.4, 0.6, (50, 40, 0.18), 1.4, 0.22, presence=10)
+    # B. A bear's growl and an alligator's under it, and a sea lion's growl over the top at the end
+    out = np.zeros(int(4.5 * SR))
+    put(out, fade(cut(519599, 9.5, 2.2, 0.75), 0.1, 0.4), 0.0, 0.9)
+    put(out, fade(lp(cut(527844, 0.4, 2.6, 0.7), 1800), 0.1, 0.4), 0.0, 0.7)
+    put(out, fade(eq(cut(849186, 2.15, 0.55, 0.6), 800, 3), 0.01, 0.3), 0.8, 0.9), put(out, fade(eq(cut(499564, 7.6, 0.7, 0.6), 1400, 5), 0.01, 0.3), 1.2, 1.3)
+    B = finish(out, 0.2, 3.0, 0.6, (48, 38, 0.18), 1.4, 0.22, presence=10)
+    return [A, B]
+def roar_ankylosaurus():
+    # A. Never opens its mouth for it: three great grunts, each bigger than the last: a pig's, a long way down, with a hippo in the last
+    out = np.zeros(int(4 * SR)); g = events(257858, 0, 14, 3, 0.4, 0.32)
+    for k, (x, r, at) in enumerate(zip(g, [0.5, 0.46, 0.42], [0.0, 0.5, 1.05])): put(out, fade(lp(speed(x, r), 3000), 0.004, 0.12), at, 0.65 + 0.15 * k)
+    put(out, fade(lp(cut(759858, 0.1, 1.0, 0.6), 2000), 0.02, 0.4), 1.05, 0.6)
+    A = finish(out, 0.0, 2.5, 0.55, (55, 40, 0.22), 1.0, 0.15, presence=9)
+    # B. A hippo's call, cut into three and slowed, and an angry pig with it
+    out = np.zeros(int(4 * SR)); h = events(759858, 0, 2.6, 3, 0.5, 0.45); pg = events(352698, 0, 5.5, 3, 0.4, 0.35)
+    for k, (x, y, at) in enumerate(zip(h, pg, [0.0, 0.5, 1.05])):
+        put(out, fade(speed(x, 0.62), 0.004, 0.12), at, 0.6 + 0.15 * k), put(out, fade(lp(speed(y, 0.55), 3000), 0.004, 0.12), at + 0.02, 0.45 + 0.1 * k)
+    B = finish(out, 0.0, 2.5, 0.55, (55, 40, 0.22), 1.0, 0.15, presence=9)
+    return [A, B]
+def roar_stegosaurus():
+    # A. A bray: in and out, in and out, and it cracks: a seal's barks, one up and one down, and a pig's squeal for the breath in
+    out = np.zeros(int(4 * SR)); barks = events(437960, 15, 14, 3, 1.5, 0.55)
+    for k, (x, r, at) in enumerate(zip(barks, [0.72, 0.62, 0.68], [0.25, 0.85, 1.45])):
+        put(out, fade(cut(233177, 0.14, 0.3, 0.6), 0.02, 0.1), at - 0.24, 0.35), put(out, fade(eq(speed(x, r), 800, 3), 0.004, 0.15), at, 0.9)
+    A = finish(out, 0.0, 2.6, 0.5, (70, 55, 0.25), 1.1, 0.2)
+    # B. An elephant's trumpet, twice, a long way down, and a cow to finish it
+    out = np.zeros(int(4 * SR))
+    for k, (r, at) in enumerate([(0.72, 0.0), (0.6, 0.55)]): put(out, fade(cut(819668, 0.0, 0.9, r), 0.01, 0.2), at, 0.8)
+    put(out, fade(eq(cut(117795, 11.8, 1.6, 0.7), 700, 3), 0.05, 0.4), 1.2, 0.9)
+    B = finish(out, 0.0, 2.8, 0.5, (66, 50, 0.25), 1.1, 0.2)
+    return [A, B]
+def roar_dilophosaurus():
+    # A. The smallest, and the nastiest: a kea's hoots, faster and faster, then an eagle's scream, and a rattlesnake for the frill
+    out = np.zeros(int(3.5 * SR)); hoots = events(456802, 0, 4.4, 4, 0.9, 0.2)
+    for k, x in enumerate(hoots): put(out, fade(speed(x, 0.85), 0.004, 0.06), [0, 0.2, 0.36, 0.5][k], 0.45 + 0.1 * k)
+    put(out, fade(eq(cut(697363, 0.0, 1.5, 0.82), 2200, 3), 0.01, 0.3), 0.62, 1.0)
+    put(out, fade(hp(cut(268580, 0.3, 1.3, 1.0), 1500), 0.1, 0.4), 1.0, 0.45)
+    A = finish(out, 0.6, 1.6, 0.4, None, 0.9, 0.18)
+    # B. Crows, getting angrier, a monkey's scream, and a goose's and a snake's hiss after
+    out = np.zeros(int(3.5 * SR))
+    for k in range(4): put(out, fade(cut(361470, 0.04, 0.32, 0.78 + 0.05 * k), 0.004, 0.06), 0.13 * k, 0.45 + 0.12 * k)
+    put(out, fade(eq(cut(332726, 4.0, 0.8, 0.85), 2000, 3), 0.01, 0.2), 0.58, 1.0)
+    put(out, fade(cut(740195, 0.0, 0.9, 0.9), 0.05, 0.3), 1.2, 0.5), put(out, fade(hp(cut(553374, 0.3, 1.2, 1.0), 1200), 0.1, 0.4), 1.25, 0.4)
+    B = finish(out, 0.55, 1.7, 0.4, None, 0.9, 0.18)
+    return [A, B]
+def roar_parasaurolophus():
+    # A. The crest's a trombone: an elephant's trumpet, slowed, blown twice through a long tube, and the second note bends down
+    out = np.zeros(int(4.5 * SR))
+    n1 = crest(cut(527845, 0.06, 0.55, 0.7), 110); n2 = crest(bend(src(527845, 0.06, 1.0), 0.72, 0.56), 110)
+    put(out, fade(n1, 0.03, 0.15), 0.0, 0.85), put(out, fade(n2, 0.04, 0.4), 0.75, 1.0)
+    A = finish(out, 0.0, 2.9, 0.35, (55, 44, 0.2), 1.9, 0.35, 1.3, 2600)
+    # B. A goose's honk, slowed right down, through the same tube, twice, the second bending; a whale under it
+    out = np.zeros(int(4.5 * SR))
+    n1 = crest(cut(805297, 0.1, 0.22, 0.35), 98); n2 = crest(bend(src(805297, 0.1, 0.25), 0.36, 0.27), 98)
+    put(out, fade(n1, 0.03, 0.12), 0.0, 0.85), put(out, fade(n2, 0.04, 0.35), 0.72, 1.0), put(out, fade(lp(cut(684188, 0.3, 2.2, 0.9), 900), 0.3, 0.6), 0.1, 0.4)
+    B = finish(out, 0.0, 2.9, 0.35, (49, 40, 0.2), 1.9, 0.35, 1.3, 2600)
+    return [A, B]
+ROARS = [roar_rex, roar_triceratops, roar_brachiosaurus, roar_spinosaurus, roar_ankylosaurus, roar_stegosaurus, roar_dilophosaurus, roar_parasaurolophus]
+
+# ============ The engine: four loops, from ticking over to flat out, crossfaded and repitched by the game (his pick, Jan 2: A, a bulldozer's diesel). Each tank plays it at its own size ============
+def engine():
+    # a tractor ticking over close up, the same working, a dump truck pulling away loaded, a tank flat out
     loops = []
-    for sid, at, long, r, tone in parts:
-        x = src(sid, at, long * r + 0.5)
-        x = speed(x, r) if r != 1 else x
-        x = hp(x, 35)
+    for sid, at, long, r, tone in [(637883, 6, 4.0, 0.8, (180, 3, 0.8)), (718409, 4, 4.0, 0.85, (250, 3, 0.9)), (406194, 9.5, 4.0, 0.85, (400, 2, 0.9)), (187676, 0.2, 4.0, 0.85, None)]:
+        x = hp(cut(sid, at, long * r + 0.5, r), 35)
         if tone: x = eq(x, *tone)
         loops.append(loop(x, long, 0.3))
     return loops
-ENGINES = {
-    # A. A bulldozer's diesel: a tractor ticking over close up, the same working, a dump truck pulling away loaded, a tank flat out
-    'a': dict(parts=[(637883, 6, 4.0, 0.8, (180, 3, 0.8)), (718409, 4, 4.0, 0.85, (250, 3, 0.9)), (406194, 9.5, 4.0, 0.85, (400, 2, 0.9)), (187676, 0.2, 4.0, 0.85, None)], rev=[0, 0.33, 0.66, 1]),
-    # B. A tank's: an armoured carrier ticking over, a tank's engine held up, a diesel truck working up a hill, the tank flat out
-    'b': dict(parts=[(405086, 1.0, 4.0, 0.85, (200, 3, 0.8)), (572294, 15.0, 4.0, 0.9, (300, 3, 0.9)), (637914, 3.0, 4.0, 0.9, (500, 2, 0.9)), (187676, 0.2, 4.0, 0.8, None)], rev=[0, 0.33, 0.66, 1]),
-    # C. A's, and something alive in it: an alligator's growl, low, that comes up with the throttle
-    'c': dict(parts=[(637883, 6, 4.0, 0.78, (180, 3, 0.8)), (718409, 4, 4.0, 0.82, (250, 3, 0.9)), (406194, 9.5, 4.0, 0.82, (400, 2, 0.9)), (187676, 0.2, 4.0, 0.82, None)], rev=[0, 0.33, 0.66, 1], alive=True),
-}
-def gator_breath():
-    x = np.concatenate([src(527844, 0.4, 3.6), src(527844, 4.4, 2.4), src(527844, 7.2, 2.6)])
-    x = lp(hp(speed(x, 0.6), 60), 1800)
-    return loop(x, 6.0, 0.6, 0.5)
+ENGINE_REV = [0, 0.33, 0.66, 1]
 
-# ============ Tracks and skids ============
+# ============ Tracks and skids (his pick: A, light clanks with a big chain over them) ============
 def tracks():
-    # A. light clanks (tracks moving) with a big chain over them; B. a heavy tracked vehicle, and the squeal of construction plant
-    a = speed(src(849062, 0, 3.6), 0.8); a = loop(hp(a, 60), 4.0, 0.3)
-    ch = speed(src(124397, 20, 8), 0.7); ch = loop(bp(ch, 300, 6000), 4.0, 0.3)
-    A = a + 0.45 * ch
-    b = speed(src(121531, 0.3, 8.5), 0.8); b = loop(hp(b, 50), 4.0, 0.3)
-    sq = loop(bp(src(88422, 6, 6), 700, 5000), 4.0, 0.3)
-    B = b + 0.35 * sq
-    C = 0.6 * b + 0.6 * a + 0.35 * ch
-    return [A, B, C]
+    a = loop(hp(cut(849062, 0, 3.6, 0.8), 60), 4.0, 0.3)
+    ch = loop(bp(cut(124397, 20, 8, 0.7), 300, 6000), 4.0, 0.3)
+    return [a + 0.45 * ch]
 def skid():
-    m = loop(hp(speed(src(534853, 2.7, 3.2), 0.8), 200), 3.0, 0.3)
+    m = loop(hp(cut(534853, 2.7, 3.2, 0.8), 200), 3.0, 0.3)
     g = src(637161, 0.15, 0.8); g = np.concatenate([g, g[::-1], g, g[::-1], g]); g = loop(lp(g, 6000), 3.0, 0.3)
     return [m + 0.8 * g]
 
-# ============ The chaingun: each round (15 a second), its tail, and what goes round ============
+# ============ The chaingun (his pick: B, a heavy machine gun): each round (15 a second), its tail, what goes round, and the cases ============
 def shots_from(sid, at, long, n=4, gap=0.06, r=1.0, tone=None):
     """Rounds out of a burst: each from a loud moment to just before the next"""
     x = src(sid, at, long)
@@ -272,27 +372,17 @@ def shots_from(sid, at, long, n=4, gap=0.06, r=1.0, tone=None):
         if tone: s = eq(s, *tone)
         out.append(fade(s, 0.0005, 0.05))
     return out
-def chain_rounds(kind):
-    if kind == 'a':   # a .50 calibre, a bit lower, with a thump under every round
-        rs = shots_from(160355, 0.7, 1.5, 4, 0.07, 0.85, (180, 4, 1))
-    elif kind == 'b':  # a heavy machine gun, heavier still
-        rs = shots_from(396324, 1.0, 2.0, 4, 0.09, 0.8, (120, 5, 1))
-    else:
-        rs = shots_from(160355, 1.2, 1.0, 4, 0.07, 0.75, (140, 5, 1))
+def chain_rounds():
     out = []
-    for s in rs:
+    for s in shots_from(396324, 1.0, 2.0, 4, 0.09, 0.8, (120, 5, 1)):
         t = np.arange(len(s)) / SR; thump = np.exp(-t * 40) * np.sin(2 * np.pi * (70 * t + 30 * (1 - np.exp(-t * 30)) / 30))
         out.append(comp(sat(s + 0.4 * thump, 0.4), 0.4, 4))
     return out
-def chain_tail(kind):
-    x = src(160355 if kind != 'b' else 396324, 2.25 if kind != 'b' else 7.2, 0.8)
-    x = shape(x, [[0, 0], [0.004, 1], [0.8, 0.6]])
+def chain_tail():
+    x = shape(src(396324, 7.2, 0.8), [[0, 0], [0.004, 1], [0.8, 0.6]])
     return room(fade(lp(x, 5000), 0.001, 0.2), 1.8, 0.6)
-def gatling():
-    """C only: a real gatling's roar, as a loop, for as long as it's firing"""
-    x = speed(src(675620, 1.0, 4.4), 0.8); return loop(x, 4.0, 0.2)
 def whirr():
-    x = src(723999, 0.2, 8.5); return loop(bp(x, 150, 7000), 4.0, 0.3)
+    return loop(bp(src(723999, 0.2, 8.5), 150, 7000), 4.0, 0.3)
 def casings():
     x = src(210102, 0, 6); e = env(x, 3); out = []
     for j in np.argsort(-e)[::2000][:60]:
@@ -300,6 +390,64 @@ def casings():
         s = x[max(0, j - 200): j + int(0.35 * SR)]
         if all(abs(j - k) > SR * 0.4 for k, _ in out): out.append((j, fade(s, 0.0005, 0.1)))
     return [s for _, s in out]
+
+# ============ The gauss cannon, the rockets, what they hit, and the landings. Two of each, A and B, to pick from ============
+def thump(long, f0, f1, k=18):
+    t = np.arange(int(long * SR)) / SR; f = f1 + (f0 - f1) * np.exp(-t * 12)
+    return np.exp(-t * k) * np.sin(2 * np.pi * np.cumsum(f) / SR)
+# (a shot: all of it at once, and then gone, quickly, into its tail)
+CRACK = [[0, 1], [0.07, 1], [0.35, 0.5], [1.1, 0.18], [2.4, 0.04], [3.2, 0]]
+BLAST = [[0, 1], [0.08, 1], [0.45, 0.42], [1.1, 0.14], [2.0, 0]]
+WHOOSH = [[0, 1], [0.05, 1], [0.3, 0.5], [0.8, 0.14], [1.3, 0]]
+def gauss():
+    # A. A railgun's crack, welding sparks for the electricity, thunder for the tail
+    out = np.zeros(int(3.2 * SR))
+    put(out, fade(cut(162260, 0.0, 2.1, 0.9), 0.0005, 0.5), 0, 0.9), put(out, fade(hp(cut(396240, 1.5, 0.3, 1.0), 800), 0.001, 0.1), 0, 0.5)
+    put(out, fade(lp(cut(616992, 1.0, 2.6, 0.8), 2500), 0.05, 1.0), 0.15, 0.6), put(out, thump(0.6, 140, 40, 7), 0, 0.5)
+    A = trim_tail(room(comp(sat(shape(out, CRACK), 0.4), 0.4, 3), 2.0, 0.3))
+    # B. A tank's gun, a tesla coil's snap in front of it, the railgun's second shot over it
+    out = np.zeros(int(3.2 * SR))
+    put(out, fade(cut(127845, 0.0, 3.0, 0.9), 0.0005, 0.8), 0, 0.85), put(out, fade(hp(cut(675760, 0.3, 0.25, 1.0), 600), 0.001, 0.08), 0, 0.5)
+    put(out, fade(cut(162260, 2.95, 1.5, 1.15), 0.0005, 0.5), 0, 0.5), put(out, thump(0.6, 120, 36, 6), 0, 0.5)
+    B = trim_tail(room(comp(sat(shape(out, CRACK), 0.45), 0.4, 3), 2.0, 0.3))
+    return [A, B]
+def charge():
+    # coming back up to full, just before it can go again: A, a camera's flash charging, a lot faster; B, another, lower
+    A = fade(lp(cut(842933, 0.6, 0.9, 0.8), 9000), 0.05, 0.08); B = fade(comp(cut(125326, 1.35, 0.8, 1.35), 0.2, 4), 0.05, 0.08)
+    return [A, B]
+def rocket():
+    # A. a rocket's launch, a firework's ignition at the front of it; B. another launch, and a missile's
+    a = np.zeros(int(1.8 * SR)); put(a, fade(cut(521377, 0.0, 1.4, 0.9), 0.001, 0.4), 0, 1.0); put(a, fade(cut(587173, 0.0, 0.45, 1.0), 0.001, 0.2), 0, 0.5); put(a, thump(0.4, 110, 45, 10), 0, 0.4)
+    b = np.zeros(int(1.8 * SR)); put(b, fade(cut(840511, 0.0, 1.7, 0.9), 0.001, 0.5), 0, 1.0); put(b, fade(cut(151858, 0.0, 0.6, 1.0), 0.001, 0.3), 0, 0.5); put(b, thump(0.4, 100, 40, 10), 0, 0.4)
+    return [trim_tail(comp(sat(shape(a, WHOOSH), 0.3), 0.4, 3)), trim_tail(comp(sat(shape(b, WHOOSH), 0.3), 0.4, 3))]
+def booms(k):
+    # what a rocket does when it lands (three each, so no two are the same): A, short explosions with their debris; B, a tank going up, and rubble after
+    out = []
+    if k == 'a':
+        for at, d in [(0, 2.0), (3.0, 3.6), (8.0, 4.2)]:
+            x = fade(cut(560510, at, d, 0.85), 0.0005, 0.6); x = np.pad(x, (0, int(0.5 * SR))); put(x, thump(0.9, 90, 28, 5), 0, 0.6); out.append(trim_tail(comp(sat(shape(x, BLAST), 0.4), 0.45, 3)))
+    else:
+        for at, r in [(0, 0.85), (0, 1.0), (0, 0.75)]:
+            x = fade(cut(231765, at, 4.0, r), 0.0005, 1.0); x = np.pad(x, (0, int(0.5 * SR))); put(x, 0.5 * fade(cut(132929, 2.0, 2.5, 1.0), 0.2, 0.8), 0.6, 0.5); put(x, thump(0.9, 80, 26, 5), 0, 0.6); out.append(trim_tail(comp(sat(shape(x, BLAST), 0.4), 0.45, 3)))
+    return out
+def lands(k):
+    # tonnes of metal coming down, or into something: A, a metal chunk dropped into a skip and hard impacts; B, scrap crashing down
+    out = []
+    if k == 'a':
+        for sid, at, d in [(859154, 0, 1.6), (569555, 0, 1.6), (569555, 3.0, 1.6), (569555, 6.1, 1.6)]:
+            x = fade(cut(sid, at, d, 0.75), 0.0005, 0.4); x = np.pad(x, (0, int(0.3 * SR))); put(x, thump(0.5, 100, 35, 9), 0, 0.6); out.append(trim_tail(comp(sat(x, 0.4), 0.4, 3)))
+    else:
+        for at in [0, 2.4, 4.6, 8.0]:
+            x = fade(cut(587443, at, 1.8, 0.8), 0.0005, 0.5); x = np.pad(x, (0, int(0.3 * SR))); put(x, thump(0.5, 95, 32, 9), 0, 0.6); out.append(trim_tail(comp(sat(x, 0.4), 0.4, 3)))
+    return out
+def pings(k):
+    # a round hitting a target: A, ricochets; B, short metal hits
+    if k == 'a': return [fade(x, 0.0005, 0.2) for x in events(30932, 0, 2.4, 4, 0.3, 0.45)]
+    return [fade(speed(x, 1.2), 0.0005, 0.15) for x in events(569555, 0, 12, 4, 1.5, 0.4)]
+def smashes(k):
+    # a target breaking: A, a car crash; B, metal crashing
+    if k == 'a': return [trim_tail(comp(fade(cut(237375, 0.38, 1.9, 0.9), 0.0005, 0.6), 0.4, 3))]
+    return [trim_tail(comp(fade(cut(471192, 0.0, 1.2, 0.8), 0.0005, 0.4), 0.4, 3)), trim_tail(comp(fade(cut(587443, 4.6, 1.6, 0.85), 0.0005, 0.5), 0.4, 3))]
 
 def shifts():
     """A gear going in: a car's column shift, far heavier (slowed), with a knock under it"""
@@ -314,20 +462,27 @@ def air():
     return [fade(shape(bp(src(457294, 0.0, 1.4), 500, 9000), [[0, 0], [0.02, 1], [0.3, 0.7], [1.4, 0]]), 0.002, 0.3)]
 
 def build():
-    rr = rex_roars()
-    add('roar 0', rr, -16, mouth=[mouth(t) for t in rr])
-    for k, e in ENGINES.items():
-        add('engine 0 ' + k, engine(e['parts']), -22, True, rev=e['rev'], alive=e.get('alive', False))
-    add('breath 0', [gator_breath()], -22, True)
+    for seat, make in enumerate(ROARS):
+        rr = make()
+        add('roar %d' % seat, rr, -16, mouth=[mouth(t) for t in rr])
+    add('engine', engine(), -22, True, rev=ENGINE_REV)
     add('tracks', tracks(), -24, True)
     add('skid', skid(), -24, True)
-    for k in 'abc': add('chain ' + k, chain_rounds(k), -17)
-    for k in 'ab': add('chain tail ' + k, [chain_tail(k)], -22)
-    add('gatling', [gatling()], -18, True)
+    add('chain', chain_rounds(), -17)
+    add('chain tail', [chain_tail()], -22)
     add('whirr', [whirr()], -26, True)
     add('casing', casings(), -30)
     add('shift', shifts(), -24)
     add('air', air(), -28)
+    g = gauss(); c = charge(); r = rocket()
+    for i, k in enumerate('ab'):
+        add('gauss ' + k, [g[i]], -15)
+        add('charge ' + k, [c[i]], -21)
+        add('rocket ' + k, [r[i]], -20)
+        add('boom ' + k, booms(k), -14)
+        add('land ' + k, lands(k), -17)
+        add('ping ' + k, pings(k), -22)
+        add('smash ' + k, smashes(k), -18)
 
 # --- The pack (as audio/sounds.bin: a JSON index, then IMA ADPCM, 4 bits a sample) ---
 STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767]
