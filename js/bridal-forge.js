@@ -2,6 +2,7 @@
 // for each of you, in your own colours, with Bridezilla's ivory, gold and ruby the same on everybody's. It's twice as fine as the armour's, for being ten times as big.
 import * as T from 'three';
 import { Forge } from './forge.js';
+import { ARMS } from './guns.js';
 
 const CELL = 64, ALL = CELL * 4;
 export const [COLOUR, DARK, PALE, GOLD, RUBBER, RUBY, IVORY, LIGHT, TREAD, SCALES, CRYSTAL, WHEEL, BONE, TRIM, IRON, EYE] = Array.from({ length: 16 }, (_, i) => i);
@@ -33,6 +34,13 @@ const plate = (v, { seam = true, worn = 1, lo = 0.42, hi = 0.16 } = {}) => (x, y
   const k = some((x >> 2) * 13 + (y >> 1) * 57, 3);
   return k < 0.03 * worn ? mix(c, dark, 0.35) : k > 1 - 0.02 * worn ? mix(c, edge, 0.4) : c;
 };
+// (no paint on it, and nobody in: primer, and the lights are off)
+const BARE = [0x7d8698, 0xbcc4d2, 0xe6eaf1, 0x98a2b4, 0x8f9ab0];
+function bare() {
+  const [dark, main, pale, foil] = BARE, quiet = { seam: false, worn: 0.4 };
+  return { ...squares(BARE), [GOLD]: plate(foil, quiet), [IVORY]: plate(pale, { worn: 0.4 }), [TRIM]: plate(dim(foil, 0.14), quiet), [RUBY]: (x, y) => facet(x, y, dim(main, 0.12), up(main, 0.5)),
+    [CRYSTAL]: (x, y) => facet(x, y, main, up(main, 0.6)), [LIGHT]: plate(dark, quiet), [EYE]: (x, y) => (x < 4 || y < 4 || x > 59 || y > 59 ? foil : 0x3b4254), [BONE]: plate(pale, quiet), [IRON]: plate(dim(foil, 0.2), quiet) };
+}
 function squares([dark, main, pale, foil, light]) {
   const wheel = (x, y) => {
     const [a, b] = [x - 31.5, y - 31.5], d = Math.hypot(a, b), t = (Math.atan2(b, a) / (Math.PI * 2)) * 6;
@@ -77,7 +85,7 @@ function pictures(colours) {
   if (typeof document === 'undefined') return {}; // (the tests that only want the shapes)
   const key = String(colours);
   if (!made.has(key)) {
-    const how = squares(colours);
+    const how = colours === BARE ? bare() : squares(colours);
     made.set(key, [false, true].map((lit) => {
       const canvas = Object.assign(document.createElement('canvas'), { width: ALL, height: ALL });
       const c = canvas.getContext('2d'), d = c.createImageData(ALL, ALL);
@@ -96,13 +104,17 @@ function pictures(colours) {
 }
 
 // What one of you is made of: give it what to hang a shape on, and how to make it. One thing to draw each
+// Just the coat of paint, for whoever's in it, or nobody (hangar.js). steel: the sword's blade
+const STEEL = [0x223a5e, 0x8cc4ee, 0xf2faff, 0xffb433, 0x56fcff];
+export const steelwork = { colors: STEEL };
+export const coat = (who, steel) => ({ ...pictures(!who ? BARE : steel ? STEEL : OWN[who] ?? ARMS.find((a) => a.who === who)?.colours ?? BARE), side: T.DoubleSide });
 export function smith(u, lambert) {
   const material = lambert({ ...pictures(OWN[u.pilot?.char] ?? u.colors), side: T.DoubleSide });
   return (parent, make) => {
     const f = new Forge().on(0);
     make(f);
     const m = new T.Mesh(f.geometry(false), material);
-    m.userData.forged = true;
+    (m.userData.forged = true), (m.userData.steel = u === steelwork);
     parent.add(m);
     return m;
   };

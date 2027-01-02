@@ -296,6 +296,7 @@ export function dinotank(u) {
   const { make } = u, arm = Boolean(u.forearm);
   const root = node(u.travel), hull = node(root), head = node(root), tail = node(root), neck = node(root), crest = node(root);
   const jaw = node(head, 0, -0.25, 0.04);
+  jaw.name = 'Jaw';
   const kind = SPECIES[u.station]({ make, head, jaw, neck, tail, crest, groom: u.pilot?.char === 'groom' });
   // the back of it, once she's up: vents, between two doors
   make(hull, (f) => {

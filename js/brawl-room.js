@@ -5,6 +5,7 @@ import { CHARACTERS, freeGuest, guestRole } from './party.js';
 import { order, aims } from './limbs.js';
 import { lanParty } from './lan-party.js';
 import { linkConfig } from './relay.js';
+import { berth, spot, unberth } from './berths.js';
 
 const prefix='tddup-limbs-v4-';
 const letters='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -19,6 +20,10 @@ export class Room {
     this.boss=boss;
     this.members=new Map();
     this.pilots=Array(8).fill(null);
+    // Level 4's white room (hangar.js): who's in their tank, and where the rest are.
+    this.aboard=0;
+    this.spots=Array(8).fill(null);
+    this.lobby=false;
     this.mine=order[0];
     this.code='';
     this.guest=false;
@@ -77,6 +82,8 @@ export class Room {
       if (!this.members.delete(c)) return;
       this.pilots[member.seat]=null;
       this.occupied &= ~(1<<member.seat);
+      unberth(this,member.seat);
+      this.spots[member.seat]=null;
     };
     c.on('close',release);
     c.on('error',release);
@@ -93,6 +100,9 @@ export class Room {
     });
     c.on('data',m=>{
       if (!this.members.has(c)) return;
+      if(this.lobby && m?.at)this.spots[member.seat]=spot(m.at);
+      if(this.lobby && m?.want!==undefined)this.seat(member,m.want);
+      if(this.lobby && m?.out)unberth(this,member.seat);
       if (Number.isInteger(m?.keys) && m.from===member.seat) {
         member.keys=this.boss && aims(member.seat)
           ? (m.keys>=16 && m.keys<376 ? m.keys : 0) : m.keys & 15;
@@ -100,6 +110,19 @@ export class Room {
       }
     });
   }
+  // Into a tank. Whoever had that seat kept for them, and isn't in it, gets
+  // the one this player leaves.
+  seat(who,to) {
+    const from=who===this?this.mine:who.seat;
+    if(berth(this,from,to)===from)return;
+    for(const m of this.members.values())if(m!==who && m.seat===to)m.seat=from;
+    if(who!==this && this.mine===to)this.mine=from;
+    if(who===this)this.mine=to;
+    else who.seat=to;
+  }
+  claim(to) { this.guest?send(this.connection,{want:to}):this.seat(this,to); }
+  leave() { this.guest?send(this.connection,{out:1}):unberth(this,this.mine); }
+  walk(at) { this.guest?send(this.connection,{at}):this.spots[this.mine]=spot(at); }
   input(keys) { if (this.connection) send(this.connection,{from:this.mine,keys}); }
   combine(keys,now) {
     const all=Array(8).fill(0);
@@ -108,7 +131,7 @@ export class Room {
     return all;
   }
   publish(state) {
-    if(this.integrated)state={...state,level:4,pilots:this.pilots};
+    if(this.integrated)state={...state,level:4,pilots:this.pilots,...(this.lobby?{aboard:this.aboard,spots:this.spots}:{})};
     for (const [c,m] of this.members) send(c,{...state,mine:m.seat,occupied:this.occupied});
   }
   close() {

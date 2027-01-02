@@ -2,15 +2,13 @@
 // bridal-rig.js, for the folding (bridal-fold.js) and the fight go by them.
 import { shieldHeight, shieldOffset } from './limbs.js';
 import { group } from './covenant.js';
-import { COLOUR, CRYSTAL, DARK, GOLD, IRON, IVORY, LIGHT, PALE, RUBBER, RUBY, SCALES, TRIM, across, at, smith, stone } from './bridal-forge.js';
+import { COLOUR, CRYSTAL, DARK, GOLD, IRON, IVORY, LIGHT, PALE, RUBBER, RUBY, SCALES, TRIM, across, at, smith, steelwork, stone } from './bridal-forge.js';
 
 const sides = [-1, 1];
-// (the blade's no one of theirs: bright steel, and a light down it)
-const STEEL = { colors: [0x223a5e, 0x8cc4ee, 0xf2faff, 0xffb433, 0x56fcff] };
 const flip = (s, list) => list.map(([x, y]) => [x * s, y]);
 
 export function bridalSword(u, lambert) {
-  const make = u.make = smith(u, lambert), steel = smith(STEEL, lambert);
+  const make = u.make = smith(u, lambert), steel = smith(steelwork, lambert); // (the blade's no one of theirs: bright steel, and a light down it)
   const face = u.face = group(u.frame);
   face.add(u.seat);
   make(face, (f) => {

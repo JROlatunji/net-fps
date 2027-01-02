@@ -2,7 +2,8 @@
 
 In the main game, open the level picker at the bottom of the title screen and select Level 4, or open [the main game with Level 4 selected](https://jrolatunji.github.io/net-fps/?level=4). Choose **Play**, pick a guest and choose **Solo** or **Co-op**.
 
-- Solo starts at the selected boss fight, combine replay or walking and jumping tutorial.
+- **The beginning is a white room** with the eight dinotanks in a line, unpainted (the Groom, Jan 2). Run up to one and jump in (Space, or the Jump button), and it turns into yours. On your own, the rest of the party takes the others, and it goes on to the combine and the fight in the seat you chose. In co-op it's where you wait: friends turn up in it as they join, you can get out and change your mind, and whoever hasn't picked when the host presses **Play** gets what's left. `js/hangar.js`, `js/berths.js` (who gets which), `js/plain-tanks.js`, `scripts/test-hangar.mjs`.
+- Solo can also start at the boss fight, combine replay or walking and jumping tutorial.
 - For co-op, one person selects **Host a game** or **Host as observer (TV)**. Friends enter the four-letter code in the usual Co-op menu, even if they have a different level selected. The host selects **Play** when ready. Up to eight people pilot Bridezilla, with bots in empty seats.
 - This draft covers the combine and beach fight. The journey through Wellington and the transition from Level 3 are still undecided.
 

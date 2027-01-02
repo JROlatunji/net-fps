@@ -76,7 +76,7 @@ export function brideModes(view){
     tip.hidden=!lesson;
     retry.hidden=film;
     retry.textContent=film?'Replay':'Restart';
-    practice.reset(lesson?new Lesson():mode==='fight'?new YogFight():null,lesson?4:2);
+    practice.reset(lesson?new Lesson():mode==='fight'?new YogFight():null,lesson?4:view.seat ?? 2);
     hud.hidden=home||film;
     arena.enemy(null);
     arena.crown(0);
@@ -100,7 +100,12 @@ export function brideModes(view){
     if(mode==='combine'){
       link=Math.min(LINK,link+Math.min(.2,(now-(last??now))/1000));
       last=now;
-      arena.draw({...sim.snapshot(),link},false,0);
+      arena.draw({...sim.snapshot(),link},false,view.seat ?? 0);
+      // (out of the white room: straight on to the fight)
+      if(view.story && link===LINK){
+        view.story=false;
+        return enter('fight');
+      }
       retry.hidden=link<LINK;
       return;
     }

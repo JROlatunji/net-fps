@@ -19,12 +19,12 @@ const ALARM={hurt:1,strike:1,lost:1,wind:1};
 // its cockpit from the start, the tank then folding away round them as their
 // part of her unfolds.
 // sitting: [bone, x, y, z], as GotCake's spin() takes them
-const SEATED=[['Spine',.08,0,0],['Chest',.04,0,0],['Neck',0,0,0],['Head',-.05,0,0],
+export const SEATED=[['Spine',.08,0,0],['Chest',.04,0,0],['Neck',0,0,0],['Head',-.05,0,0],
   ['ThighL',-1.45,0,.12],['ThighR',-1.45,0,-.12],['ShinL',1.5,0,0],['ShinR',1.5,0,0],
   ['FootL',-.15,0,0],['FootR',-.15,0,0],
   ['UpperArmL',-.75,0,-1.0],['UpperArmR',-.75,0,1.0],['ForearmL',-1.25,0,.35],['ForearmR',-1.25,0,-.35]];
 const _q=new T.Quaternion(),_e=new T.Euler(),_v=new T.Vector3(),_w=new T.Vector3();
-function aim(o,name,x,y,z){
+export function aim(o,name,x,y,z){
   const a=o.bones[name];
   if(!a)return null;
   return _q.copy(a.rest).multiply(a.back).multiply(new T.Quaternion().setFromEuler(_e.set(x,y,z,'YXZ'))).multiply(a.q).clone();

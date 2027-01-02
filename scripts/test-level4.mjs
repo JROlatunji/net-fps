@@ -55,12 +55,14 @@ try{
   await g.tap('#menus [data-room-form] button[type=submit]');
   await g.waitForSelector('.guest[data-phase=lobby]');
   await check(g);
-  const pilots=await h.evaluate(()=>__game.level4.show.people.crew.map(c=>c.char));
-  assert.equal(new Set(pilots).size,8);
-  assert.deepEqual(await g.evaluate(()=>__game.level4.show.people.crew.map(c=>c.char)),pilots);
   console.log('Guest from default level joined');
   await h.tap('#brawl [data-action=play]');
   await g.waitForSelector('[data-phase=link]');
+  // (out of the white room: js/hangar.js, scripts/test-hangar.mjs)
+  for(const p of [h,g])await p.waitForFunction(()=>!__game.level4.hangar);
+  const pilots=await h.evaluate(()=>__game.level4.show.people.crew.map(c=>c.char));
+  assert.equal(new Set(pilots).size,8);
+  assert.deepEqual(await g.evaluate(()=>__game.level4.show.people.crew.map(c=>c.char)),pilots);
   await g.waitForSelector('[data-phase=fight]',{timeout:180000});
   const touch=await g.context().newCDPSession(g);
   const stick=(type,x,y)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]});

@@ -81,6 +81,7 @@ export function footfalls() {
       removeEventListener("keydown",unlock);
       ctx?.close();
     },
+    air:(power,speed)=>play(power,speed,true),
     step:(power,foot)=>play(power,foot ? .94 : 1),
     link:(from,to)=>{
       if (playing && (to===0 || to<from)) {

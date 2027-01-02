@@ -187,7 +187,7 @@ export function playFight(view) {
       lastUI=id;
       const title=phase==='title', lobby=phase==='lobby';
       $('menu').hidden=!title || connecting;
-      $('roster').hidden=title || phase==='link';
+      $('roster').hidden=title || phase==='link' || Boolean(view.hangar && lobby);
       panel.querySelector('header').hidden=phase==='link';
       $('limb-touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
       pauseButton.hidden=!IS_TOUCH;
@@ -197,7 +197,7 @@ export function playFight(view) {
       $('room').textContent=room.code;
       $('result').textContent=phase==='paused' || guestPause ? 'Paused' : '';
       const count=order.filter(i=>room.occupied & (1<<i)).length;
-      if (!title) $('status').textContent=phase==='link' ? '' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
+      if (!title) $('status').textContent=phase==='link' ? '' : view.hangar && lobby ? count+' / 8' : (seats[room.mine] ?? 'TV')+' · '+count+' / 8';
       if (!room.code && phase==='fight') {
         $('status').textContent=seats[room.mine]+' · '+(view.boss && !legSeats.includes(room.mine)?'Point to aim':view.boss && IS_TOUCH && [3,4].includes(room.mine)?'↑ Lift · ↓ Plant':hints[room.mine])+(IS_TOUCH ? ' · Pause to switch' : ' · Esc to switch');
       }
@@ -216,7 +216,8 @@ export function playFight(view) {
   }
   let lastDraw;
   function frame(now) {
-    if(view.refreshCrew?.()){
+    room.lobby=phase==='lobby' && !!view.hangar;
+    if(!room.lobby && view.refreshCrew?.()){
       arena=view.arena;
       panel.querySelector('.limb-map').remove();
       markers=limbMarkers(panel,arena);
@@ -276,6 +277,11 @@ export function playFight(view) {
     const title=phase==='title'||phase==='lobby';
     const canvas=view.renderer.domElement;
     const draw=[title,state.link,state.t,room.mine,canvas.width,canvas.height];
+    if(view.hangar){
+      if(phase==='lobby')return view.hangar.frame(now);
+      view.hangar.leave();
+      view.hangar=null;
+    }
     if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
     if(phase==='fight')markers(state.inputs,room.mine,room.occupied);
     lastDraw=draw;
