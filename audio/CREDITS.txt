@@ -1,6 +1,7 @@
 The sound effects (sounds.bin, made by scripts/sounds.py, and arsenal.bin, made out of it and more synthesis by
 animations/party-transformations/arsenal/soundbank.py on the branch claude/party-transformations) are layered from synthesis and these recordings,
 cut, repitched and filtered. The music (titan-maw.mp3, the-last-door-locked.mp3, beneath-the-iron-mantle.mp3, hard-wired-pursuit.mp3) is Jamal's and Grace's lines are Grace's: neither is covered here.
+defiance.mp3, level 4's driving music, is the song off the lyrics video the Groom sent on Jan 2 (“The Forerunner, Defiance”), as it came: his pick, and not covered here either.
 
 FREEDOOM (https://freedoom.github.io), the hotdogs' and Shub-Dogoth's voices, punches and blasts:
 version 0.13.0. Contributors: https://github.com/freedoom/freedoom/blob/master/CREDITS
@@ -62,3 +63,68 @@ FREESOUND, all CC0 1.0 (collected in npm com.mavrodiev.asset-library 1.4.0):
 Placeholder voices (audio/placeholder): Kokoro-82M, by hexgrad (Apache 2.0), through kokoro-onnx (MIT). Till each line's recorded.
 
 chant.mp3: made here by scripts/chant.py from Kokoro's voices (hexgrad/Kokoro-82M, Apache 2.0).
+
+THE DINOTANKS (level 4: audio/dinotanks.bin, made by scripts/dinotanks.py): layered from these recordings, cut, slowed or sped up, filtered
+and put in a room. FREESOUND, all CC0 1.0, each checked on its own page on 2027-01-02:
+  lauramellis: https://freesound.org/people/lauramellis/sounds/263115/ (Tiger Roar (Louisville Zoo))
+  D.jones: https://freesound.org/people/D.jones/sounds/527844/ (Alligator Growls 02.wav)
+  D.jones: https://freesound.org/people/D.jones/sounds/527845/ (Elephant Trumpets Growls.flac)
+  ikbenraar: https://freesound.org/people/ikbenraar/sounds/819668/ (Elephant sound)
+  Nivatius: https://freesound.org/people/Nivatius/sounds/519594/ (Bison bellowing - Yellowstone National Park)
+  black_trillium: https://freesound.org/people/black_trillium/sounds/397236/ (Horse Snort.wav)
+  JarredGibb: https://freesound.org/people/JarredGibb/sounds/233177/ (Pig - Grunt and Squeal 4 - 96kHz.wav)
+  kyles: https://freesound.org/people/kyles/sounds/637883/ (tractor idle engine motor close1.flac)
+  bruno.auzet: https://freesound.org/people/bruno.auzet/sounds/718409/ (Tractor engine working)
+  kyles: https://freesound.org/people/kyles/sounds/406194/ (dump truck engine work loud close pull away.wav)
+  qubodup: https://freesound.org/people/qubodup/sounds/187676/ (Driving Tank Engine.flac)
+  christerljung: https://freesound.org/people/christerljung/sounds/849062/ (tracks moving)
+  alienistcog: https://freesound.org/people/alienistcog/sounds/124397/ (chain-rattle-large.aif)
+  deerlord: https://freesound.org/people/deerlord/sounds/534853/ (MetalScrape_4.wav)
+  kyles: https://freesound.org/people/kyles/sounds/637161/ (auto car or van stop brake skid gravel short.flac)
+  SuperPhat: https://freesound.org/people/SuperPhat/sounds/396324/ (HeavyMachineGun.wav)
+  GrayJoy: https://freesound.org/people/GrayJoy/sounds/210102/ (Brass bullet shell casing drop onto concrete)
+  D31V228: https://freesound.org/people/D31V228/sounds/723999/ (Servo motor working)
+  bruno.auzet: https://freesound.org/people/bruno.auzet/sounds/538697/ (horse snort.wav)
+  TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/827111/ (Bovines - Cattle; Loud Bellow from Hereford Bull)
+  Breviceps: https://freesound.org/people/Breviceps/sounds/535810/ (Indian rhinoceros (Rhinoceros unicornis))
+  spurioustransients: https://freesound.org/people/spurioustransients/sounds/513565/ (Cow moo #8)
+  felix.blume: https://freesound.org/people/felix.blume/sounds/117795/ (Cows moo at 10m in an estancia of Tierra del fuego)
+  muri_kuri: https://freesound.org/people/muri_kuri/sounds/684188/ (whale song)
+  RebekahDay: https://freesound.org/people/RebekahDay/sounds/171945/ (LowWhalesong.wav)
+  cmp1: https://freesound.org/people/cmp1/sounds/759858/ (Hippopotamus Sounds)
+  felix.blume: https://freesound.org/people/felix.blume/sounds/499564/ (Sea Lion screaming in Caleta Portales (Chile))
+  Nivatius: https://freesound.org/people/Nivatius/sounds/519599/ (Grizzly Bear growl eating)
+  Diim_1: https://freesound.org/people/Diim_1/sounds/849186/ (Lobo Marino Grunendo - Growling Sea Lion)
+  tompallant: https://freesound.org/people/tompallant/sounds/257858/ (Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav)
+  Jofae: https://freesound.org/people/Jofae/sounds/352698/ (Angry Pig Oinking)
+  craigsmith: https://freesound.org/people/craigsmith/sounds/437960/ (G12-28-Seal Bark.wav)
+  Breviceps: https://freesound.org/people/Breviceps/sounds/456802/ (Kea screaming)
+  GrayEpic: https://freesound.org/people/GrayEpic/sounds/697363/ (Eagle s.mp3)
+  7h3_lark: https://freesound.org/people/7h3_lark/sounds/268580/ (Rattle_Snake.wav)
+  Jofae: https://freesound.org/people/Jofae/sounds/361470/ (Crow Caw)
+  sethlind: https://freesound.org/people/sethlind/sounds/332726/ (screaming monkey or bird.wav)
+  el_boss: https://freesound.org/people/el_boss/sounds/740195/ (Goose Hiss)
+  xoiziox: https://freesound.org/people/xoiziox/sounds/553374/ (Snake Hiss)
+  jahjahjahjah: https://freesound.org/people/jahjahjahjah/sounds/805297/ (goose honk)
+  qubodup: https://freesound.org/people/qubodup/sounds/162260/ (Railgun - Extremely LOUD Cannon)
+  weaveofkev: https://freesound.org/people/weaveofkev/sounds/396240/ (Welding_Electric Sparks.wav)
+  TRP: https://freesound.org/people/TRP/sounds/616992/ (210914 Thunder, crack, pretty close, bit of distance)
+  GaryQ: https://freesound.org/people/GaryQ/sounds/127845/ (Tank fire Mixed.wav)
+  craigsmith: https://freesound.org/people/craigsmith/sounds/675760/ (S16-18 Tesla coil sparking and humming.wav)
+  sammerz_: https://freesound.org/people/sammerz_/sounds/842933/ ([Loud] Camera Flash Charge-Up)
+  adeluc4: https://freesound.org/people/adeluc4/sounds/125326/ (camera flash charge.wav)
+  Jarusca: https://freesound.org/people/Jarusca/sounds/521377/ (Rocket Launch)
+  derplayer: https://freesound.org/people/derplayer/sounds/587173/ (firework_rocket_ignition.ogg)
+  qubodup: https://freesound.org/people/qubodup/sounds/840511/ (Rocket Launch)
+  NHMWretched: https://freesound.org/people/NHMWretched/sounds/151858/ (Missile firing fl.mp3)
+  Nox_Sound: https://freesound.org/people/Nox_Sound/sounds/560510/ (Explosion_Debris_Short_Stereo.wav)
+  unfa: https://freesound.org/people/unfa/sounds/231765/ (Tank Explosion)
+  deleted_user_1887925: https://freesound.org/people/deleted_user_1887925/sounds/132929/ (Explosion and Rubble/Debris)
+  qubodup: https://freesound.org/people/qubodup/sounds/859154/ (Loud Bang Crashing Metal Chunk Dropped in Metal Container)
+  Nox_Sound: https://freesound.org/people/Nox_Sound/sounds/569555/ (Foley_Impact_Metal_Long_Mono.wav)
+  SamsterBirdies: https://freesound.org/people/SamsterBirdies/sounds/587443/ (Scrap metal dropping / crashing)
+  aust_paul: https://freesound.org/people/aust_paul/sounds/30932/ (bullet ricochet.wav)
+  squareal: https://freesound.org/people/squareal/sounds/237375/ (Car Crash)
+  AuDRoger: https://freesound.org/people/AuDRoger/sounds/471192/ (metal crash 2.wav)
+  E-Audio: https://freesound.org/people/E-Audio/sounds/118243/ (Column Gear Select Up (mono).wav)
+  brunoboselli: https://freesound.org/people/brunoboselli/sounds/457294/ (Air (or steam) pressure release)
