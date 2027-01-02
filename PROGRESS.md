@@ -581,3 +581,4 @@ errors, real frame rate.
 - Jan 2: Remapped the harbour drive using OpenStreetMap via OSRM, added the map (M), Seaview industry, a divided highway and road clearance tests.
 - Level 4 harbour drive: render all direction and warning signs at device resolution with scene depth occlusion.
 - Level 4 harbour drive: rebuilt the station, Beehive, Thorndon blocks and regional stadium, with a slower look across the forecourt.
+- Jan 2: **level 4: drive the dinotanks from Wellington to Eastbourne** (his), on Codex's harbour road: its own entry in Start from. All the handling, guns and roars of the white room; rails, houses, lamp posts and the motorway's middle are solid, and the harbour's wet: you're put back. On your own the party follows. Nothing at the end yet (his). `js/harbour-course.js`, `course` in `js/hangar.js` and `js/hog.js`, `scripts/test-harbour.mjs`.

@@ -18,6 +18,20 @@ export function frame(d) {
   return (x = 0, y = 0, z = 0) => [p.x - f.z * x + f.x * z, h + y, p.z + f.x * x + f.z * z];
 }
 
+// How far out the flat ground goes either side of the middle of the road: inland to where the hill starts, seaward to where it
+// drops to the water (and how gently). harbour-course.js drives on the same numbers.
+export function shore(d) {
+  const w = width(d),
+    beach = blend(d, 1960, 2060) - blend(d, 2400, 2490) + blend(d, length - 480, length - 330);
+  const town = 1 - blend(d, 410, 530);
+  const foreshore = blend(d, 1880, 1990) - blend(d, 2970, 3110);
+  const hill = 1 - foreshore - town;
+  const industrial = blend(d, 2610, 2700) - blend(d, 3000, 3090);
+  const coast = w + 4 + beach * 23 + town * 36 + foreshore * 7 + 44 * industrial + 2 * Math.sin(d / 35);
+  const bank = 22 + town * 64 + foreshore * 42 + hill * (6 + 6 * Math.cos(d / 39));
+  return { w, beach, hill, coast, bank };
+}
+
 export function makeHarbour(scene, ps1) {
   let seed = 44;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -200,14 +214,7 @@ export function makeHarbour(scene, ps1) {
   // Continuous cross sections keep the tarmac, kerbs and shoreline joined.
   function section(d) {
     const p = frame(d),
-      w = width(d),
-      beach = blend(d, 1960, 2060) - blend(d, 2400, 2490) + blend(d, length - 480, length - 330);
-    const town = 1 - blend(d, 410, 530);
-    const foreshore = blend(d, 1880, 1990) - blend(d, 2970, 3110);
-    const hill = 1 - foreshore - town;
-    const industrial = blend(d, 2610, 2700) - blend(d, 3000, 3090);
-    const coast = w + 4 + beach * 23 + town * 36 + foreshore * 7 + 44 * industrial + 2 * Math.sin(d / 35);
-    const bank = 22 + town * 64 + foreshore * 42 + hill * (6 + 6 * Math.cos(d / 39));
+      { w, beach, hill, coast, bank } = shore(d);
     const crest = hill * (90 + 20 * Math.cos(d / 41) + 28 * Math.sin(d / 67)) + 36;
     return [
       [-bank - 185, crest * 0.53],

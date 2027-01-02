@@ -2,7 +2,7 @@
 // looking; the back wheels turn a little too; the handbrake lets go of them, so the back end comes round; it's on four soft springs, it slides, it flies, and it can go over (and gets itself up).
 // No three.js scene, no clock: step(dt, { throttle, look, brake }). Weights and distances are in metres and seconds. The numbers are Claude's, by feel, NOT approved.
 import { Quaternion, Vector3 } from 'three';
-import { ROOM, height, shove } from './proving.js';
+import { PROVING } from './proving.js';
 
 export const HOG = {
   top: 31, back: 12, go: 13, stop: 24, coast: 3.2, // m/s, m/s and m/s²
@@ -18,8 +18,9 @@ const MID = 1.15; // (how high the middle of its weight is)
 
 export class Hog {
   // size: how wide, how high, how long
-  constructor({ x: w, y: tall, z: long }, x = 0, z = 0) {
-    Object.assign(this, { w, tall, long });
+  // course: what it's driving on (proving.js PROVING, harbour-course.js HARBOUR): height(x, z, y), shove(x, z, y, radius), bounds
+  constructor({ x: w, y: tall, z: long }, x = 0, z = 0, course = PROVING) {
+    Object.assign(this, { w, tall, long, course });
     (this.hw = Math.max(1.35, w * 0.4)), (this.hl = clamp(long * 0.27, 2.1, 2.9));
     this.p = V(), this.v = V(), this.q = new Quaternion(), this.spin = V();
     const [b, h, d] = [w, 2.6, Math.min(long, 7.5)];
@@ -28,7 +29,7 @@ export class Hog {
     this.put(x, z);
   }
   put(x, z, yaw = 0) {
-    this.p.set(x, height(x, z) + MID, z), this.v.set(0, 0, 0), this.spin.set(0, 0, 0), this.q.setFromAxisAngle(Y, yaw);
+    this.p.set(x, this.course.height(x, z) + MID, z), this.v.set(0, 0, 0), this.spin.set(0, 0, 0), this.q.setFromAxisAngle(Y, yaw);
     Object.assign(this, { steer: 0, speed: 0, side: 0, down: 4, over: 0, rise: 0, drift: 0, hit: 0, air: 0 });
     return this;
   }
@@ -41,7 +42,7 @@ export class Hog {
   }
 
   step(dt, { throttle = 0, look = null, brake = false } = {}) {
-    const { p, v, q, spin, I } = this;
+    const { p, v, q, spin, I } = this, { height, shove, bounds: ROOM } = this.course;
     up.set(0, 1, 0).applyQuaternion(q), fw.set(0, 0, 1).applyQuaternion(q);
     const going = v.dot(fw), fast = clamp(Math.abs(going) / HOG.top, 0, 1);
     // round to where you're looking
@@ -103,6 +104,12 @@ export class Hog {
     this.hit = 0;
     const out = shove(p.x, p.z, p.y - MID + 0.2, this.hw + 0.9);
     if (out) this.bump(...out);
+    // (and its nose and its tail, which swing it round as well)
+    fw.set(0, 0, 1).applyQuaternion(q);
+    for (const e of [0.34, -0.34]) {
+      const [ax, az] = [fw.x * e * this.long, fw.z * e * this.long], o = shove(p.x + ax, p.z + az, p.y - MID + 0.2, this.hw + 0.2);
+      if (o) this.bump(...o), (spin.y += clamp((az * o[0] - ax * o[1]) * 0.35, -0.5, 0.5));
+    }
     const m = this.hw + 1.6;
     if (p.x < ROOM.x0 + m) this.bump(ROOM.x0 + m - p.x, 0);
     if (p.x > ROOM.x1 - m) this.bump(ROOM.x1 - m - p.x, 0);

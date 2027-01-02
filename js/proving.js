@@ -59,3 +59,13 @@ export function shove(x, z, y, radius) {
 }
 // What there is to shoot at: x, z
 export const TARGETS = [[-20, 60], [20, 60], [0, 72], [-38, 76], [44, 84], [70, 92], [-72, 92], [-60, 120], [-104, 76], [74, 128], [20, 120], [-10, 130], [-34, 160], [0, 190], [60, 156], [100, 110], [102, 170], [-96, 150], [-86, 180], [30, 186]];
+
+// All of that, as a place to drive (hog.js, hangar.js): which way's out of it, where the tanks stand, and where you start
+const LINE = [1, 0, 6, 3, 4, 7, 5, 2]; // (as they go together, from her right hand to her left)
+export const PROVING = {
+  name: 'room', bounds: ROOM, height, shove, targets: TARGETS,
+  park: (seat) => [(LINE.indexOf(seat) - 3.5) * 8.2, -9, 0],
+  home: (n) => [(n - 3.5) * 1.7, 17, Math.PI],
+  // (the rest of the party, on your own)
+  idle: (i) => [(i - 3) * 5.4 + (i % 2), 7.5 + 2.6 * ((i * 5) % 3), Math.PI + Math.sin(i * 7)],
+};

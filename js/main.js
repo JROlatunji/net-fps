@@ -157,8 +157,8 @@ const ui = new UI({
 });
 // Where a game you start or host begins (the Groom, Dec 25: “somewhat hidden but not a secret”): the line at the bottom of the main menu.
 // [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
-const brideStarts = [['The beginning', -1], ['Combine replay', -2], ['Walk & jump tutorial', -3], ['Boss fight', -4]];
-if (level4) CP = params.get('mode') === 'combine' ? -2 : params.get('mode') === 'lesson' ? -3 : params.get('mode') === 'fight' ? -4 : -1;
+const brideStarts = [['The beginning', -1], ['Wellington to Eastbourne', -5], ['Combine replay', -2], ['Walk & jump tutorial', -3], ['Boss fight', -4]];
+if (level4) CP = params.get('mode') === 'combine' ? -2 : params.get('mode') === 'lesson' ? -3 : params.get('mode') === 'fight' ? -4 : params.get('mode') === 'harbour' ? -5 : -1;
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], [HEAP, 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
@@ -180,7 +180,7 @@ function startFrom(level, cp) {
   soundtrack();
   // (in the address too, so it's the same if you reload, or send it to somebody)
   const url = new URL(location.href);
-  for (const [k, v] of [['mode', level4 ? (cp === -2 ? 'combine' : cp === -3 ? 'lesson' : cp === -4 ? 'fight' : null) : null], ['level', level4 ? 4 : level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+  for (const [k, v] of [['mode', level4 ? (cp === -2 ? 'combine' : cp === -3 ? 'lesson' : cp === -4 ? 'fight' : cp === -5 ? 'harbour' : null) : null], ['level', level4 ? 4 : level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   showStarts();
 }
@@ -200,7 +200,7 @@ function showStarts() {
     }
     if (level.level4) {
       const notes = Object.assign(document.createElement('p'), { className: 'field-hint',
-        textContent: 'Draft playtest · Solo starts at your selection. Co-op combines the crew for the boss fight. Bots fill empty seats. The Wellington journey is still in planning.' });
+        textContent: 'Draft playtest · Solo starts at your selection. Co-op starts in the white room, or on the road from Wellington if that’s picked. Bots fill empty seats.' });
       return [h, row, notes];
     }
     return [h, row];

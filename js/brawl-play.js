@@ -192,7 +192,8 @@ export function playFight(view) {
       $('limb-touch').hidden=(!IS_TOUCH && !view.boss) || phase!=='fight' || guestPause;
       pauseButton.hidden=!IS_TOUCH;
       action('quit').hidden=!(lobby || guestPause || phase==='paused');
-      action('play').hidden=!lobby || room.guest;
+      // (the road to Eastbourne's only a drive, so far)
+      action('play').hidden=!lobby || room.guest || Boolean(view.hangar?.course.along);
       action('resume').hidden=!guestPause && (room.guest || phase!=='paused');
       $('room').textContent=room.code;
       $('result').textContent=phase==='paused' || guestPause ? 'Paused' : '';
@@ -281,6 +282,7 @@ export function playFight(view) {
       if(phase==='lobby')return view.hangar.frame(now);
       view.hangar.leave();
       view.hangar=null;
+      view.resize();
     }
     if (!lastDraw || draw.some((v,i)=>v!==lastDraw[i])) arena.draw(state,title,room.mine);
     if(phase==='fight')markers(state.inputs,room.mine,room.occupied);

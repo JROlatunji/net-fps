@@ -25,6 +25,7 @@ export class Room {
     this.spots=Array(8).fill(null);
     this.rides=Array(8).fill(null);
     this.lobby=false;
+    this.course='room'; // or 'harbour': the road to Eastbourne
     this.mine=order[0];
     this.code='';
     this.guest=false;
@@ -134,7 +135,7 @@ export class Room {
     return all;
   }
   publish(state) {
-    if(this.integrated)state={...state,level:4,pilots:this.pilots,...(this.lobby?{aboard:this.aboard,spots:this.spots,rides:this.rides}:{})};
+    if(this.integrated)state={...state,level:4,pilots:this.pilots,course:this.course,...(this.lobby?{aboard:this.aboard,spots:this.spots,rides:this.rides}:{})};
     for (const [c,m] of this.members) send(c,{...state,mine:m.seat,occupied:this.occupied});
   }
   close() {
