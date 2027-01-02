@@ -36,7 +36,7 @@ if (url) {
   const menu = (p, a) => p.evaluate((a) => document.querySelector(`#menus [data-action="${a}"]`).click(), a);
   const H = (p, f, a) => p.evaluate(`(${f})(__game.level4.hangar, ${JSON.stringify(a ?? null)})`);
   // stand them in front of that tank, then run at it as anybody would
-  const front = (p, seat) => H(p, (h, seat) => { const w = h.walkers.get(h.room.pilots[h.room.mine]), t = h.tanks[seat]; (w.x = t.root.position.x + 0.3), (w.z = t.root.position.z + t.size.z / 2 + 2); }, seat);
+  const front = (p, seat) => H(p, (h, seat) => { const w = h.walkers.get(h.room.pilots[h.room.mine]), t = h.tanks[seat], a = t.hog.heading, far = t.size.z / 2 + 2; (w.x = t.root.position.x + Math.sin(a) * far), (w.z = t.root.position.z + Math.cos(a) * far), (w.y = h.course.height(w.x, w.z)); }, seat);
   const solo = async () => {
     const p = await open(false);
     await menu(p, 'play'), await menu(p, 'solo');
@@ -147,7 +147,7 @@ if (url) {
     const on = (d, side = 0) => H(h, (x, [d, side]) => { const [a, b, yaw] = x.course.at(d), { hog } = x.tanks[6]; hog.put(a - Math.cos(yaw) * side, b + Math.sin(yaw) * side, yaw), x.aimAt(yaw, 0.1); }, [d, side]);
     await on(420), await h.waitForFunction(() => __game.level4.hangar.tanks.every((t) => __game.level4.hangar.course.along(t.hog.p) > 200));
     await shot(h, 'road');
-    await on(2200, 55), await h.waitForFunction(() => { const x = __game.level4.hangar, { hog } = x.tanks[6]; return x.course.along(hog.p) > 2150 && hog.p.y > 3; });
+    await on(2270, 250), await h.waitForFunction(() => { const x = __game.level4.hangar, { hog } = x.tanks[6]; return x.course.along(hog.p) > 2200 && hog.p.y > 3; });
     await on(4225), await h.keyboard.down('w'), await h.waitForFunction(() => __game.level4.hangar.course.along(__game.level4.hangar.tanks[6].hog.p) > 4255), await h.waitForTimeout(5000);
     assert.ok(await h.evaluate(() => __game.level4.hangar.on && !__game.level4.story)), await h.keyboard.up('w'), await shot(h, 'eastbourne');
     // (Esc: it all stops, and whose map it was is in there, and nowhere else)

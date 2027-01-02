@@ -31,6 +31,7 @@ const soft = T.MathUtils.smoothstep, clamp = T.MathUtils.clamp, TAU = Math.PI * 
 const EYE = 1.62, HANDS = 1; // (HANDS: the layer your own are drawn in, over everything, as game.js has it)
 const TICK = 1 / 120;
 const RUN = 8.5, JUMP = 6.6, FALL = 18, HOP = 0.9, SWEEP = 1.5;
+const LANES = [-0.5, 0.5, -1, 1, 0, -0.75, 0.75]; // (which part of the road each of them keeps to, following you)
 const UP = V(0, 1, 0), ACROSS = V(1, 0, 0), _v = V(), _q = new T.Quaternion();
 const clean = (s) => s.replace(/\W/g, '');
 
@@ -467,10 +468,10 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
 
   // On your own, on the road: everybody gets in once you're off, and comes along behind, a bit apart. Too far back, or stuck, and they catch up while you're not looking
   function follow(t, lead, dt) {
-    const { hog } = t, n = bots.findIndex((b) => b.seat === t.seat), d = course.along(hog.p), front = course.along(lead.hog.p), q = course.steer(hog, { behind: front - 15 * (n + 1), pace: Math.max(0, lead.hog.speed), lane: [-1, 1, 0][n % 3] });
+    const { hog } = t, n = bots.findIndex((b) => b.seat === t.seat), d = course.along(hog.p), front = course.along(lead.hog.p), q = course.steer(hog, { behind: front - 14 - 7 * n, pace: Math.max(0, lead.hog.speed), lane: LANES[n] });
     t.stuck = q.throttle > 0.2 && Math.abs(hog.speed) < 1 ? (t.stuck ?? 0) + dt : 0;
     if (front - d > 150 || (t.stuck > 4 && front - d > 45)) {
-      const [x, z, yaw] = course.at(Math.max(12, front - 62 - 13 * n));
+      const [x, z, yaw] = course.at(Math.max(12, front - 62 - 9 * n), LANES[n]);
       hog.put(x, z, yaw), hog.v.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(Math.max(0, lead.hog.speed)), (t.stuck = 0);
     } else if (t.stuck > 1.5) q.throttle = -1;
     (t.press = q.brake ? 2 : 0), (t.aim = t.aim.map((v) => v * 0.95));

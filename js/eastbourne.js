@@ -3,13 +3,41 @@ import * as T from 'three';
 import { FINE } from './ps1.js';
 import { knots } from './harbour-road.js';
 
-const curve = new T.CatmullRomCurve3(knots.map(([x, z]) => new T.Vector3(x, 0, z)));
-curve.arcLengthDivisions = 3000;
-export const length = curve.getLength();
 const clamp = T.MathUtils.clamp;
 const blend = (d, a, b) => T.MathUtils.smoothstep(d, a, b);
+// Three times as wide as it really is, for eight tanks abreast (the Groom, Jan 2: “even though it's not accurate”), so the
+// mapped line is eased: no bend's tighter than the road is wide, round Point Howard most of all, and the two arenas are on
+// straights. Then it's stretched, to be as long as it was.
+const WIDER = 3;
+const through = (points) => Object.assign(new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, 0, z))), { arcLengthDivisions: 3000 });
+export const length = through(knots).getLength();
+function ease(points, most, from, to) {
+  const n = points.length - 1;
+  return points.map(([x, z], i) => {
+    const d = (i / n) * length, s = most * clamp(Math.min((d - from) / 120, (to - d) / 120), 0, 1);
+    if (s < 0.05) return [x, z];
+    let a = 0, b = 0, sum = 0;
+    for (let j = -Math.ceil(s * 3); j <= Math.ceil(s * 3); j++) {
+      const [u, v] = points[clamp(i + j, 0, n)], g = Math.exp((-j * j) / (2 * s * s));
+      a += u * g, b += v * g, sum += g;
+    }
+    return [a / sum, b / sum];
+  });
+}
+const eased = ease(ease(ease(knots, 8, 2980, 3560), 3, 0, length), 5, 1850, 3100);
+const stretch = length / through(eased).getLength();
+const curve = through(eased.map(([x, z]) => [x * stretch, z * stretch]));
 const bridge = (d) => blend(d, 2490, 2540) - blend(d, 2600, 2660);
-export const width = (d) => 10 - 3 * blend(d, 1890, 2010) - 1.7 * blend(d, 2980, 3110);
+// (how far from the middle of it to the edge: as it was mapped, and as it is)
+const narrow = (d) => 10 - 3 * blend(d, 1890, 2010) - 1.7 * blend(d, 2980, 3110);
+export const width = (d) => narrow(d) * WIDER;
+// Open ground on the harbour side, to drive about on (his: at least two): from, to, and how far out. harbour-course.js puts
+// what's on it there
+export const YARDS = [
+  { name: 'containers', from: 960, to: 1420, out: 170, color: 0x8b8f99 },
+  { name: 'beach', from: 2075, to: 2468, out: 170, color: 0xdabb82 },
+];
+export const yard = (d) => YARDS.reduce((sum, y) => sum + y.out * (blend(d, y.from, y.from + 45) - blend(d, y.to - 45, y.to)), 0);
 export function frame(d) {
   const t = clamp(d / length, 0, 1),
     p = curve.getPointAt(t),
@@ -21,7 +49,7 @@ export function frame(d) {
 // How far out the flat ground goes either side of the middle of the road: inland to where the hill starts, seaward to where it
 // drops to the water (and how gently). harbour-course.js drives on the same numbers.
 export function shore(d) {
-  const w = width(d),
+  const w = narrow(d),
     beach = blend(d, 1960, 2060) - blend(d, 2400, 2490) + blend(d, length - 480, length - 330);
   const town = 1 - blend(d, 410, 530);
   const foreshore = blend(d, 1880, 1990) - blend(d, 2970, 3110);
@@ -29,10 +57,23 @@ export function shore(d) {
   const industrial = blend(d, 2610, 2700) - blend(d, 3000, 3090);
   const coast = w + 4 + beach * 23 + town * 36 + foreshore * 7 + 44 * industrial + 2 * Math.sin(d / 35);
   const bank = 22 + town * 64 + foreshore * 42 + hill * (6 + 6 * Math.cos(d / 39));
-  return { w, beach, hill, coast, bank };
+  const more = width(d) - w;
+  return { w: width(d), beach, hill, coast: coast + more + yard(d), bank: bank + more, yard: yard(d) };
+}
+
+// Everything that's drawn is put where it was on the narrow road: this is that, moved out to either side of the wide one, and
+// beyond the open ground on the harbour's
+function drawn(d) {
+  const p = frame(d), w = narrow(d), more = width(d) - w, out = yard(d);
+  return (x = 0, y = 0, z = 0) => p(Math.abs(x) < w - 1e-6 ? x * WIDER : x < 0 ? x - more : x + more + out, y, z);
 }
 
 export function makeHarbour(scene, ps1) {
+  const real = { frame, width };
+  return harbour(scene, ps1, real, drawn, narrow);
+}
+// (frame and width are the narrow road's in here)
+function harbour(scene, ps1, real, frame, width) {
   let seed = 44;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const pick = (a) => a[Math.floor(rand() * a.length)];
@@ -189,6 +230,13 @@ export function makeHarbour(scene, ps1) {
     box(x, 0.045, z, 1 + rand() * 11, 0.02, 0.25 + rand() * 0.55, pick([0x87dada, 0x50b9ca, 0x2d93b0]));
   }
   // Harbour ferry with twin stacks, windows and a red waterline.
+  const ashore = (x, z) => {
+    for (const y of YARDS) for (let d = y.from; d <= y.to; d += 20) {
+      const [a, , b] = real.frame(d)(), [u, , v] = real.frame(d)(1), side = (x - a) * (u - a) + (z - b) * (v - b), along = (x - a) * (b - v) + (z - b) * (u - a);
+      if (side > -60 && side < real.width(d) + yard(d) + 90 && Math.abs(along) < 40) return true;
+    }
+    return false;
+  };
   for (const [x, z] of [
     [560, -380],
     [1690, -300],
@@ -206,6 +254,7 @@ export function makeHarbour(scene, ps1) {
     const x = 570 + rand() * 1370,
       z = -30 - rand() * Math.min(910, x * 0.62),
       h = 6 + rand() * 12;
+    if (ashore(x, z)) continue;
     box(x, 0, z, 6, 1, 3, dark);
     tri([x, 1, z], [x, h, z], [x + 4, 2, z + 3], white);
     tri([x - 0.4, 1, z], [x - 0.4, h * 0.8, z], [x - 3, 2, z - 2], i % 4 ? white : red);
@@ -213,8 +262,8 @@ export function makeHarbour(scene, ps1) {
   flush();
   // Continuous cross sections keep the tarmac, kerbs and shoreline joined.
   function section(d) {
-    const p = frame(d),
-      { w, beach, hill, coast, bank } = shore(d);
+    const p = real.frame(d),
+      { w, beach, hill, coast, bank, yard: open } = shore(d);
     const crest = hill * (90 + 20 * Math.cos(d / 41) + 28 * Math.sin(d / 67)) + 36;
     return [
       [-bank - 185, crest * 0.53],
@@ -224,21 +273,26 @@ export function makeHarbour(scene, ps1) {
       [-w - 2, 0],
       [-w, 0],
       [w, 0],
-      [w + 2, 0],
+      [w + open, 0],
+      [w + open + 2, 0],
       [coast, 0],
       [coast + 2 + beach * 19, -13],
     ].map(([x, y]) => {
       // Deep folds in the eastern bays share one ridgeline inland.
-      if (d > 3070 && x < -36) {
+      if (d > 3070 && x < -47) {
         const b = blend(d, 3070, 3130);
         const a = p(x, y);
-        a[0] = T.MathUtils.lerp(a[0], 2230 - x, b);
+        a[0] = T.MathUtils.lerp(a[0], RIDGE - x, b);
         a[2] = T.MathUtils.lerp(a[2], (d - 3070) * 0.82 - 690, b);
         return a;
       }
       return p(x, y);
     });
   }
+  // (clear of the furthest inland the road gets)
+  let RIDGE = -Infinity;
+  for (let d = 3070; d < length; d += 10) RIDGE = Math.max(RIDGE, real.frame(d)(-60)[0]);
+  RIDGE -= 50;
   let last = section(0);
   for (let i = 1; i <= Math.ceil(length / 5); i++) {
     const d = Math.min(length, i * 5),
@@ -251,38 +305,34 @@ export function makeHarbour(scene, ps1) {
       0x91a258,
       0xbbb6a8,
       0x474958,
+      YARDS.find((y) => d >= y.from && d <= y.to + 5)?.color ?? 0xbcb6a2,
       0xbcb6a2,
       sand ? 0xdabb82 : 0x888979,
       sand ? 0xe9c993 : 0x575667,
     ];
-    for (let k = 0; k < 9; k++) {
-      if (d >= 2540 && d <= 2600 && (k < 4 || k > 6)) continue;
+    for (let k = 0; k < 10; k++) {
+      if (d >= 2540 && d <= 2600 && (k < 4 || k > 7)) continue;
       const shade = () => (k < 3 ? 0.77 + 0.16 * Math.sin(d / 22 + k) + rand() * 0.14 : 1);
       tri(last[k], last[k + 1], row[k], colors[k], shade());
       tri(row[k], last[k + 1], row[k + 1], colors[k], shade());
     }
     const stripe = (x, dx, c, y = 0.045) =>
-      quad(frame(d - 5)(x - dx, y), frame(d - 5)(x + dx, y), frame(d)(x + dx, y), frame(d)(x - dx, y), c);
-    const w = width(d);
+      quad(real.frame(d - 5)(x - dx, y), real.frame(d - 5)(x + dx, y), real.frame(d)(x + dx, y), real.frame(d)(x - dx, y), c);
+    const w = real.width(d), lanes = Math.round(w / 6.5);
     for (const s of [-1, 1]) {
-      stripe(s * (w - 0.5), 0.105, white);
-      if (d < 440 || d > 1920) {
-        if (d > 3090) stripe(s * 0.15, 0.065, yellow);
-        else if (i % 2 && s === 1) stripe(0, 0.11, white);
-      } else {
-        stripe(s * 0.63, 0.09, white);
-      }
-      if (d < 1940 && i % 2) stripe((s * w) / 2, 0.1, white);
+      stripe(s * (w - 0.8), 0.16, white);
+      if (d > 3090) stripe(s * 0.3, 0.12, yellow);
+      else stripe(s * 0.5, 0.14, d > 440 && d < 1920 ? yellow : white);
+      if (i % 2) for (let k = 1; k < lanes; k++) stripe((s * w * k) / lanes, 0.13, white);
     }
     last = row;
     if (i % 60 === 0) flush();
   }
   flush();
-  // Divided motorway and SH2, with reflective posts on the median.
-  for (let d = 440; d < 1920; d += 5) {
-    at = frame(d);
-    box(0, -0.22, 0, 0.53, 1.05, 5.25, 0xaaa699);
-    if (d % 20 === 0) box(0, 0.8, 0, 0.53, 0.14, 0.26, yellow);
+  // (There was a barrier up the middle of the motorway. Eight tanks abreast want all of it, so it's only studs now.)
+  for (let d = 440; d < 1920; d += 20) {
+    at = real.frame(d);
+    box(0, 0, 0, 0.3, 0.07, 0.5, yellow);
   }
   // The Esplanade side streets and Seaview's industrial frontage.
   for (const d of [2055, 2148, 2245, 2340, 2430, 2670, 2720, 2790, 2900]) {
@@ -585,10 +635,10 @@ export function makeHarbour(scene, ps1) {
   // The inside of Point Howard doubles back on itself. Check the other
   // side of the headland too before placing a tree or rock.
   const headland = [];
-  for (let d = 3080; d < 3370; d += 2) headland.push(frame(d)());
+  for (let d = 3080; d < 3370; d += 2) headland.push(real.frame(d)());
   function clearOfRoad(x, z, r) {
     const [a, , b] = at(x, 0, z);
-    return headland.every(([u, , v]) => Math.hypot(a - u, b - v) > r + 7);
+    return headland.every(([u, , v]) => Math.hypot(a - u, b - v) > r + real.width(3200) + 2);
   }
   const warnings = [];
   for (let d = 12; d < length; d += 8) {
@@ -598,15 +648,19 @@ export function makeHarbour(scene, ps1) {
     if (d < 425 || (d > 2010 && d < 2470) || d > 3900) {
       if (d % 32 === 12 && d > 30)
         for (const s of [-1, 1]) {
-          box(s * (w + 1), 0, 0, 0.2, 8, 0.2, dark);
-          box(s * w, 8, 0, 2.3, 0.22, 0.35, dark);
-          box(s * (w - 1), 7.8, 0, 1, 0.22, 0.5, white);
+          // (from its own post, and not from the middle of the road, or its arm's as long as the beach)
+          const p = real.frame(d), post = s * (real.width(d) + 1 + (s > 0 ? yard(d) : 0));
+          at = (x, y, z) => p(post + x, y, z);
+          box(0, 0, 0, 0.3, 11, 0.3, dark);
+          box(-s * 1.6, 11, 0, 3.6, 0.3, 0.4, dark);
+          box(-s * 3, 10.75, 0, 1.4, 0.26, 0.6, white);
+          at = frame(d);
         }
       if (d % 24 === 4 && Math.abs(d - 4250) > 15) {
-        pohutukawa(w + 3, 0, 0);
+        pohutukawa(w + 6.4, 0, 0); // (its branches clear of the road)
         // Broken shadows across the seaward shoulder.
         const shade = new T.Mesh(new T.CircleGeometry(1, 8), shadow);
-        shade.position.set(...at(w - 1, 0.085, 0));
+        shade.position.set(...at(w + 3, 0.085, 0));
         shade.rotation.x = -Math.PI / 2;
         shade.scale.set(4, 2.5, 1);
         scene.add(shade);
@@ -671,10 +725,11 @@ export function makeHarbour(scene, ps1) {
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
     const m = addSign(new T.PlaneGeometry(12, 3), { map });
-    m.position.set(...at(0, 8, 0));
-    m.lookAt(...at(0, 8, -1));
-    for (const s of [-1, 1]) box(s * (width(d) + 1), 0, 0, 0.35, 9, 0.35, dark);
-    box(0, 8, 0.3, width(d) * 2 + 2, 0.5, 0.4, dark);
+    m.scale.setScalar(1.7);
+    m.position.set(...at(0, 9.4, 0));
+    m.lookAt(...at(0, 9.4, -1));
+    for (const s of [-1, 1]) box(s * (width(d) + 1), 0, 0, 0.5, 9.8, 0.5, dark);
+    box(0, 9.3, 0.3, width(d) * 2 + 2, 0.5, 0.4, dark);
   }
   sign(108, 'Aotea Quay');
   sign(812, 'SH2   Hutt');

@@ -23,8 +23,40 @@ export const RAMPS = [
   { x: 66, z: 180, yaw: -Math.PI / 2, w: 14, l: 18, h: 6 },
 ].map((r) => ({ ...r, s: Math.sin(r.yaw), c: Math.cos(r.yaw) }));
 const STEP = 1.5; // m: any more than this over you's a wall, not a floor
-const local = (r, x, z) => { const [dx, dz] = [x - r.x, z - r.z]; return [dx * r.c - dz * r.s, dx * r.s + dz * r.c]; };
-const top = (r, f) => (r.flat ? r.h : (r.h * (f + r.l / 2)) / r.l);
+// A list of those, as something to drive on: over(x, z, y, h) how high it is there, for something at y, if the ground's at h; shove: out of whatever it's run into the side of. y: what it's stood on
+export function raised(list) {
+  const all = list.map((r) => ({ y: 0, ...r, s: Math.sin(r.yaw), c: Math.cos(r.yaw) }));
+  const local = (r, x, z) => { const [dx, dz] = [x - r.x, z - r.z]; return [dx * r.c - dz * r.s, dx * r.s + dz * r.c]; };
+  const top = (r, f) => r.y + (r.flat ? r.h : (r.h * (f + r.l / 2)) / r.l);
+  return {
+    all,
+    over(x, z, y, h) {
+      for (const r of all) {
+        if (Math.abs(x - r.x) > 30 || Math.abs(z - r.z) > 30) continue;
+        const [a, f] = local(r, x, z);
+        if (Math.abs(a) > r.w / 2 || Math.abs(f) > r.l / 2) continue;
+        const t = top(r, f);
+        if (t > h && t - y < STEP) h = t;
+      }
+      return h;
+    },
+    shove(x, z, y, radius) {
+      for (const r of all) {
+        if (Math.abs(x - r.x) > 34 || Math.abs(z - r.z) > 34) continue;
+        const [a, f] = local(r, x, z), [na, nf] = [Math.max(-r.w / 2, Math.min(r.w / 2, a)), Math.max(-r.l / 2, Math.min(r.l / 2, f))];
+        if (top(r, nf) - y < STEP) continue;
+        let [da, df] = [a - na, f - nf], d = Math.hypot(da, df);
+        if (d >= radius) continue;
+        if (d < 1e-4) { const [x1, z1] = [r.w / 2 - Math.abs(a), r.l / 2 - Math.abs(f)]; x1 < z1 ? ((da = Math.sign(a) || 1), (df = 0), (d = -x1)) : ((df = Math.sign(f) || 1), (da = 0), (d = -z1)); }
+        else (da /= d), (df /= d);
+        const k = radius - d;
+        return [(da * r.c + df * r.s) * k, (-da * r.s + df * r.c) * k];
+      }
+      return null;
+    },
+  };
+}
+const ramps = raised(RAMPS);
 
 export function floor(x, z) {
   const u = Math.max(0, Math.min(COLS - 1e-6, (x - ROOM.x0) / CELL)), v = Math.max(0, Math.min(ROWS - 1e-6, (z - ROOM.z0) / CELL));
@@ -33,30 +65,9 @@ export function floor(x, z) {
   return a >= b ? p + (q - p) * a + (r - q) * b : p + (r - s) * a + (s - p) * b; // (as the mesh is cut: hangar.js)
 }
 // How high it is there, for something that's at y (or from above)
-export function height(x, z, y = Infinity) {
-  let h = floor(x, z);
-  for (const r of RAMPS) {
-    const [a, f] = local(r, x, z);
-    if (Math.abs(a) > r.w / 2 || Math.abs(f) > r.l / 2) continue;
-    const t = top(r, f);
-    if (t > h && t - y < STEP) h = t;
-  }
-  return h;
-}
+export const height = (x, z, y = Infinity) => ramps.over(x, z, y, floor(x, z));
 // Out of whatever it's run into the side of: [dx, dz], or nothing
-export function shove(x, z, y, radius) {
-  for (const r of RAMPS) {
-    const [a, f] = local(r, x, z), [na, nf] = [Math.max(-r.w / 2, Math.min(r.w / 2, a)), Math.max(-r.l / 2, Math.min(r.l / 2, f))];
-    if (top(r, nf) - y < STEP) continue;
-    let [da, df] = [a - na, f - nf], d = Math.hypot(da, df);
-    if (d >= radius) continue;
-    if (d < 1e-4) { const [x1, z1] = [r.w / 2 - Math.abs(a), r.l / 2 - Math.abs(f)]; x1 < z1 ? ((da = Math.sign(a) || 1), (df = 0), (d = -x1)) : ((df = Math.sign(f) || 1), (da = 0), (d = -z1)); }
-    else (da /= d), (df /= d);
-    const k = radius - d;
-    return [(da * r.c + df * r.s) * k, (-da * r.s + df * r.c) * k];
-  }
-  return null;
-}
+export const shove = ramps.shove;
 // What there is to shoot at: x, z
 export const TARGETS = [[-20, 60], [20, 60], [0, 72], [-38, 76], [44, 84], [70, 92], [-72, 92], [-60, 120], [-104, 76], [74, 128], [20, 120], [-10, 130], [-34, 160], [0, 190], [60, 156], [100, 110], [102, 170], [-96, 150], [-86, 180], [30, 186]];
 
