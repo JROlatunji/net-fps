@@ -69,6 +69,8 @@ if (url) {
     await p.waitForFunction(() => __game.level4.hangar.guns.stands[0].hp <= 0), await p.evaluate(() => (__game.level4.hangar.grip.mouse = false));
     // (its engine's going, up through the gears, and its roar's its own: js/tank-sound.js)
     assert.ok(await H(p, (h) => h.tanks[3].motor?.E.rev > 0 && h.sounds().ctx.state === 'running'));
+    // (and the driving song's going: js/drive-music.js)
+    await p.waitForFunction(() => __game.level4.hangar.song()?.playing);
     await p.keyboard.press('q'), await T(3, (t) => t.roar > 0.2 && t.roar < 1), await shot(p, 'roar');
     assert.ok(await H(p, (h) => h.sounds().roaring.has(3)));
     // out of that one, and into another
@@ -79,7 +81,10 @@ if (url) {
     assert.ok(await H(p, (h) => !h.tanks[3].motor && h.tanks[7].motor));
     await front(p, 7);
     // (Esc for your pointer, and Play's still there to press)
-    await p.evaluate(() => document.exitPointerLock()), await p.waitForSelector('#hangar .esc'), await shot(p, 'esc-room'), await p.click('[data-go]');
+    await p.evaluate(() => document.exitPointerLock()), await p.waitForSelector('#hangar .esc'), await shot(p, 'esc-room');
+    // (and while that's up, not a sound out of any of them: js/tank-sound.js hush())
+    await p.waitForTimeout(400), assert.ok(await H(p, (h) => h.sounds().bus.gain.value < 0.02 && !h.song().playing), 'the tanks and the song go quiet while it is paused');
+    await p.click('[data-go]');
     await p.waitForFunction(() => __game.level4.hangar.tanks.filter((t) => t.k === 1).length >= 5), await shot(p, 'all');
     await p.waitForFunction(() => __game.level4.story && !__game.level4.hangar);
     const crew = await p.evaluate(() => __game.level4.show.people.crew.map((c) => c.char));
@@ -156,7 +161,9 @@ if (url) {
     await h.waitForSelector('#hangar .esc'), assert.match(await h.locator('#hangar .esc').innerText(), /OpenStreetMap/), assert.equal(await h.getByText('OpenStreetMap').count(), 1), await shot(h, 'esc');
     await h.click('[data-back]'), await h.waitForSelector('#hangar .esc', { state: 'hidden' });
     await h.evaluate(() => document.exitPointerLock()), await h.waitForSelector('#hangar .esc');
+    const sounds = await h.evaluateHandle(() => __game.level4.hangar.sounds());
     await h.click('[data-quit]'), await h.waitForSelector('#start-at');
+    await h.waitForTimeout(400), assert.ok(await sounds.evaluate((s) => !s || s.bus.gain.value < 0.02), 'and none once you have quit');
     assert.ok(await h.evaluate(() => !__game.ps1.fine));
     // and with somebody who hadn't picked it
     for (const p of [g, h]) await menu(p, 'play'), await menu(p, 'coop');

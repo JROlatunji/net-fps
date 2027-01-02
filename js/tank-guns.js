@@ -14,7 +14,7 @@ const STAND = { w: 3, h: 3.6, hp: 5, back: 4 };
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const [_m, _p, _q, _s, _c, _v, Z] = [new T.Matrix4(), V(), new T.Quaternion(), V(), new T.Color(), V(), V(0, 0, 1)];
 
-// scene; kept: what'll be thrown away with it; flat, lambert: ways of making a material (hangar.js); near: everybody in a tank, to hit: () => [{ seat, p, r, hog }]; hear(name, level, rate, at)
+// scene; kept: what'll be thrown away with it; flat, lambert: ways of making a material (hangar.js); near: everybody in a tank, to hit: () => [{ seat, p, r, hog }]; hear(name, level, rate, at, whose)
 export function tankGuns({ course, scene, kept, flat, lambert, target, near, hear }) {
   const { height, bounds: ROOM } = course;
   const pool = (geo, mat, n) => { const m = new T.InstancedMesh(kept(geo), mat, n); (m.frustumCulled = false), (m.count = 0), kept(m), scene.add(m); m.setColorAt(0, _c.set(0xffffff)); return m; };
@@ -58,7 +58,7 @@ export function tankGuns({ course, scene, kept, flat, lambert, target, near, hea
     d.normalize();
     shots.push({ kind, seat, mine, p: from.clone(), v: d.multiplyScalar(K.speed), t: 0, from: from.clone() });
     ball(from, kind === 'chain' ? 0.55 : 1.1, 0.06, kind === 'gauss' ? 0x2f9bff : 0xffa52e);
-    hear(kind, { chain: 0.62, gauss: 1, rocket: 0.85 }[kind], 1, from);
+    hear(kind, { chain: 0.62, gauss: 1, rocket: 0.85 }[kind], 1, from, seat);
   }
   // as far as a shot gets this frame: what it's run into first
   function fly(s, far) {
