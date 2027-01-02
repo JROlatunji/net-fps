@@ -22,7 +22,8 @@ function picture(char) {
 }
 // (the light in it's its own colour, so that you can tell whose it is in the dark)
 const cloths = (game, char, glow) => { const map = picture(char); return game.lambert({ map, emissive: glow, emissiveMap: map, side: THREE.DoubleSide }); };
-const UNDER = /^(Root|Hips|Spine|Chest|Neck|Shoulder|UpperArm|Forearm|Hand|Thigh|Shin|Foot|Toe|Skirt|Hem|Apron|Strap|Veil)/;
+// (not their neck: it's what's between the collar and the head, in the suit and in the armour after it)
+const UNDER = /^(Root|Hips|Spine|Chest|Shoulder|UpperArm|Forearm|Hand|Thigh|Shin|Foot|Toe|Skirt|Hem|Apron|Strap|Veil)/;
 const FINGERS = /^(Wrist|Index|Middle|Ring|Little|Thumb|BottleHand)/;
 const clean = (n) => n.replace(/\W/g, '');
 
@@ -79,7 +80,8 @@ function sort(mesh, hide, gloved) {
   const keep = [];
   for (let i = 0; i < list.length; i += 3) {
     const t = [list[i], list[i + 1], list[i + 2]];
-    if (t.filter((v) => hide.test(names[main[v]])).length < 2) keep.push(...t);
+    // (all the way down a neck, or it ends in points)
+    if (t.some((v) => names[main[v]] === 'Neck') || t.filter((v) => hide.test(names[main[v]])).length < 2) keep.push(...t);
     else gloved?.(t, names[main[t[0]]]);
   }
   if (keep.length === list.length) return { left: g, main, names }; // (none of it's under a suit: the Photographer's screen, say)
