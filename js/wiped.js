@@ -34,6 +34,9 @@ export const CARDS = {
   // level 3 (only its opening, so far)
   space: 'Please Return Your Helmets',
   decks: 'Please Kneel for the Ceremony',
+  // level 4's start
+  descent: 'Parliament Has Been Dissolved',
+  beehive: 'Parliament Has Been Dissolved',
   fluxed: 'All Guests Have Now Been Fluxed On', // (all of you)
 };
 const SAME = { start: 'block', walkup: 'block', intro: 'block', stroll: 'block', spill: 'block' };

@@ -8,6 +8,7 @@ import { extname, join, normalize } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { root, out } from './build.mjs';
 import { CHANT, OPEN, OPEN_NOISES, OPEN_SAYS, STATION, chantAt } from '../js/level3.js';
+import { BEEHIVE } from '../js/beehiveplan.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { MAP } from '../js/level1.js';
 import { PLAYER_IDS } from '../js/cast.js';
@@ -50,13 +51,15 @@ const input = (o = {}) => ({ f: 1, s: 0, yaw: 0, pitch: 0, sprint: false, aim: f
   check('then it is over, and on to the jumps', w.dir.stage === 'leaps' && Math.abs(t - OPEN.end) < 0.3, `${t.toFixed(1)} s`);
   Object.assign(w.dir, { stage: 'demo', t: 0 }); // (the jumps are test-leaps.mjs's)
   run(() => w.dir.card?.at >= 0);
-  check('still level 3 behind the card, not the lab', MAP.seed === STATION);
+  check('level 4’s start behind the card, not the lab', MAP.seed === BEEHIVE);
   replay(w);
-  check('again: from the top', MAP.seed === STATION && w.dir.stage === 'space' && w.dir.t < 0.1);
-  w.skipNow = true;
-  tickWorld(w, 1 / 30);
-  check('skipping it goes to the jumps', w.dir.stage === 'leaps');
-  check('it all goes out to everybody', worldEntities(w)['d:0'].map === STATION);
+  check('and on to it', MAP.seed === BEEHIVE && w.dir.stage === 'descent' && w.dir.t < 0.1);
+  const w2 = createWorld({ seed: 3, map: STATION });
+  addPlayer(w2, 'a', undefined, 'groom');
+  w2.skipNow = true;
+  tickWorld(w2, 1 / 30);
+  check('skipping it goes to the jumps', w2.dir.stage === 'leaps');
+  check('it all goes out to everybody', worldEntities(w2)['d:0'].map === STATION);
 }
 if (!process.env.SIM) {
   const { chromium, devices } = createRequire(import.meta.url)('playwright');
@@ -139,7 +142,7 @@ if (!process.env.SIM) {
       const g = window.__game;
       Object.assign(g.net.world.dir, { stage: 'demo', t: 0 }); // (as if you'd got round them)
       const by = performance.now() + 15000;
-      const text = () => document.getElementById('hud-card').textContent.match(/That’s level 3 so far!/i)?.[0];
+      const text = () => document.getElementById('hud-card').textContent.match(/Level 3 finished!/i)?.[0];
       (function look() { g.active = true; text() || performance.now() > by ? done({ filming: document.body.classList.contains('filming'), cover: g.scenery.cover?.visible, stage: g.net.world.dir.stage, text: text() }) : requestAnimationFrame(look); })();
     }));
     check(`${name}: and then the end of it`, end.stage === 'demo' && !end.filming && !end.cover && Boolean(end.text), JSON.stringify(end));
@@ -147,9 +150,9 @@ if (!process.env.SIM) {
       const g = window.__game;
       g.replay = true;
       const by = performance.now() + 10000;
-      (function look() { g.active = true; (g.filmed && g.net.world.dir.stage === 'space') || performance.now() > by ? done(g.filmed && g.net.world.dir.stage) : requestAnimationFrame(look); })();
+      (function look() { g.active = true; (g.filmed && g.net.world.dir.stage === 'descent') || performance.now() > by ? done(g.filmed && g.net.world.dir.stage) : requestAnimationFrame(look); })();
     }));
-    check(`${name}: and again`, again === 'space', String(again));
+    check(`${name}: and on to level 4’s start`, again === 'descent', String(again));
     // the way you really get here: level 2's over, Keep going, and it's this
     await page.evaluate(() => window.__game.startSolo({ map: -2, char: 'dj', startCp: 22 }));
     const on = await page.evaluate(() => new Promise((done) => {

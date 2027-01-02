@@ -5,6 +5,7 @@ import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, 
 import { Bot } from '../js/bot.js';
 import { MASS } from '../js/horde.js';
 import { STATION } from '../js/level3.js';
+import { BEEHIVE } from '../js/beehiveplan.js';
 import { LAB } from '../js/level2.js';
 import { MAP, METRO, aboard, metroSpot, setMap } from '../js/level1.js';
 import { setGates, solidAt, groundUnder } from '../js/geo.js';
@@ -109,12 +110,18 @@ const station = createWorld({ map: STATION, seed: 3 });
 for (let k = 0; k < 5; k++) addPlayer(station, 'p' + k);
 same(w, station);
 assert.ok(w.dir.stage === 'space' && !sc(), 'its opening');
-// and there's nothing after that: that one again
+// and then level 4's start, and there's nothing after that: that one again
 Object.assign(w.dir, { stage: 'demo', t: 0 });
 play(w, 2, []);
-assert.ok(sc().r && !sc().n && MAP.seed === STATION, 'nothing after level 3');
+assert.ok(sc().n && MAP.seed === BEEHIVE, 'level 4’s start, behind the card');
+say(['p0', 'p1', 'p2', 'p3', 'p4']);
 replay(w);
-assert.equal(w.dir.stage, 'space');
+assert.equal(w.dir.stage, 'descent');
+Object.assign(w.dir, { stage: 'demo', t: 0 });
+play(w, 2, []);
+assert.ok(sc().r && !sc().n && MAP.seed === BEEHIVE, 'nothing after that');
+replay(w);
+assert.equal(w.dir.stage, 'descent');
 assert.ok(w.dir.cut === undefined && [...w.players.values()].every((p) => p.side === undefined));
 // a machine that never says so doesn't hold it up for ever
 w = over(2, 25);
