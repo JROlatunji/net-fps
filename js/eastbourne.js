@@ -42,12 +42,17 @@ export function makeHarbour(scene, ps1) {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.worldDepth = ps1.fineU.depth;
       shader.uniforms.screenSize = ps1.fineU.size;
-      shader.fragmentShader = `uniform sampler2D worldDepth;
+      shader.fragmentShader =
+        `uniform sampler2D worldDepth;
         uniform vec2 screenSize;
-        ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
+        ` +
+        shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',
+          `
           #include <clipping_planes_fragment>
           if (gl_FragCoord.z > texture2D(worldDepth, gl_FragCoord.xy / screenSize).r) discard;
-        `);
+        `,
+        );
     };
     const mesh = new T.Mesh(geometry, material);
     mesh.layers.set(FINE);
@@ -292,54 +297,221 @@ export function makeHarbour(scene, ps1) {
       }
     }
   }
-  // City blocks, shop awnings, reflective glass and rooftop plant.
-  function tower(x, w, h, l) {
-    const c = pick([0xdda97d, 0xffdeb4, 0x8397a1, 0x586879, 0xc48268]);
-    box(x, 0, 0, w, h, l, c);
-    box(x, h, 0, w * 0.63, 2, l * 0.62, dark);
-    for (let y = 4; y < h - 1; y += 3.6) {
-      box(x, y, 0, w + 0.12, 2.1, l + 0.12, pick([0x32516a, 0x436881, 0x25405a]));
+  // Waterloo Quay. Distances are compressed, but keep the long station
+  // wing parallel to the road and the portico facing the Bunny St approach.
+  const stone = 0xe5d3ab,
+    brick = 0x934d39,
+    glass = 0x27384a;
+  const station = frame(46);
+  at = station;
+  // The U-shaped brick wings flank the tracks.
+  for (const x of [-24, -69]) {
+    box(x, -2, 36, 12, 20, 69, brick);
+    box(x, 0, 36, 12.4, 3, 69, 0x827266);
+    for (let z = 11; z <= 67; z += 4) {
+      box(x, 3, z, 12.3, 12, 2.35, glass);
+      for (let y = 5; y < 16; y += 3.5) box(x, y, z, 12.5, 0.47, 2.45, 0xb78462);
+      box(x, 15.9, z, 12.25, 1.45, 2, dark);
     }
-    for (let j = -l / 2; j <= l / 2; j += 4) box(x, 0, j, w + 0.32, h, 0.4, c);
-    box(x, 0, 0, w + 0.5, 3, l - 1, dark);
-    box(x, 3, 0, w + 4, 0.4, l, pick([red, white, yellow]));
+    for (const y of [3, 15, 17.7]) box(x, y, 36, 12.9, 0.43, 69.6, stone);
+    box(x, 18, 36, 11, 1.1, 69, 0x773932);
   }
-  for (let d = 0; d < 420; d += 24) {
+  box(-46.5, -2, 4, 57, 20, 13, brick);
+  box(-46.5, 0, -2.6, 57.2, 3.1, 0.45, 0x84756b);
+  for (let x = -72; x < -19; x += 3) {
+    box(x, 3, -2.6, 1.9, 12, 0.32, glass);
+    for (const y of [6, 9.5, 13]) box(x, y, -2.8, 2, 0.35, 0.23, 0xc69675);
+  }
+  for (const y of [3, 15, 17.7]) box(-46.5, y, -2.7, 57.6, 0.55, 0.75, stone);
+  for (const x of [-19, -74]) {
+    box(x, 3, -2.7, 1.1, 12, 0.65, stone);
+    box(x, 0, -2.7, 1.35, 3.3, 0.85, 0xa69379);
+  }
+  for (const y of [4, 7.5, 11, 14.5]) {
+    box(-17.94, y, 4, 0.35, 2.3, 4, glass);
+    box(-17.85, y - 0.2, 4, 0.55, 0.24, 4.35, stone);
+  }
+  const mid = -46.5;
+  box(mid, 0, -3.4, 35, 19, 1.5, stone);
+  box(mid, 0, -4.22, 31, 14.2, 0.25, 0x172638);
+  box(mid, 18, -1, 33, 3.6, 7, brick);
+  box(mid, 21.6, -1, 33.6, 0.55, 7.5, stone);
+  for (let i = 0; i < 8; i++) {
+    const x = mid + (i - 3.5) * 4.32;
+    box(x, 0.1, -7, 2, 1, 2, 0x98816a);
+    cone(x, 1, -7, 0.94, 0.78, 13, stone, 12);
+    box(x, 13.8, -7, 2.1, 0.62, 2.1, stone);
+    box(x, 1, -4.6, 1, 13, 0.75, 0xa78b67);
+  }
+  box(mid, 14.4, -6, 35, 2.8, 5.4, stone);
+  box(mid, 17.2, -6, 36, 0.6, 6.2, white);
+  box(mid, 4, -8, 17, 0.54, 7, 0x29454a);
+  for (let i = 0; i < 4; i++) box(mid, i * 0.17, -9 + i, 34, 0.18, 1.5, 0xaaa290);
+  // Clock surround and hands, in the plane of the entrance.
+  tri(at(mid - 4.5, 17.8, -8), at(mid, 21.6, -8), at(mid + 4.5, 17.8, -8), stone);
+  const clock = (i, r, z) =>
+    at(mid + r * Math.cos((i * Math.PI) / 12), 19.35 + r * Math.sin((i * Math.PI) / 12), z);
+  for (let i = 0; i < 24; i++) {
+    tri(clock(i, 1.44, -8.1), clock(i + 1, 1.44, -8.1), clock(i, 0, -8.1), dark);
+    tri(clock(i, 1.18, -8.2), clock(i + 1, 1.18, -8.2), clock(i, 0, -8.2), white);
+  }
+  for (const i of [3, 10]) tri(clock(i, 1, -8.3), clock(i + 6, 0.18, -8.3), clock(i - 6, 0.18, -8.3), dark);
+
+  // Paved station forecourt and the pair of flagpoles at the entrance.
+  box(mid, -1, -23, 58, 1.19, 39, 0xb9ac93);
+  for (const side of [-1, 1]) {
+    const x = mid + side * 16;
+    box(x, 0.2, -23, 10, 0.52, 18, 0x716757);
+    box(x, 0.72, -23, 9.5, 0.12, 17.6, 0x6c843d);
+    for (const z of [-16, -28]) {
+      cone(x, 0.8, z, 1.9, 1.5, 1, 0x3b5834);
+      cone(x, 1.8, z, 1.6, 0.9, 0.49, 0xb33539);
+    }
+    cone(x, 0.8, -14, 0.15, 0.08, 16, white);
+    quad(at(x, 16.8, -14), at(x + 4, 16, -14.6), at(x + 4, 14, -14.6), at(x, 14.8, -14), 0x203967);
+  }
+  for (let x = -55; x < -36; x += 3) box(x, 0.2, -22, 0.08, 0.02, 25, 0x897c70);
+  // Parliament, set back inland. Tall exposed lower columns, five stepped
+  // sunshade rings, recessed glazing, then the seamed copper crown.
+  const hive = frame(21);
+  at = (x, y, z) => hive(x - 95, y + 5, z);
+  cone(0, -8, 0, 24, 24, 9, 0xb6ab94, 40);
+  cone(0, 1, 0, 18, 18, 12, glass, 40);
+  for (let i = 0; i < 32; i++) {
+    const t = (i * Math.PI) / 16;
+    cone(21 * Math.cos(t), 1, 21 * Math.sin(t), 0.51, 0.51, 12, stone, 6);
+  }
+  for (let j = 0; j < 5; j++) {
+    const r = 21.5 - j * 1.5,
+      y = 13 + j * 4.6;
+    cone(0, y, 0, r, r - 0.5, 0.65, stone, 48);
+    cone(0, y + 0.65, 0, r - 1, r - 1.6, 4, glass, 48);
+    for (let k = 0; k < 80; k++) {
+      const t = (k * Math.PI) / 40;
+      const fin = (a, b) => at(Math.cos(a) * (r - b * 1.5), y + b * 4.6, Math.sin(a) * (r - b * 1.5));
+      quad(fin(t, 0), fin(t + 0.023, 0), fin(t + 0.023, 1), fin(t, 1), 0xd1c9b3);
+    }
+  }
+  cone(0, 36, 0, 12, 12, 4, dark, 40);
+  cone(0, 40, 0, 14, 14, 6, 0x705047, 48);
+  for (let i = 0; i < 48; i++)
+    box(14 * Math.cos((i * Math.PI) / 24), 40, 14 * Math.sin((i * Math.PI) / 24), 0.23, 6, 0.23, 0x49393a);
+  cone(0, 46, 0, 14, 6, 2, 0x453939, 48);
+  box(0, 48, 0, 0.28, 9, 0.28, white);
+  flush();
+
+  // Continue the inland blocks beyond the back of the start grid.
+  at = frame(0);
+  box(-85, -12, -78, 200, 12, 157, 0x85847b);
+  for (let j = 0; j < 8; j++) {
+    const x = -18 - 20 * j,
+      h = [38, 53, 27, 66, 44, 51, 62, 31][j];
+    box(x, 0, -53, 19, h, 25, 0x485768);
+    for (let y = 3; y < h; y += 3.2) box(x, y, -53, 19.4, 1.1, 25.4, j % 2 ? 0xcac3ad : 0x8d8381);
+    box(x, h, -53, 11, 3, 13, dark);
+  }
+  // A low timber government block on the Lambton Quay side. Paired
+  // sash windows, pale weatherboards, projecting cornices and hipped roof.
+  box(-87, -1, -24, 57, 19, 19, 0xe6d7b3);
+  box(-87, 18, -24, 58, 0.8, 20, white);
+  for (const side of [-1, 1]) {
+    quad(
+      at(-116, 18.8, -24 + side * 10),
+      at(-58, 18.8, -24 + side * 10),
+      at(-64, 23, -24),
+      at(-110, 23, -24),
+      0x485563,
+    );
+    tri(at(-87 + side * 29, 18.8, -34), at(-87 + side * 29, 18.8, -14), at(-87 + side * 23, 23, -24), dark);
+  }
+  for (const y of [1, 5, 9, 13]) {
+    box(-87, y, -24, 57.8, 0.42, 19.9, white);
+    for (let x = -113; x < -59; x += 3) {
+      box(x, y + 0.7, -14.42, 1.45, 2.48, 0.32, glass);
+      box(x, y + 1.94, -14.18, 1.58, 0.15, 0.23, white);
+      box(x, y + 3.2, -14.1, 2.15, 0.23, 0.5, white);
+    }
+    for (let z = -31; z < -15; z += 3) {
+      box(-58.4, y + 0.7, z, 0.36, 2.5, 1.48, glass);
+      box(-58.11, y + 1.94, z, 0.29, 0.15, 1.5, white);
+      box(-58, y + 3.2, z, 0.5, 0.25, 2, white);
+    }
+  }
+  for (let x = -112; x < -62; x += 12) box(x, 20, -24, 1.8, 5, 2.3, 0xa08b76);
+  // Parliament steps, balustrades, lawn and mature street trees.
+  for (let j = 0; j < 10; j++) box(-65 - j, 0.56 * j, 18, 1.1, 0.61, 16, 0xcabca8);
+  for (const z of [9, 27]) for (let j = 0; j < 10; j++) box(-65 - j, 0, z, 1.1, 1.34 + 0.56 * j, 1, stone);
+  for (const x of [-57, -47, -37, -27]) {
+    box(x, 0, -5, 7, 0.7, 4, 0x746852);
+    box(x, 0.7, -5, 6.7, 1.15, 3.8, 0x436035);
+    box(x, 1, -5, 0.77, 5, 0.82, 0x644537);
+    cone(x, 4, -5, 2.7, 4, 3, 0x1e493f);
+    cone(x, 7, -5, 4, 2.3, 3, 0x386340);
+  }
+  for (const x of [-18, -13]) {
+    box(x, 0, 4, 0.15, 5, 0.15, 0x3a4750);
+    box(x, 5, 4, 1.1, 0.34, 0.62, dark);
+  }
+  // Thorndon offices recede behind the rail corridor.
+  function office(d, x, w, l, floors, c, panes) {
     at = frame(d);
-    if (d > 125 && d < 240) tower(-25, 20, 14 + rand() * 42, 21);
-    if (d < 96) tower(26, 22, 12 + rand() * 35, 21);
-    if (d > 104 && d < 280) tower(-59, 28, 30 + rand() * 60, 28);
+    const h = floors * 3.4 + 4;
+    box(x, -3, 0, w, h + 3, l, panes);
+    for (let j = 0; j < floors; j++) box(x, 3.3 + j * 3.4, 0, w + 0.6, 0.82, l + 0.6, c);
+    for (let z = -l / 2 + 1; z < l / 2; z += 4) box(x, 0, z, w + 0.8, h, 0.27, c);
+    for (let u = -w / 2 + 1; u < w / 2; u += 4) box(x + u, 0, 0, 0.28, h, l + 0.6, c);
+    box(x, h, 0, w + 1, 0.8, l + 1, c);
+    box(x, h + 0.8, 0, w * 0.55, 2.4, l * 0.7, 0x66717a);
   }
-  // The Beehive's flared copper roof, dark glazing and pale vertical ribs.
-  at = frame(93);
-  cone(-37, -1, 0, 25, 25, 7, 0xdbc5a2, 32);
-  for (let j = 0; j < 9; j++) {
-    const r = 21 - j * 0.84;
-    cone(-37, 6 + j * 3.7, 0, r, r - 0.8, 3.7, 0x23394a, 36);
-    cone(-37, 6 + j * 3.7, 0, r + 0.35, r + 0.35, 0.5, white, 36);
-    for (let k = 0; k < 36; k++)
-      box(
-        -37 + r * Math.cos((k * Math.PI) / 18),
-        6 + j * 3.7,
-        r * Math.sin((k * Math.PI) / 18),
-        0.53,
-        3.8,
-        0.53,
-        white,
-      );
+  office(29, 30, 24, 48, 5, 0xb6c4c3, 0x356175);
+  office(78, 33, 32, 40, 4, 0xd3c3a5, 0x284553);
+  office(83, -99, 24, 24, 14, 0xc7bba8, 0x344756);
+  office(124, -92, 28, 32, 10, 0xbd7854, 0x394956);
+  office(155, -117, 24, 28, 15, 0x95a19e, 0x263748);
+  office(307, -95, 28, 36, 7, 0xe5dbbf, 0x476273);
+  office(351, -84, 36, 28, 6, 0x9a6052, 0x2e4857);
+
+  // Wellington Regional Stadium. The silver bowl, dark inset galleries
+  // and four lighting masts sit between the rail yards and Aotea Quay.
+  const bowl = frame(223);
+  at = (x, y, z) => bowl(x - 62, y, z * 1.15);
+  cone(0, -2, 0, 35, 39, 10, 0x435260, 64);
+  cone(0, 8, 0, 39, 42, 13, 0xb7bec2, 64);
+  cone(0, 21, 0, 42.6, 42.6, 0.8, 0xe1e0d6, 64);
+  for (let i = 0; i < 96; i++) {
+    const t = (i * Math.PI) / 48;
+    const rim = (a, y, r) => at(r * Math.cos(a), y, r * Math.sin(a));
+    quad(rim(t, 8, 39.1), rim(t + 0.007, 8, 39.1), rim(t + 0.007, 21, 42.2), rim(t, 21, 42.2), 0x808791);
+    if (i % 4 === 0)
+      quad(rim(t, 16, 41), rim(t + 0.04, 16, 41), rim(t + 0.04, 16.8, 41.2), rim(t, 16.8, 41.2), dark);
+    if (i % 24 === 12) {
+      const x = 39 * Math.cos(t),
+        z = 39 * Math.sin(t);
+      cone(x, 21, z, 0.43, 0.22, 21, white);
+      box(x, 40, z, 4.5, 2.4, 0.6, dark);
+      for (const dx of [-1.5, -0.5, 0.5, 1.5]) box(x + dx, 40.4, z, 0.78, 1.6, 0.72, white);
+    }
   }
-  cone(-37, 39, 0, 15, 9, 7, 0x57796e, 36);
-  cone(-37, 46, 0, 9, 5, 2, 0x344d49, 30);
-  box(-37, 48, 0, 0.3, 10, 0.3, white);
-  box(-34, 55, 0, 6, 3, 0.17, 0x24418a);
-  // Railway station colonnade and port cranes.
-  const station = frame(42);
-  at = (x, y, z) => station(-x, y, z);
-  box(36, 0, 0, 24, 17, 95, 0x98553c);
-  for (let j = -42; j <= 42; j += 4) box(23, 2, j, 1, 13, 2, dark);
-  for (let j = -22; j <= 22; j += 4) cone(19, 0, j, 1, 0.82, 14, white);
-  box(21, 14, 0, 10, 3, 49, white);
-  tri(at(16, 17, -25), at(16, 22, 0), at(16, 17, 25), white);
+  for (const z of [-14, -7, 0, 7, 14]) {
+    const x = Math.sqrt(39 * 39 - z * z);
+    box(x, 6, z, 3, 6, 6.8, 0x233543);
+    for (const y of [6, 9, 12]) box(x, y, z, 3.3, 0.34, 7, 0xdddcd2);
+  }
+  for (let i = 0; i < 48; i++) {
+    const t = (i * Math.PI) / 24;
+    const x = 38 * Math.cos(t),
+      z = 38 * Math.sin(t);
+    box(x, -1, z, 1.1, 9, 1.1, 0xa7a49a);
+    if (i % 6 === 0) box(x, 4, z, 3, 0.55, 3, 0xe4ad33);
+  }
+  // Rail platforms seen through the gap between station and stadium.
+  at = station;
+  for (const x of [-26, -36, -46, -56]) {
+    box(x, 0.18, 95, 6, 0.63, 46, 0x988e80);
+    for (let z = 74; z < 118; z += 8) box(x, 0, z, 0.44, 5, 0.44, dark);
+    box(x, 5, 95, 7, 0.5, 46, 0x637482);
+  }
+  flush();
   for (const d of [132, 234, 309]) {
     at = frame(d);
     for (const x of [19, 32]) for (const z of [-6, 6]) box(x, -6, z, 1.6, 34, 1.6, red);
@@ -417,7 +589,7 @@ export function makeHarbour(scene, ps1) {
     const w = width(d);
     if (d > 2535 && d < 2605) continue;
     if (d < 425 || (d > 2010 && d < 2470) || d > 3900) {
-      if (d % 32 === 12)
+      if (d % 32 === 12 && d > 30)
         for (const s of [-1, 1]) {
           box(s * (w + 1), 0, 0, 0.2, 8, 0.2, dark);
           box(s * w, 8, 0, 2.3, 0.22, 0.35, dark);

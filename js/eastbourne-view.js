@@ -51,8 +51,8 @@ addEventListener('resize', resize);
 const up = new T.Vector3(0, 1, 0),
   finish = 4250;
 const keys = new Set(),
-  stops = [12, 750, 1965, 2640, 3230, 3850, 4050];
-let d = 12,
+  stops = [4, 750, 1965, 2640, 3230, 3850, 4050];
+let d = 4,
   x = 0,
   yaw = 0,
   auto = true,
@@ -62,7 +62,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
-    if (d >= finish) d = 12;
+    if (d >= finish) d = 4;
     auto = !auto;
   }
   if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) auto = false;
@@ -88,7 +88,7 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', (e) => {
   if (drag && Math.hypot(drag.x - e.clientX, drag.y - e.clientY) < 8) {
-    if (d >= finish) d = 12;
+    if (d >= finish) d = 4;
     auto = !auto;
   }
   drag = null;
@@ -103,7 +103,9 @@ let last = performance.now();
 renderer.setAnimationLoop((time) => {
   const dt = Math.min(0.1, (time - last) / 1000);
   last = time;
-  d += dt * (auto ? 26 : 48 * (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')));
+  // Ease past the station before accelerating onto the motorway.
+  const speed = 5 + 21 * T.MathUtils.smoothstep(d, 10, 65);
+  d += dt * (auto ? speed : 48 * (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')));
   d = T.MathUtils.clamp(d, 4, finish);
   if (d >= finish) auto = false;
   const limit = width(d) - 1;
@@ -116,7 +118,13 @@ renderer.setAnimationLoop((time) => {
   camera.position.set(...p(lane, 3.4));
   sky.position.copy(camera.position);
   camera.lookAt(...frame(d + 14)(lane, 2.1));
-  camera.rotateOnWorldAxis(up, yaw - Math.PI * 0.5 * T.MathUtils.smoothstep(d, 4210, finish));
+  const station = 1 - T.MathUtils.smoothstep(d, 10, 54);
+  const stadium = T.MathUtils.smoothstep(d, 95, 150) - T.MathUtils.smoothstep(d, 150, 212);
+  camera.rotateOnWorldAxis(
+    up,
+    yaw + 1.16 * station + 0.52 * stadium - Math.PI * 0.5 * T.MathUtils.smoothstep(d, 4210, finish),
+  );
+  camera.rotateX(0.235 * station + 0.25 * stadium);
   ps1.begin();
   renderer.render(scene, camera);
   ps1.end();
