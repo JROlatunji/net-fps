@@ -1,5 +1,6 @@
 import * as T from 'three';
 
+import { FINE } from './ps1.js';
 import { knots } from './harbour-road.js';
 
 const curve = new T.CatmullRomCurve3(knots.map(([x, z]) => new T.Vector3(x, 0, z)));
@@ -34,11 +35,31 @@ export function makeHarbour(scene, ps1) {
     tri(a, b, c, color, s);
     tri(a, c, d, color, s);
   }
-  function flush() {
+  // Draw signs after upscaling. Keep the world's depth so hills and
+  // buildings still occlude them, and use native depth between signs.
+  function addSign(geometry, options) {
+    const material = new T.MeshBasicMaterial(options);
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.worldDepth = ps1.fineU.depth;
+      shader.uniforms.screenSize = ps1.fineU.size;
+      shader.fragmentShader = `uniform sampler2D worldDepth;
+        uniform vec2 screenSize;
+        ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
+          #include <clipping_planes_fragment>
+          if (gl_FragCoord.z > texture2D(worldDepth, gl_FragCoord.xy / screenSize).r) discard;
+        `);
+    };
+    const mesh = new T.Mesh(geometry, material);
+    mesh.layers.set(FINE);
+    scene.add(mesh);
+    return mesh;
+  }
+  function flush(signs = false) {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    scene.add(new T.Mesh(g, mat));
+    if (signs) addSign(g, { vertexColors: true, side: T.DoubleSide });
+    else scene.add(new T.Mesh(g, mat));
     pos = [];
     col = [];
   }
@@ -390,6 +411,7 @@ export function makeHarbour(scene, ps1) {
     const [a, , b] = at(x, 0, z);
     return headland.every(([u, , v]) => Math.hypot(a - u, b - v) > r + 7);
   }
+  const warnings = [];
   for (let d = 12; d < length; d += 8) {
     at = frame(d);
     const w = width(d);
@@ -436,22 +458,28 @@ export function makeHarbour(scene, ps1) {
         if (d % 16 === 4) house(-w - 8, 0, 0);
         if (d < 2490 || d > 4090) house(-w - 28, 1, 0);
       }
-      if (d > 3070 && d < 3900 && d % 24 === 4) {
-        box(-w - 1, 0, 0, 0.22, 2.5, 0.22, dark);
-        box(-w - 1, 1.5, 0, 1.3, 1.3, 0.1, yellow);
-        for (const s of [-1, 1])
-          tri(at(-w - 1.5, 2.15, -0.1), at(-w - 1, 2.15 + s * 0.58, -0.1), at(-w - 0.55, 2.15, -0.1), dark);
-      }
+      if (d > 3070 && d < 3900 && d % 24 === 4) warnings.push(d);
     }
     if (d % 320 === 12) flush();
+  }
+  flush();
+  // Batch both kinds of sign hardware separately from the scenery.
+  for (const d of warnings) {
+    at = frame(d);
+    const w = width(d);
+    box(-w - 1, 0, 0, 0.22, 2.5, 0.22, dark);
+    box(-w - 1, 1.5, 0, 1.3, 1.3, 0.1, yellow);
+    for (const s of [-1, 1])
+      tri(at(-w - 1.5, 2.15, -0.1), at(-w - 1, 2.15 + s * 0.58, -0.1), at(-w - 0.55, 2.15, -0.1), dark);
   }
   // Road furniture uses real text in the scene, like the game signs.
   function sign(d, label) {
     at = frame(d);
     const canvas = document.createElement('canvas');
-    canvas.width = 384;
-    canvas.height = 96;
+    canvas.width = 1536;
+    canvas.height = 384;
     const ctx = canvas.getContext('2d');
+    ctx.scale(4, 4);
     ctx.fillStyle = '#086448';
     ctx.fillRect(0, 0, 384, 96);
     ctx.strokeStyle = ctx.fillStyle = '#fff7dc';
@@ -462,11 +490,10 @@ export function makeHarbour(scene, ps1) {
     ctx.fillText('↑  ' + label, 20, 49, 343);
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
-    map.magFilter = T.NearestFilter;
-    const m = new T.Mesh(new T.PlaneGeometry(12, 3), ps1.patch(new T.MeshBasicMaterial({ map })));
+    map.anisotropy = 4;
+    const m = addSign(new T.PlaneGeometry(12, 3), { map });
     m.position.set(...at(0, 8, 0));
     m.lookAt(...at(0, 8, -1));
-    scene.add(m);
     for (const s of [-1, 1]) box(s * (width(d) + 1), 0, 0, 0.35, 9, 0.35, dark);
     box(0, 8, 0.3, width(d) * 2 + 2, 0.5, 0.4, dark);
   }
@@ -480,5 +507,5 @@ export function makeHarbour(scene, ps1) {
   sign(3310, 'Lowry Bay');
   sign(3910, 'Days Bay');
   sign(4100, 'Eastbourne');
-  flush();
+  flush(true);
 }

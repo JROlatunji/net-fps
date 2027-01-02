@@ -6,6 +6,7 @@ const renderer = new T.WebGLRenderer({ antialias: false });
 document.body.append(renderer.domElement);
 const ps1 = new Ps1(renderer);
 ps1.dither = true;
+ps1.fine = true;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(62, 1, 0.24, 4200);
 scene.fog = new T.FogExp2(0xffddbf, 0.00104);
@@ -38,6 +39,7 @@ makeHarbour(scene, ps1);
 function resize() {
   const w = innerWidth,
     h = innerHeight;
+  renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.fov = w < h ? 85 : 62;
@@ -118,6 +120,7 @@ renderer.setAnimationLoop((time) => {
   ps1.begin();
   renderer.render(scene, camera);
   ps1.end();
+  ps1.drawFine(scene, camera);
   if (!map.hidden) drawMap();
 });
 

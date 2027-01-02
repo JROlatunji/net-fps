@@ -576,3 +576,4 @@ errors, real frame rate.
 - Jan 2: **level 4's white room is in first person, and everybody's in their armour from level 3's last fight, with their guns** (his). `js/hangar.js`. Nobody shoots in there.
 - Jan 2: Standalone Wellington–Petone–Eastbourne scenery study with the PS1 renderer. Run `node scripts/build-eastbourne.mjs` and open `dist/Eastbourne.html`. Space pauses, WASD moves, 1–7 jump along the route.
 - Jan 2: Remapped the harbour drive using OpenStreetMap via OSRM, added the map (M), Seaview industry, a divided highway and road clearance tests.
+- Level 4 harbour drive: render all direction and warning signs at device resolution with scene depth occlusion.
