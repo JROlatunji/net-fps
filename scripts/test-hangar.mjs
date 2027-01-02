@@ -58,7 +58,9 @@ if (url) {
     const T = (seat, f) => p.waitForFunction(`(${f})(__game.level4.hangar.tanks[${seat}])`);
     await T(3, (t) => t.k === 1);
     await p.waitForTimeout(1200), await p.keyboard.down('w'), await T(3, (t) => t.hog.speed > 12), await shot(p, 'drive');
-    await p.keyboard.down(' '), await p.keyboard.down('d'), await T(3, (t) => t.hog.drift > 4), await shot(p, 'slide');
+    // (the most it slides, watched from in there: it's over before anybody out here could look)
+    await p.evaluate(() => { const h = __game.level4.hangar, { hog } = h.tanks[3]; hog.put(24, 10, 0), hog.v.set(0, 0, 18), (window.most = 0); const step = hog.step; hog.step = (...q) => { step.apply(hog, q), (window.most = Math.max(window.most, hog.drift)); }; });
+    await p.keyboard.down(' '), await p.keyboard.down('d'), await p.waitForFunction(() => window.most > 4), await shot(p, 'slide');
     for (const k of ['w', ' ', 'd']) await p.keyboard.up(k);
     await H(p, (h) => { const t = h.tanks[3], o = h.guns.stands[0]; t.hog.put(o.at.x, o.at.z - 30, 0); }), await p.waitForTimeout(400);
     // (looking at it, as the mouse would)
