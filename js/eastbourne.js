@@ -18,7 +18,7 @@ export function frame(d) {
   return (x = 0, y = 0, z = 0) => [p.x - f.z * x + f.x * z, h + y, p.z + f.x * x + f.z * z];
 }
 
-export function makeHarbour(scene, ps1) {
+export function makeHarbour(scene, ps1, damage = null) {
   let seed = 44;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const pick = (a) => a[Math.floor(rand() * a.length)];
@@ -64,7 +64,14 @@ export function makeHarbour(scene, ps1) {
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     if (signs) addSign(g, { vertexColors: true, side: T.DoubleSide });
-    else scene.add(new T.Mesh(g, mat));
+    else {
+      const mesh = new T.Mesh(g, mat);
+      scene.add(mesh);
+      if (damage) damage.tint(g);
+      pos = [];
+      col = [];
+      return mesh;
+    }
     pos = [];
     col = [];
   }
@@ -248,11 +255,21 @@ export function makeHarbour(scene, ps1) {
       sand ? 0xdabb82 : 0x888979,
       sand ? 0xe9c993 : 0x575667,
     ];
+    const cut = damage?.cutAt(d - 2.5);
     for (let k = 0; k < 9; k++) {
+      if (cut && k >= 4 && k <= 6) continue;
       if (d >= 2540 && d <= 2600 && (k < 4 || k > 6)) continue;
       const shade = () => (k < 3 ? 0.77 + 0.16 * Math.sin(d / 22 + k) + rand() * 0.14 : 1);
       tri(last[k], last[k + 1], row[k], colors[k], shade());
       tri(row[k], last[k + 1], row[k + 1], colors[k], shade());
+    }
+    if (cut) {
+      if (cut.side) {
+        const side = -cut.side;
+        quad(frame(d - 5)(0), frame(d - 5)(side * width(d - 5)), frame(d)(side * width(d)), frame(d)(0), 0x474958);
+      }
+      last = row;
+      continue;
     }
     const stripe = (x, dx, c, y = 0.045) =>
       quad(frame(d - 5)(x - dx, y), frame(d - 5)(x + dx, y), frame(d)(x + dx, y), frame(d)(x - dx, y), c);
@@ -273,6 +290,7 @@ export function makeHarbour(scene, ps1) {
   flush();
   // Divided motorway and SH2, with reflective posts on the median.
   for (let d = 440; d < 1920; d += 5) {
+    if (damage) continue;
     at = frame(d);
     box(0, -0.22, 0, 0.53, 1.05, 5.25, 0xaaa699);
     if (d % 20 === 0) box(0, 0.8, 0, 0.53, 0.14, 0.26, yellow);
@@ -286,9 +304,12 @@ export function makeHarbour(scene, ps1) {
   }
   for (let d = 2640; d < 3040; d += 32) {
     at = frame(d);
+    const smash = damage && (d === 2640 || d === 2864 || d === 2960);
+    if (smash) flush();
     box(-28, -2, 0, 31, 12, 27, 0x83929b);
     box(-28, 10, 0, 32, 0.6, 28, white);
     for (const z of [-8, 0, 8]) box(-12.4, 0, z, 0.35, 6, 6, 0x324658);
+    if (smash) damage.building(flush(), d, -28, 11, d === 2960);
     if (d > 2740 && d < 2990) {
       for (const x of [24, 46]) {
         cone(x, -2, 0, 9, 9, 17, white, 16);
@@ -297,6 +318,7 @@ export function makeHarbour(scene, ps1) {
       }
     }
   }
+  if (damage) flush();
   // Waterloo Quay. Distances are compressed, but keep the long station
   // wing parallel to the road and the portico facing the Bunny St approach.
   const stone = 0xe5d3ab,
@@ -371,6 +393,7 @@ export function makeHarbour(scene, ps1) {
     quad(at(x, 16.8, -14), at(x + 4, 16, -14.6), at(x + 4, 14, -14.6), at(x, 14.8, -14), 0x203967);
   }
   for (let x = -55; x < -36; x += 3) box(x, 0.2, -22, 0.08, 0.02, 25, 0x897c70);
+  if (damage) damage.building(flush(), 46, -40, 22, true);
   // Parliament, set back inland. Tall exposed lower columns, five stepped
   // sunshade rings, recessed glazing, then the seamed copper crown.
   const hive = frame(21);
@@ -398,8 +421,8 @@ export function makeHarbour(scene, ps1) {
     box(14 * Math.cos((i * Math.PI) / 24), 40, 14 * Math.sin((i * Math.PI) / 24), 0.23, 6, 0.23, 0x49393a);
   cone(0, 46, 0, 14, 6, 2, 0x453939, 48);
   box(0, 48, 0, 0.28, 9, 0.28, white);
-  flush();
-
+  const beehive = flush();
+  if (damage) damage.building(beehive, 21, -95, 52, true);
   // Continue the inland blocks beyond the back of the start grid.
   at = frame(0);
   box(-85, -12, -78, 200, 12, 157, 0x85847b);
@@ -452,6 +475,7 @@ export function makeHarbour(scene, ps1) {
     box(x, 0, 4, 0.15, 5, 0.15, 0x3a4750);
     box(x, 5, 4, 1.1, 0.34, 0.62, dark);
   }
+  if (damage) flush();
   // Thorndon offices recede behind the rail corridor.
   function office(d, x, w, l, floors, c, panes) {
     at = frame(d);
@@ -462,6 +486,7 @@ export function makeHarbour(scene, ps1) {
     for (let u = -w / 2 + 1; u < w / 2; u += 4) box(x + u, 0, 0, 0.28, h, l + 0.6, c);
     box(x, h, 0, w + 1, 0.8, l + 1, c);
     box(x, h + 0.8, 0, w * 0.55, 2.4, l * 0.7, 0x66717a);
+    if (damage) damage.building(flush(), d, x, h, d !== 78 && d !== 307);
   }
   office(29, 30, 24, 48, 5, 0xb6c4c3, 0x356175);
   office(78, 33, 32, 40, 4, 0xd3c3a5, 0x284553);
@@ -504,6 +529,7 @@ export function makeHarbour(scene, ps1) {
     box(x, -1, z, 1.1, 9, 1.1, 0xa7a49a);
     if (i % 6 === 0) box(x, 4, z, 3, 0.55, 3, 0xe4ad33);
   }
+  if (damage) damage.building(flush(), 223, -62, 23, false);
   // Rail platforms seen through the gap between station and stadium.
   at = station;
   for (const x of [-26, -36, -46, -56]) {
@@ -513,12 +539,14 @@ export function makeHarbour(scene, ps1) {
   }
   flush();
   for (const d of [132, 234, 309]) {
+    if (damage) flush();
     at = frame(d);
     for (const x of [19, 32]) for (const z of [-6, 6]) box(x, -6, z, 1.6, 34, 1.6, red);
     box(35, 27, 0, 55, 3, 4, red);
     box(24, 30, 0, 2, 16, 3, red);
     box(18, 22, 0, 5, 5, 6, white);
     for (const x of [11, 58]) quad(at(24, 46, 0), at(24, 45, 0), at(x, 29, 0), at(x + 1, 30, 0), dark);
+    if (damage) damage.building(flush(), d, 26, 44, d !== 234);
     for (const x of [20, 26, 32])
       for (let z = -20; z < 20; z += 9) box(x, 0, z, 5, 3 + rand() * 4, 8, pick([red, 0x257d82, yellow]));
   }
@@ -567,6 +595,7 @@ export function makeHarbour(scene, ps1) {
     }
   }
   for (let d = 2540; d < 2600; d += 10) {
+    if (damage && d >= 2570) continue;
     at = frame(d);
     box(0, -1.5, 0, 18, 1.35, 10.5, 0x847a71);
     for (const s of [-1, 1]) {
@@ -627,7 +656,13 @@ export function makeHarbour(scene, ps1) {
         (d > 2010 && d < 2475 && ![2055, 2148, 2245, 2340, 2430].some((j) => Math.abs(j - d) < 10)) ||
         d > 3490
       ) {
-        if (d % 16 === 4) house(-w - 8, 0, 0);
+        if (d % 16 === 4) {
+          if (damage && d % 64 === 4) {
+            flush();
+            house(-w - 8, 0, 0);
+            damage.building(flush(), d, -w - 8, 7, d % 128 === 4);
+          } else house(-w - 8, 0, 0);
+        }
         if (d < 2490 || d > 4090) house(-w - 28, 1, 0);
       }
       if (d > 3070 && d < 3900 && d % 24 === 4) warnings.push(d);
@@ -678,6 +713,6 @@ export function makeHarbour(scene, ps1) {
   sign(3070, 'Eastbourne');
   sign(3310, 'Lowry Bay');
   sign(3910, 'Days Bay');
-  sign(4100, 'Eastbourne');
+  sign(damage ? 4160 : 4100, 'Eastbourne');
   flush(true);
 }
