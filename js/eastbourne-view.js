@@ -1,0 +1,117 @@
+import * as T from 'three';
+import { Ps1 } from './ps1.js';
+import { frame, width, makeHarbour } from './eastbourne.js';
+
+const renderer = new T.WebGLRenderer({ antialias: false });
+document.body.append(renderer.domElement);
+const ps1 = new Ps1(renderer);
+ps1.dither = true;
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(62, 1, 0.24, 4200);
+scene.fog = new T.FogExp2(0xffddbf, 0.00104);
+const sky = new T.Mesh(
+  new T.SphereGeometry(3200, 48, 32),
+  new T.ShaderMaterial({
+    side: T.BackSide,
+    vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec3 v;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(45.3,78.1)))*725.4);}
+ void main(){
+ vec3 dir=normalize(v);
+ float y=max(0.,dir.y);
+ vec3 c=mix(vec3(1.,.71,.47),vec3(.19,.58,.85),smoothstep(.0,.29,y));
+ c=mix(c,vec3(.034,.21,.59),smoothstep(.22,.87,y));
+ float sun=distance(dir,normalize(vec3(-.65,.21,-.8)));
+ c+=vec3(1.,.65,.28)*pow(max(0.,1.-sun),6.);
+ if(sun<.071)c=vec3(1.,.99,.73);
+ vec2 p=dir.xz/max(.01,y)*vec2(1.8,4.);
+ float f=hash(floor(p))+.45*hash(floor(p*3.));
+ if(y>.09&&f>1.08&&hash(floor(p*.35))>.65)c=mix(c,vec3(1.,.9,.78),.8);
+ gl_FragColor=vec4(c,1.);}`,
+  }),
+);
+scene.add(sky);
+const sea = new T.Mesh(new T.PlaneGeometry(7000, 7000), new T.MeshBasicMaterial({ color: 0x1585a4 }));
+sea.rotation.x = -Math.PI / 2;
+scene.add(sea);
+makeHarbour(scene, ps1);
+function resize() {
+  const w = innerWidth,
+    h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.fov = w < h ? 85 : 62;
+  camera.updateProjectionMatrix();
+  ps1.resize(w, h);
+}
+resize();
+addEventListener('resize', resize);
+const up = new T.Vector3(0, 1, 0),
+  finish = 3970;
+const keys = new Set(),
+  stops = [12, 540, 1500, 2160, 2540, 3190, 3700];
+let d = 12,
+  x = 0,
+  yaw = 0,
+  auto = true,
+  drag = null;
+addEventListener('keydown', (e) => {
+  keys.add(e.code);
+  if (e.repeat) return;
+  if (e.code === 'Space') {
+    if (d >= finish) d = 12;
+    auto = !auto;
+  }
+  if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) auto = false;
+  const stop = stops[Number(e.key) - 1];
+  if (stop) {
+    d = stop;
+    x = yaw = 0;
+  }
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => {
+  keys.clear();
+  drag = null;
+});
+addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, d, yaw }));
+addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  yaw = drag.yaw + ((drag.x - e.clientX) * 4) / innerWidth;
+  if (Math.abs(drag.y - e.clientY) > 9) {
+    auto = false;
+    d = drag.d + ((drag.y - e.clientY) * finish) / innerHeight;
+  }
+});
+addEventListener('pointerup', (e) => {
+  if (drag && Math.hypot(drag.x - e.clientX, drag.y - e.clientY) < 8) {
+    if (d >= finish) d = 12;
+    auto = !auto;
+  }
+  drag = null;
+});
+addEventListener('pointercancel', () => (drag = null));
+addEventListener('wheel', (e) => {
+  auto = false;
+  d += e.deltaY * 0.18;
+});
+const held = (a, b) => Number(keys.has(a) || keys.has(b));
+let last = performance.now();
+renderer.setAnimationLoop((time) => {
+  const dt = Math.min(0.1, (time - last) / 1000);
+  last = time;
+  d += dt * (auto ? 26 : 48 * (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')));
+  d = T.MathUtils.clamp(d, 4, finish);
+  if (d >= finish) auto = false;
+  const limit = width(d) - 1;
+  x = T.MathUtils.clamp(x + dt * 10 * (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')), -limit, limit);
+  if (!drag) yaw *= Math.exp(-dt * 4);
+  const p = frame(d);
+  camera.position.set(...p(x, 3.4));
+  sky.position.copy(camera.position);
+  camera.lookAt(...frame(d + 14)(x, 2.1));
+  camera.rotateOnWorldAxis(up, yaw - Math.PI * 0.5 * T.MathUtils.smoothstep(d, 3920, finish));
+  ps1.begin();
+  renderer.render(scene, camera);
+  ps1.end();
+});
