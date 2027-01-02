@@ -30,23 +30,28 @@ const facing = (d) => { const s = road[clamp(Math.round(d / STEP), 0, N)]; retur
 const BOX = [0xc64c37, 0x2f6f9e, 0xe0a22e, 0x2f8a6b, 0x8a4f9e, 0xd9d4c4];
 const box = (d, side, turn, h, color = 0) => ({ d, side, turn, w: 6.4, l: 15, h, flat: true, color: BOX[color % 6] });
 const ramp = (d, side, turn, w, l, h) => ({ d, side, turn, w, l, h });
+// Each of them's two big things to go round, with room all the way round both, so there's a figure of eight to drive (docs/halo-3-vehicle-levels.md): [how far along, how far out] the middles of them are
+export const ROUND = { containers: [[1095, 108], [1290, 108]], beach: [[2180, 92], [2362, 92]] };
+// (a ring of stacks, its corners cut off; high: how many up, along each side)
+const ring = ([d, side], along, high) => [
+  ...along.flatMap((u, i) => [-1, 1].map((k) => box(d + u, side + k * 35, 0, high[i] * 3, i + (k > 0 ? 3 : 0)))),
+  ...[-1, 1].flatMap((u) => [-1, 1].map((k) => box(d + u * 33, side + k * 28, -u * k * 0.9, 6, u + k + 2))),
+];
+const [[A, As], [B, Bs]] = ROUND.containers;
 const ON = [
-  // the container yard: stacks to get round and between, a jump, and a row you can drive along the top of
-  box(1030, 88, 0, 3, 0), box(1030, 95, 0, 6, 1), box(1052, 165, 1.57, 3, 2), box(1088, 74, 1.57, 6, 3), box(1120, 168, 0, 6, 4), box(1120, 175.5, 0, 3, 0), box(1150, 92, 0.5, 3, 5),
-  box(1188, 160, 1.57, 6, 1), box(1188, 176, 1.57, 3, 2), box(1262, 102, -0.4, 3, 3), box(1290, 172, 0, 6, 0), box(1318, 78, 1.57, 3, 4), box(1318, 94, 1.57, 6, 5), box(1352, 146, 0.3, 3, 1),
-  box(1012, 52, 1.57, 3, 1), box(1036, 140, 0.2, 6, 5), box(1070, 190, 1.57, 6, 0), box(1086, 190, 1.57, 9, 1), box(1102, 48, 0, 3, 4), box(1146, 150, 1.57, 6, 3), box(1162, 190, 0, 9, 2), box(1216, 186, 0, 6, 5),
-  box(1244, 166, 1.57, 9, 4), box(1284, 140, 1.57, 6, 2), box(1300, 48, 0, 6, 1), box(1310, 124, 0, 3, 0), box(1330, 186, 1.57, 9, 3), box(1366, 176, 0, 6, 1), box(1372, 62, 1.57, 3, 2), box(1386, 120, 1.57, 6, 4),
-  ramp(1066, 124, 0, 15, 18, 5), ramp(1122, 124, Math.PI, 19, 24, 5),
-  ramp(1196, 66, 0, 12, 24, 6), ...[0, 1, 2].map((i) => ({ ...box(1215.5 + i * 15, 66, 0, 6, i), w: 12 })), ramp(1265, 66, Math.PI, 12, 24, 6),
-  ramp(1232, 132, Math.PI / 2, 13, 17, 4.4), ramp(1340, 112, Math.PI, 14, 18, 5),
-  // the beach: jumps, off one dune and on to the next
-  ramp(2128, 118, 0, 14, 18, 4.6), ramp(2236, 58, 0, 14, 18, 4.6), ramp(2300, 176, Math.PI, 14, 18, 4.6), ramp(2408, 70, Math.PI, 14, 18, 4.6), ramp(2366, 150, -Math.PI / 2, 12, 16, 3.6),
+  // the container yard. Round the first, or straight through the middle of it, off one ramp and on to the other
+  ...ring([A, As], [-16, 0, 16], [2, 3, 2]), ramp(A - 22, As, 0, 16, 20, 5), ramp(A + 22, As, Math.PI, 16, 20, 5),
+  // round the second, or along the top of it; and there's a way in at the sides
+  ...ring([B, Bs], [-17, 17], [2, 3]), ramp(B - 34.5, Bs, 0, 12, 24, 6), ...[-1, 0, 1].map((i) => ({ ...box(B + i * 15, Bs, 0, 6, i + 1), w: 12 })), ramp(B + 34.5, Bs, Math.PI, 12, 24, 6),
 ].map((o) => { const p = frame(o.d)(o.side); return { ...o, x: p[0], y: p[1] - 0.12, z: p[2], yaw: facing(o.d) + o.turn }; });
 // (which way round that goes: the harbour's on your right)
 const things = raised(ON);
-// Dunes: d, side, how far across, how high
-const DUNES = [[2146, 62, 24, 4.4], [2186, 138, 36, 8.5], [2206, 88, 20, 3], [2262, 112, 30, 6.5], [2292, 58, 22, 3.6], [2336, 104, 28, 6], [2350, 186, 26, 4.5], [2390, 128, 30, 7], [2130, 168, 26, 5.5], [2236, 176, 32, 7.5], [2306, 140, 22, 4], [2418, 176, 24, 5], [2240, 32, 16, 2.4], [2366, 48, 18, 3]].map(([d, side, r, h]) => { const [x, , z] = frame(d)(side); return { x, z, r, h }; });
-const dune = (x, z) => { let y = 0; for (const o of DUNES) { const q = Math.hypot(x - o.x, z - o.z) / o.r; if (q < 1) y += o.h * (0.5 + 0.5 * Math.cos(Math.PI * q)); } return y; };
+// Dunes: d, side, how far across, how high. One big one to go round, or over; and two with a dip between them
+const DUNES = (([[C, Cs], [D, Ds]]) => [[C, Cs, 46, 11], [D - 22, Ds - 4, 32, 8.5], [D + 22, Ds + 4, 32, 8.5]])(ROUND.beach).map(([d, side, r, h]) => { const [x, , z] = frame(d)(side); return { x, z, r, h }; });
+// And something to jump on the way round each of them, on the harbour's side: a hump, and not a ramp, or you get stuck on the side of it
+const HUMPS = Object.entries(ROUND).flatMap(([where, all]) => all.map(([d, side]) => { const [x, , z] = frame(d)(side + 62), yaw = facing(d); return { where, x, z, s: Math.sin(yaw), c: Math.cos(yaw), w: 9, edge: 6, l: 18, h: 3.8 }; }));
+const hump = (o, x, z) => { const [dx, dz] = [x - o.x, z - o.z], a = Math.max(0, Math.abs(dx * o.c - dz * o.s) - o.w) / o.edge, f = Math.abs(dx * o.s + dz * o.c) / o.l; return a < 1 && f < 1 ? o.h * (0.5 + 0.5 * Math.cos(Math.PI * f)) * (0.5 + 0.5 * Math.cos(Math.PI * a)) : 0; };
+const dune = (x, z) => { let y = 0; for (const o of HUMPS) y += hump(o, x, z); for (const o of DUNES) { const q = Math.hypot(x - o.x, z - o.z) / o.r; if (q < 1) y += o.h * (0.5 + 0.5 * Math.cos(Math.PI * q)); } return y; };
 export function height(x, z, at = Infinity) {
   const { d, side, y, s } = locate(x, z);
   if (bridge(d) && Math.abs(side) > s.w + 2) return SEA;
@@ -54,9 +59,12 @@ export function height(x, z, at = Infinity) {
   const low = Math.max(SEA, out);
   return s.yard && side > s.w ? things.over(x, z, at, low + dune(x, z)) : low;
 }
+// A spur of the hills across the road, and a tunnel through it, just before each of them: you don't see it till you're in it
+const TUNNELS = [[868, 946], [1928, 2002]], ROOF = 15;
+const inside = (d) => TUNNELS.some(([from, to]) => d > from - 1 && d < to + 1);
 // How far off the middle you can get: inland, and out (nothing stops you, on a beach)
 const inland = (d, w) => (bridge(d) ? w + 0.7 : d < 440 ? w + 6 : d < 1910 ? w + 3 : (d > 2010 && d < 2475) || d > 3490 ? w + 1.5 : d > 3060 ? w + 0.6 : d < 2640 || d > 3040 ? w + 6 : w + 4.5);
-const rail = (d) => d >= 425 && !(d > 2010 && d < 2470) && d <= 3900;
+const rail = (d) => d >= 425 && !(d > 2010 && d < 2500) && d <= 3900;
 const seaward = (d, w) => (bridge(d) ? w + 0.7 : d < 425 ? w + 6.5 : rail(d) ? w + yard(d) + 0.8 : Infinity);
 // The lamp posts and the trees along the front, as eastbourne.js puts them: [x, z, how thick]
 const posts = new Map();
@@ -69,7 +77,7 @@ for (let d = 12; d < length; d += 8) if (d < 425 || (d > 2010 && d < 2470) || d 
 export function shove(x, z, y, radius) {
   const { d, side, s, over, y: level } = locate(x, z);
   let [a, b] = [0, 0]; // (across, and along)
-  const [l, r] = [inland(d, s.w), seaward(d, s.w)];
+  const [l, r] = inside(d) ? [s.w + 1, s.w + 1] : [inland(d, s.w), seaward(d, s.w)];
   if (side - radius < -l) a += -l + radius - side;
   if (side + radius > r && y > level - 3) a -= side + radius - r;
   if (over < 0 || d < radius) b += radius - d - over;
@@ -119,11 +127,18 @@ function grounds(scene, ps1) {
     for (const s of o.flat ? [-1, 1] : [1]) quad(at(-W, s * L, -0.5), at(W, s * L, -0.5), at(W, s * L, o.h), at(-W, s * L, o.h), side, s > 0 ? 0.8 : 0.66);
   }
   const over = (x, z, y = 0.03) => { const t = locate(x, z); return [x, Math.max(SEA, t.side > t.s.coast ? t.y - (13 * (t.side - t.s.coast)) / (2 + t.s.beach * 19) : t.y) + dune(x, z) + y, z]; };
-  for (const o of DUNES) for (let i = 0; i < 18; i++) for (let j = 0; j < 6; j++) {
-    const p = (m, n) => over(o.x + Math.sin((m / 18) * Math.PI * 2) * o.r * (n / 6), o.z + Math.cos((m / 18) * Math.PI * 2) * o.r * (n / 6), 0.04);
+  for (const o of DUNES) for (let i = 0; i < 30; i++) for (let j = 0; j < 10; j++) {
+    const p = (m, n) => over(o.x + Math.sin((m / 30) * Math.PI * 2) * o.r * (n / 10), o.z + Math.cos((m / 30) * Math.PI * 2) * o.r * (n / 10), 0.04);
     // (the low sun on one side of them, and the other in the shade)
-    const m = ((i + 0.5) / 18) * Math.PI * 2, steep = Math.sin(Math.PI * ((j + 0.5) / 6)) * Math.min(1, o.h / o.r / 0.22), k = 1.02 + 0.34 * steep * (Math.sin(m) * -0.63 + Math.cos(m) * -0.77);
+    const m = ((i + 0.5) / 30) * Math.PI * 2, steep = Math.sin(Math.PI * ((j + 0.5) / 10)) * Math.min(1, o.h / o.r / 0.22), k = 1.02 + 0.34 * steep * (Math.sin(m) * -0.63 + Math.cos(m) * -0.77);
+    // (where two of them meet, each has its own side)
+    const [u, , v] = p(i + 0.5, j + 0.5), mine = Math.hypot(u - o.x, v - o.z) / o.r;
+    if (DUNES.some((q) => q !== o && Math.hypot(u - q.x, v - q.z) / q.r < mine - 0.12)) continue;
     j ? quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), 0xdabb82, k) : tri(p(i, 0), p(i, 1), p(i + 1, 1), 0xdabb82, k);
+  }
+  for (const o of HUMPS) {
+    const X = [-15, -12, -9, -3, 3, 9, 12, 15], n = 12, p = (i, j) => { const u = X[i], v = -o.l + (j * 2 * o.l) / n; return over(o.x + u * o.c + v * o.s, o.z - u * o.s + v * o.c, 0.05); };
+    for (let j = 0; j < n; j++) for (let i = 0; i < 7; i++) quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), i < 2 || i > 4 ? (o.where === 'beach' ? 0xcfae76 : 0x777b85) : (j >> 1) % 2 ? 0xf2e6cf : 0xe2622f, i < 2 || i > 4 ? undefined : j < n / 2 ? 1.02 : 0.92);
   }
   // something to see go by: bays painted on the concrete; tide marks, and darker sand
   const some = (n) => (((Math.sin(n * 127.1) * 43758.5453) % 1) + 1) % 1;
@@ -131,6 +146,23 @@ function grounds(scene, ps1) {
     const d = from + 50 + some(i) * (to - from - 100), side = width(d) + 6 + some(i + 500) * (out - 12), p = frame(d), on_ = (u, v) => over(...[p(side + u, 0, v)].map((q) => [q[0], q[2]])[0], 0.05);
     if (name === 'beach') { if (dune(...[p(side)].map((q) => [q[0], q[2]])[0]) > 0.02) continue; const [w, l] = [0.5 + some(i + 9) * 3.4, 0.3 + some(i + 7)]; quad(on_(-w, -l), on_(w, -l), on_(w, l), on_(-w, l), some(i + 3) < 0.25 ? 0x8d9a5b : 0xc7a76f, 1); }
     else { const l = 5 + some(i + 5) * 5, w = 0.12; quad(on_(-w, -l), on_(w, -l), on_(w, l), on_(-w, l), i % 5 ? 0xe9e4d6 : 0xe0a22e, 1); if (i % 4 === 0) quad(on_(-5, -w), on_(5, -w), on_(5, w), on_(-5, w), 0xe9e4d6, 1); }
+  }
+  for (const [from, to] of TUNNELS) {
+    // [side, how high] of the inside, and of the ground over it, one for one
+    const n = 12, arch = (w) => [[-1, 0], [-1, 7], [-0.93, 10.5], [-0.72, 13], [-0.4, 14.6], [0, ROOF], [0.4, 14.6], [0.72, 13], [0.93, 10.5], [1, 7], [1, 0]].map(([u, y]) => [u * (w + 1.5), y]);
+    const over_ = (w, i) => [[-w - 62, 30], [-w - 44, 35], [-w - 26, 34], [-w * 0.72, 31], [-w * 0.35, 28], [0, 25], [w * 0.35, 26], [w * 0.72, 24], [w + 6, 20], [w + 17, 10], [w + 29, -9]].map(([u, y], k) => [u, k < 10 ? y * (i === 0 || i === n ? 0.84 : 1) + (some(i * 11 + k + from) - 0.5) * 5 : y]);
+    let was = null;
+    for (let i = 0; i <= n; i++) {
+      const d = from + ((to - from) * i) / n, p = frame(d), w = width(d), [low, high] = [arch(w).map(([u, y]) => p(u, y - (y ? 0 : 0.6))), over_(w, i).map(([u, y]) => p(u, y))];
+      if (i === 0 || i === n) for (let k = 0; k < 10; k++) { quad(low[k], low[k + 1], high[k + 1], high[k], k % 2 ? 0x8f8778 : 0x857d70, i ? 0.8 : 1); const [e, f] = [arch(w + 1.6)[k], arch(w + 1.6)[k + 1]], out = i ? 0.25 : -0.25; quad(p(...arch(w)[k], out), p(...arch(w)[k + 1], out), p(f[0], f[1] * 1.07, out), p(e[0], e[1] * 1.07, out), 0xd8d2c2, i ? 0.85 : 1.05); }
+      if (was) for (let k = 0; k < 10; k++) {
+        quad(was.low[k], low[k], low[k + 1], was.low[k + 1], k === 0 || k === 9 ? 0xa9a294 : 0x5d5a5e, (k === 0 || k === 9 ? 0.72 : 0.62) * (i % 2 ? 1 : 0.9));
+        quad(was.high[k], high[k], high[k + 1], was.high[k + 1], k > 8 ? 0x857d70 : (i + k) % 3 ? 0x6f9440 : 0x5f8638);
+      }
+      // (lights along both sides of the roof)
+      if (i && i < n) for (const k of [-1, 1]) { const u = k * 0.72 * (w + 1.5); quad(p(u - 0.5, 12.7, -2), p(u + 0.5, 12.7, -2), p(u + 0.5, 12.7, 2), p(u - 0.5, 12.7, 2), 0xffe2a0, 1.15); }
+      was = { low, high };
+    }
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)), g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -144,7 +176,7 @@ export const HARBOUR = {
   // (boards along the edge of the road, this side and that)
   targets: [
     ...Array.from({ length: 22 }, (_, i) => { const d = 190 + i * 183, w = width(d), left = i % 2; return [...on(d, left ? -w + 2.5 : w - 2.5), facing(d) + Math.PI]; }),
-    ...[[1008, 130], [1092, 150], [1150, 128], [1176, 90], [1238, 176], [1290, 126], [1308, 150], [1374, 90], [2120, 76], [2170, 180], [2186, 138], [2262, 112], [2310, 80], [2336, 104], [2390, 128], [2430, 170]].map(([d, side]) => [...on(d, side), facing(d) + Math.PI + side]),
+    ...[[A - 62, 70], [A, As], [A - 4, 62], [1192, 92], [1192, 138], [B - 2, 62], [B + 62, 70], [B + 60, 168], [2118, 92], [2180, 32], [2180, 92], [2271, 68], [2271, 116], [2362, 92], [2362, 32], [2424, 92]].map(([d, side]) => [...on(d, side), facing(d) + Math.PI + side]),
   ],
   park: (seat) => [...on(44, (ABREAST.indexOf(seat) - 3.5) * 7), facing(44)],
   home: (n) => [...on(20 + (n % 2) * 2, (n - 3.5) * 2.4), facing(20)],

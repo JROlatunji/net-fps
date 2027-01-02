@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { Hog } from '../js/hog.js';
 import { YARDS, frame, length, width, yard } from '../js/eastbourne.js';
-import { HARBOUR, height, locate, steer } from '../js/harbour-course.js';
+import { CatmullRomCurve3, Vector3 } from 'three';
+import { HARBOUR, ROUND, height, locate, steer } from '../js/harbour-course.js';
 const DT = 1 / 120, FINISH = 4232;
 const SIZES = [[5.2, 7.1, 10.7], [3.5, 4.6, 8.1], [4.6, 8.1, 10.7], [3.5, 5.1, 10.8], [3.5, 3.4, 10.1], [5.2, 6.6, 9.9], [3.4, 4.3, 7.8], [3.4, 4.8, 7.8]].map(([x, y, z]) => ({ x, y, z }));
 // where you are on it, and how high, the same as what's drawn
@@ -40,6 +41,26 @@ const pack = SIZES.map((s, i) => { const [x, z, yaw] = HARBOUR.at(480, (i - 3.5)
 let close = Infinity;
 for (let t = 0; t < 25; t += DT) { pack.forEach((h, i) => h.step(DT, steer(h, { lane: (i - 3.5) / 3.5 }))); for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) { const [p, q] = [pack[a].p, pack[b].p]; if (Math.abs(HARBOUR.along(p) - HARBOUR.along(q)) < 8) close = Math.min(close, Math.hypot(p.x - q.x, p.z - q.z) - (SIZES[a].x + SIZES[b].x) / 2); } }
 assert.ok(close > 0.5, `eight abreast, with ${close.toFixed(1)} m to spare`);
+// There's a figure of eight in each of them, and you can go round it flat out, either way, without touching anything or going over
+const laps = [];
+for (const [name, [[a, as], [b, bs]]] of Object.entries(ROUND)) for (const way of [1, -1]) for (const i of [0, 3, 6]) {
+  const mid = (a + b) / 2, loop = [[a, as + 63], [a + 52, as + 50], [mid, as], [b - 52, bs - 50], [b, bs - 61], [b + 50, bs - 46], [b + 70, bs], [b + 50, bs + 48], [b, bs + 63], [b - 52, bs + 50], [mid, as], [a + 52, as - 50], [a, as - 61], [a - 50, as - 46], [a - 70, as], [a - 50, as + 48]].map(([d, side]) => { const [x, , z] = frame(d)(side); return new Vector3(x, 0, z); });
+  if (way < 0) loop.reverse();
+  const line = new CatmullRomCurve3(loop, true), round = line.getLength(), at = line.getSpacedPoints(Math.round(round)), n = at.length - 1;
+  const h = new Hog(SIZES[i], at[0].x, at[0].z, HARBOUR).put(at[0].x, at[0].z, Math.atan2(at[4].x - at[0].x, at[4].z - at[0].z));
+  let k = 0, gone = 0, sum = 0, bumps = 0, over = 0, off = 0;
+  for (let t = 0; t < 60; t += DT) {
+    for (let j = 0; j < 6 && at[(k + 1) % n].distanceToSquared(h.p.clone().setY(0)) <= at[k % n].distanceToSquared(h.p.clone().setY(0)); j++) k++, gone++;
+    const to = at[(k + 10 + Math.round(h.speed * 0.55)) % n], look = Math.atan2(to.x - h.p.x, to.z - h.p.z);
+    h.step(DT, { throttle: 1, look }), (sum += h.speed * DT);
+    if (HARBOUR.shove(h.p.x, h.p.z, h.p.y - 1, 1.5)) bumps += DT;
+    if (process.env.LAPS === name + way + i && Math.floor(t) !== Math.floor(t - DT)) { const q = locate(h.p.x, h.p.z); console.log(t.toFixed(0), q.d.toFixed(0), q.side.toFixed(0), 'y', h.p.y.toFixed(1), 'v', h.speed.toFixed(0)); }
+    (over = Math.max(over, h.over)), (off = Math.max(off, at[k % n].distanceTo(h.p.clone().setY(0))));
+  }
+  laps.push([name, way, i, `${(sum / 60).toFixed(1)} m/s, ${(gone / round).toFixed(1)} times round ${round.toFixed(0)} m, touching ${bumps.toFixed(1)} s, over ${over.toFixed(1)} s, ${off.toFixed(0)} m off it`]);
+  if (process.env.LAPS) { console.log(laps.at(-1).join(' ')); continue; }
+  assert.ok(sum / 60 > 20 && gone / round > 1.5 && bumps < 1 && over < 1, laps.at(-1).join(' '));
+}
 // both of the arenas: about in them for a minute, badly, and nobody gets lost, stuck or under the floor
 for (const y of YARDS) for (let n = 0; n < 4; n++) {
   const d0 = (y.from + y.to) / 2, [x, , z] = frame(d0 - 60 + n * 40)(width(d0) + 12), h = new Hog(SIZES[n * 2], x, z, HARBOUR);

@@ -35,7 +35,7 @@ export const width = (d) => narrow(d) * WIDER;
 // what's on it there
 export const YARDS = [
   { name: 'containers', from: 960, to: 1420, out: 170, color: 0x8b8f99 },
-  { name: 'beach', from: 2075, to: 2468, out: 170, color: 0xdabb82 },
+  { name: 'beach', from: 2050, to: 2498, out: 170, color: 0xdabb82 },
 ];
 export const yard = (d) => YARDS.reduce((sum, y) => sum + y.out * (blend(d, y.from, y.from + 45) - blend(d, y.to - 45, y.to)), 0);
 export function frame(d) {
@@ -707,7 +707,9 @@ function harbour(scene, ps1, real, frame, width) {
   }
   // Road furniture uses real text in the scene, like the game signs.
   function sign(d, label) {
-    at = frame(d);
+    // (over the road, and not out over the beach)
+    at = real.frame(d);
+    const w = real.width(d);
     const canvas = document.createElement('canvas');
     canvas.width = 1536;
     canvas.height = 384;
@@ -728,8 +730,8 @@ function harbour(scene, ps1, real, frame, width) {
     m.scale.setScalar(1.7);
     m.position.set(...at(0, 9.4, 0));
     m.lookAt(...at(0, 9.4, -1));
-    for (const s of [-1, 1]) box(s * (width(d) + 1), 0, 0, 0.5, 9.8, 0.5, dark);
-    box(0, 9.3, 0.3, width(d) * 2 + 2, 0.5, 0.4, dark);
+    for (const s of [-1, 1]) box(s * (w + 1), 0, 0, 0.5, 9.8, 0.5, dark);
+    box(0, 9.3, 0.3, w * 2 + 2, 0.5, 0.4, dark);
   }
   sign(108, 'Aotea Quay');
   sign(812, 'SH2   Hutt');
