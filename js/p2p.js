@@ -100,6 +100,7 @@ export async function hostGame({ name, char, level4 = false, observer = false, m
     const room = new Room(true);
     room.code = code;
     room.peer = peer;
+    if (startCp === -5) room.course = 'harbour';
     if (observer) { room.mine = -1; room.occupied = 0; }
     else room.pilots[room.mine] = cleanChar(char);
     peer.on('connection', conn => room.accept(conn));
@@ -322,6 +323,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
           room.mine = state.mine;
           room.occupied = state.occupied;
           room.pilots = state.pilots;
+          room.course = state.course;
           if (state.spots) (room.aboard = state.aboard), (room.spots = state.spots), (room.rides = state.rides ?? room.rides); // (the white room: hangar.js)
           room.remote = state;
         };

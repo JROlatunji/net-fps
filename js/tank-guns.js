@@ -2,7 +2,6 @@
 // takes its two barrels in turn; a gauss cannon, one shot that goes straight through to where it's going, and rocks the tank; and rockets, six and then wait. Nobody's hurt by any of it: a
 // rocket shoves whoever's near it, and the targets break, and stand up again. Everybody's machine draws everybody's shots for itself. All of it's Claude's, NOT approved.
 import * as T from 'three';
-import { ROOM, TARGETS, height } from './proving.js';
 
 export const KINDS = {
   chain: { every: 1 / 15, speed: 170, spread: 0.014, kick: 0.3, hurts: 1, push: 0.25 },
@@ -16,15 +15,16 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const [_m, _p, _q, _s, _c, _v, Z] = [new T.Matrix4(), V(), new T.Quaternion(), V(), new T.Color(), V(), V(0, 0, 1)];
 
 // scene; kept: what'll be thrown away with it; flat, lambert: ways of making a material (hangar.js); near: everybody in a tank, to hit: () => [{ seat, p, r, hog }]; hear(name, level, rate, at)
-export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
+export function tankGuns({ course, scene, kept, flat, lambert, target, near, hear }) {
+  const { height, bounds: ROOM } = course;
   const pool = (geo, mat, n) => { const m = new T.InstancedMesh(kept(geo), mat, n); (m.frustumCulled = false), (m.count = 0), kept(m), scene.add(m); m.setColorAt(0, _c.set(0xffffff)); return m; };
   const streaks = pool(new T.BoxGeometry(1, 1, 1), flat({ color: 0xffffff }), 160), bits = pool(new T.BoxGeometry(1, 1, 1), lambert({ color: 0xffffff }), 260);
   const fire = pool(new T.IcosahedronGeometry(1, 0), flat({ color: 0xffffff }), 60); // (solid: light on light can't be seen in a white room)
   const shots = [], lines = [], beams = [], scraps = [], balls = [];
-  const stands = TARGETS.map(([x, z], i) => {
+  const stands = course.targets.map(([x, z, yaw = Math.PI], i) => {
     const m = new T.Mesh(target.shape, target.look);
     const g = new T.Group();
-    g.add(m), g.position.set(x, height(x, z), z), g.rotation.y = Math.PI + Math.sin(i * 7) * 0.3, scene.add(g);
+    g.add(m), g.position.set(x, height(x, z), z), g.rotation.y = yaw + Math.sin(i * 7) * 0.3, scene.add(g);
     return { g, m, hp: STAND.hp, t: 0, flinch: 0, at: V(x, height(x, z) + STAND.h / 2, z) };
   });
   const scrap = (p, n, color, out, size = 0.3) => { for (let i = 0; i < n; i++) if (scraps.length < 250) scraps.push({ p: p.clone(), v: V(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).multiplyScalar(out * (0.5 + Math.random())), s: size * (0.5 + Math.random()), t: 0, life: 0.6 + Math.random() * 0.7, color, turn: Math.random() * 9 }); };
@@ -35,7 +35,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
     if (o.hp <= 0) return;
     (o.hp = 0), (o.t = 0), (o.g.visible = false);
     scrap(o.at, 22, 0xffffff, 9, 0.55), scrap(o.at, 8, 0xe2355c, 8, 0.4);
-    hear('boxBreak', 0.9, 0.7, o.at);
+    hear('smash', 0.9, 1, o.at);
     if (by) struck = 2;
   }
   function bang(p, kind, mine, from) {
@@ -44,10 +44,10 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
       ball(p, 3.6, 0.4, 0xff7a1c);
       for (let i = 0; i < 5; i++) ball(_v.set(Math.random() - 0.5, Math.random() * 0.7, Math.random() - 0.5).multiplyScalar(4.5).add(p), 1.2 + Math.random() * 1.3, 0.3 + Math.random() * 0.3, i % 2 ? 0xffc53d : 0xe2452c);
       scrap(p, 14, 0xffa53a, 11, 0.35), scrap(p, 14, 0x4a4f5e, 7, 0.6);
-      hear('grenade', 1, 0.8, p);
+      hear('boom', 1.1, 1, p);
       for (const o of stands) if (o.hp > 0 && o.at.distanceTo(p) < K.blast) smash(o, mine);
       for (const t of near()) { const d = _v.copy(t.p).sub(p).setY(0).length(); if (d < K.blast + 2 && t.hog) t.hog.kick((_v.x / (d + 0.5)) * K.push * (1 - d / 10), K.push * (1 - d / 10) * 0.9, (_v.z / (d + 0.5)) * K.push * (1 - d / 10), p); }
-    } else if (kind === 'gauss') ball(p, 1.6, 0.24, 0x2f9bff), scrap(p, 12, 0x2f9bff, 10, 0.28), hear('clang', 0.6, 0.6, p);
+    } else if (kind === 'gauss') ball(p, 1.6, 0.24, 0x2f9bff), scrap(p, 12, 0x2f9bff, 10, 0.28), hear('boom', 0.45, 1.7, p), hear('ping', 0.5, 0.7, p);
     else ball(p, 0.45, 0.08, 0xffa52e), scrap(p, 2, 0x7d8698, 5, 0.18);
     if (kind === 'gauss') beams.push({ a: from.clone(), b: p.clone(), t: 0 });
   }
@@ -58,9 +58,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
     d.normalize();
     shots.push({ kind, seat, mine, p: from.clone(), v: d.multiplyScalar(K.speed), t: 0, from: from.clone() });
     ball(from, kind === 'chain' ? 0.55 : 1.1, 0.06, kind === 'gauss' ? 0x2f9bff : 0xffa52e);
-    if (kind === 'chain') hear('clunk', 0.3, 1.5, from), hear('grenade', 0.2, 2.6, from);
-    else if (kind === 'gauss') hear('thunder', 0.8, 1.9, from), hear('grenade', 0.5, 1.7, from);
-    else hear('throw', 0.9, 0.6, from), hear('squirt', 0.5, 0.5, from);
+    hear(kind, { chain: 0.62, gauss: 1, rocket: 0.85 }[kind], 1, from);
   }
   // as far as a shot gets this frame: what it's run into first
   function fly(s, far) {
@@ -69,7 +67,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
       s.p.addScaledVector(dir, far / steps);
       const { x, y, z } = s.p;
       if (x < ROOM.x0 || x > ROOM.x1 || z < ROOM.z0 || z > ROOM.z1 || y > ROOM.high || y < height(x, z)) return 'wall';
-      for (const o of stands) if (o.hp > 0 && Math.abs(x - o.at.x) < STAND.w / 2 + 0.3 && Math.abs(z - o.at.z) < 0.8 && Math.abs(y - o.at.y) < STAND.h / 2) return o;
+      for (const o of stands) if (o.hp > 0 && Math.abs(y - o.at.y) < STAND.h / 2 && Math.hypot(x - o.at.x, z - o.at.z) < STAND.w / 2 + 0.3 && Math.abs((x - o.at.x) * Math.sin(o.g.rotation.y) + (z - o.at.z) * Math.cos(o.g.rotation.y)) < 0.8) return o;
       for (const t of near()) if (t.seat !== s.seat && Math.hypot(x - t.p.x, z - t.p.z) < t.r && y < t.p.y + t.tall && y > t.p.y) return t;
     }
     return null;
@@ -90,7 +88,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
         if (!hit && s.t < 4) continue;
         shots.splice(i, 1);
         if (!hit) continue;
-        if (hit.hp > 0) { (hit.hp -= K.hurts), (hit.flinch = 1); if (s.mine) struck = Math.max(struck, 1); hear('clang', 0.25, 1.6, s.p); if (hit.hp <= 0) (hit.hp = 1), smash(hit, s.mine); }
+        if (hit.hp > 0) { (hit.hp -= K.hurts), (hit.flinch = 1); if (s.mine) struck = Math.max(struck, 1); hear('ping', 0.55, 1, s.p); if (hit.hp <= 0) (hit.hp = 1), smash(hit, s.mine); }
         else if (hit.hog) { const d = _v.copy(s.v).normalize(); hit.hog.kick(d.x * K.push, 0.25 * K.push, d.z * K.push, s.p); }
         if (hit.p && s.mine) struck = Math.max(struck, 1);
         bang(s.p, s.kind, s.mine, s.from);

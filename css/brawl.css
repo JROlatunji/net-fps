@@ -223,3 +223,13 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 #hangar .sight:is(.hit,.broke) i {animation:landed .22s steps(3)}
 #hangar .sight.broke i {animation-duration:.45s}
 @keyframes landed {0%{transform:rotate(45deg) scale(7,1);box-shadow:none}50%{transform:rotate(-45deg) scale(7,1)}100%{transform:none}}
+#hangar .esc {position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#0b0c1ecc;color:#fff3d0;font:bold 15px monospace}
+#hangar .esc[hidden] {display:none}
+#hangar .esc h2 {margin:0 0 6px;font:italic 1000 40px sans-serif;color:#ffce55;text-transform:uppercase}
+#hangar .esc button {position:static;width:240px;min-height:42px}
+#hangar .esc [data-back] {color:#171326;background:#ffcc50;border-color:#fff0a6}
+#hangar .esc small {margin-top:10px;font:12px system-ui;color:#c9cfe2}
+#hangar .esc a {color:inherit}
+/* (Play's over the top of that, or there'd be no getting at it) */
+#hangar [data-go] {z-index:3}
+#hangar [data-leave].low {top:52px}

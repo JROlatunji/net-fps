@@ -6,6 +6,8 @@ import { Arena } from './brawl-view.js';
 import { brideModes } from './bride-modes.js';
 import { playFight } from './brawl-play.js';
 import { hangar } from './hangar.js';
+import { HARBOUR } from './harbour-course.js';
+import { PROVING } from './proving.js';
 import { guestRole, CHARACTERS } from './party.js';
 
 const SPARES = ['groom','bestman','dj','ex','manager','maid','flower','ring', ...CHARACTERS.map(([id]) => id)];
@@ -23,6 +25,8 @@ export function mountBride(game, room, cp, quit, settings) {
   const canvas = renderer.domElement;
   const title = document.title, label = canvas.getAttribute('aria-label');
   const start = cp === -2 ? 'combine' : cp === -3 ? 'lesson' : cp === -4 || room ? 'fight' : 'hangar';
+  // (the road to Eastbourne's its own part of the level: the white room, but for where it is)
+  const course = (room ? room.course === 'harbour' : cp === -5) ? HARBOUR : PROVING;
   const camera = new PerspectiveCamera(39, 1, .1, 1500);
   const controls = new AbortController();
   const view = { renderer, ps1, camera, room, start, quit, boss:true, signal:controls.signal };
@@ -55,7 +59,7 @@ export function mountBride(game, room, cp, quit, settings) {
   }
   // The white room, where everybody gets into a tank (hangar.js): with other
   // people it's where you wait for the host.
-  const white = { game, renderer, ps1, camera, signal:controls.signal, settings, room, quit };
+  const white = { course, game, renderer, ps1, camera, signal:controls.signal, settings, room, quit };
   if (start !== 'hangar') buildScene();
   if (room) {
     view.hangar = hangar(white);
@@ -75,6 +79,7 @@ export function mountBride(game, room, cp, quit, settings) {
     view.hangar = hangar({ ...white, char:guestRole(settings.character), spares:[...new Set(SPARES)].filter(id => id !== guestRole(settings.character)).slice(0,7),
       done:(pilots,seat) => {
         view.hangar = null;
+        view.resize();
         picked = pilots;
         Object.assign(view,{ seat, start:'combine', story:true });
         buildScene();
@@ -84,7 +89,8 @@ export function mountBride(game, room, cp, quit, settings) {
   } else brideModes(view);
   view.resize = () => {
     const w = document.body.clientWidth, h = document.body.clientHeight;
-    renderer.setPixelRatio(1);
+    // (the road signs are drawn at the screen's own pixels)
+    renderer.setPixelRatio(view.hangar?.sharp ? Math.min(2,window.devicePixelRatio || 1) : 1);
     renderer.setSize(w,h);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();

@@ -19,26 +19,25 @@ import { footfalls } from './footfalls.js';
 import { pixelTexture } from './ps1.js';
 import { TouchControls, IS_TOUCH, stickPoint } from './touch.js';
 import { berth, unberth } from './berths.js';
-import { CELL, COLS, RAMPS, ROOM, ROWS, grid, height, shove } from './proving.js';
+import { CELL, COLS, PROVING, RAMPS, ROOM as HALL, ROWS, grid } from './proving.js';
 import { HOG, Hog } from './hog.js';
 import { KINDS, Trigger, tankGuns } from './tank-guns.js';
-import { engine, roar } from './tank-sound.js';
+import { TankSounds } from './tank-sound.js';
+import { THROATS, gape as mouth } from './tank-voices.js';
 import { seats } from './limbs.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const soft = T.MathUtils.smoothstep, clamp = T.MathUtils.clamp, TAU = Math.PI * 2;
-// How they stand: as they go together, from her right hand to her left
-const LINE = [1, 0, 6, 3, 4, 7, 5, 2], GAP = 8.2, BACK = -9;
-export const PARK = Array.from({ length: 8 }, (_, seat) => [(LINE.indexOf(seat) - 3.5) * GAP, BACK]);
 const EYE = 1.62, HANDS = 1; // (HANDS: the layer your own are drawn in, over everything, as game.js has it)
 const TICK = 1 / 120;
 const RUN = 8.5, JUMP = 6.6, FALL = 18, HOP = 0.9, SWEEP = 1.5;
-const home = (n) => [(n - 3.5) * 1.7, 17, Math.PI, 0, 0];
 const UP = V(0, 1, 0), ACROSS = V(1, 0, 0), _v = V(), _q = new T.Quaternion();
 const clean = (s) => s.replace(/\W/g, '');
 
 // room: brawl-room.js's, or nothing on your own. char: who you are. done: on your own, once you're all in: done(pilots, seat)
-export function hangar({ game, renderer, ps1, camera, signal, settings, room, char, spares = [], done, quit }) {
+// course: where: the white room, or the road to Eastbourne (harbour-course.js)
+export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, settings, room, char, spares = [], done, quit }) {
+  const { height, shove, bounds: ROOM } = course, home = course.home;
   const scene = new T.Scene(), keep = [];
   const kept = (o) => (keep.push(o), o);
   const lambert = (o) => kept(game.lambert(o)), flat = (o) => kept(ps1.patch(new T.MeshBasicMaterial(o)));
@@ -56,6 +55,14 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   const sky = new T.HemisphereLight(0xffffff, 0xc9cedd, 1.9);
   for (const l of [key, sky]) l.layers.enable(HANDS);
   scene.add(key, sky, camera);
+  const world = course.draw?.({ scene, ps1, kept }) ?? {};
+  if (world.sun) key.position.set(...world.sun).multiplyScalar(12), key.color.set(0xffdcb0);
+  const lens = [camera.near, camera.far];
+  if (world.far) Object.assign(camera, { near: world.near, far: world.far });
+  if (world.fine) ps1.fine = true;
+  if (!course.draw) whiteRoom();
+  function whiteRoom() {
+  const ROOM = HALL;
   const wide = ROOM.x1 - ROOM.x0, deep = ROOM.z1 - ROOM.z0, high = ROOM.high, [mx, mz] = [(ROOM.x0 + ROOM.x1) / 2, (ROOM.z0 + ROOM.z1) / 2];
   const tile = kept(pixelTexture(32, (c) => { c.fillStyle = '#ffffff', c.fillRect(0, 0, 32, 32), c.fillStyle = '#d3d9e5', c.fillRect(0, 0, 32, 1), c.fillRect(0, 0, 1, 32); }, true));
   const arrows = kept(pixelTexture(32, (c) => { c.fillStyle = '#eef1f7', c.fillRect(0, 0, 32, 32), (c.fillStyle = '#aeb9cd'); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if ((y + Math.abs(x - 15.5)) % 16 < 5) c.fillRect(x, y, 1, 1); }, true));
@@ -86,6 +93,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     (skirt.rotation.y = turn), skirt.translateZ(0.06);
   }
   add(new T.PlaneGeometry(wide, deep, 4, 4), flat({ color: 0xfbfcfe }), mx, high, mz).rotation.x = Math.PI / 2;
+  }
   const dark = flat({ color: 0x7c879d, transparent: true, opacity: 0.34, depthWrite: false });
   const blob = kept(new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2));
   const shade = (w, d) => { const m = new T.Mesh(blob, dark); m.scale.set(w, 1, d), (m.position.y = 0.03), scene.add(m); return m; };
@@ -97,7 +105,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   const coats = new Map();
   const spark = kept(new T.OctahedronGeometry(0.16));
   const tanks = shapes.map((shape, seat) => {
-    const [x, z] = PARK[seat];
+    const [x, z, yaw] = course.park(seat);
     const root = new T.Group();
     root.position.set(x, 0, z), scene.add(root);
     const [above, below] = planes();
@@ -133,7 +141,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     for (const [w, d, a, b] of [[size.x + 1.1, 0.14, 0, 1], [size.x + 1.1, 0.14, 0, -1], [0.14, size.z + 1.1, 1, 0], [0.14, size.z + 1.1, -1, 0]]) add(new T.BoxGeometry(w, 0.14, d), edge, a * (size.x / 2 + 0.5), 0, b * (size.z / 2 + 0.5), line);
     const sparks = new T.InstancedMesh(spark, edge, 36);
     sparks.frustumCulled = false, kept(sparks), root.add(line, sparks);
-    const hog = new Hog(size, x, z);
+    const hog = new Hog(size, x, z, course).put(x, z, yaw);
     return { seat, shape, root, size, ring, under, hog, gun: new Trigger(seat), aim: [0, 0], press: 0, roar: 9, lean: [0, 0, 0, 0, 0, 0], sway: 0, tread: [0, 0], motor: null, acc: 0, heard: 0, over: 0, above, below, line, glow, edge, sparks, plain: dress(null, above), mine: null, who: null, k: 0, age: 9, near: 0, dress };
   });
   const light = (who) => ARMS.find((a) => a.who === who)?.colours[4] ?? 0xffffff;
@@ -151,10 +159,15 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   const sfx = game.sound;
   sfx?.unlock?.();
   const ear = V(0, 2, 20);
-  const hear = (name, level, rate = 1, p = null) => { if (!sfx?.ctx) return; p ? sfx.place(p.x, p.z) : sfx.place(null), sfx.sfx(name, level, 0, rate), sfx.place(null); };
+  // (everything a tank does, and what its guns do: tank-sound.js. Nothing till there's been a press of something: browsers)
+  let tanksound = null;
+  const loudest = () => (tanksound ??= sfx?.ctx?.state === 'running' ? new TankSounds(sfx.ctx, sfx.fx, sfx.verbIn) : null);
+  // how loud it is from here, which side it's on, and how far off
+  const from_ = (p) => { const [x, z] = [p.x - ear.x, p.z - ear.z], d = Math.hypot(x, z, p.y - ear.y); return [1 / (1 + Math.max(0, d - 12) / 20), clamp((Math.cos(turn) * x - Math.sin(turn) * z) / (d + 8), -0.8, 0.8), Math.max(0, d - 12)]; };
+  const hear = (name, level, rate = 1, p = ear) => { const [l, s, d] = from_(p); loudest()?.once(name, level * l, rate * (0.96 + Math.random() * 0.08), s, d); };
   const ringed = kept(pixelTexture(48, (c) => { for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const d = Math.hypot(x - 23.5, y - 23.5); c.fillStyle = d < 5 ? '#e2355c' : d < 10 ? '#ffffff' : d < 15 ? '#e2355c' : d < 20 ? '#ffffff' : d < 22 ? '#c2cad8' : '#eef1f7', c.fillRect(x, y, 1, 1); } }));
   const stand = kept(new T.BoxGeometry(3, 3, 0.3).translate(0, 2.1, 0));
-  const guns = tankGuns({ scene, kept, flat, lambert, hear, target: { shape: stand, look: lambert({ map: ringed }) }, near: () => tanks.map((t) => ({ seat: t.seat, p: t.root.position, r: t.size.x * 0.5 + 0.5, tall: t.size.y * 0.85, hp: 0, hog: t.mine_ ? t.hog : null })) });
+  const guns = tankGuns({ course, scene, kept, flat, lambert, hear, target: { shape: stand, look: lambert({ map: ringed }) }, near: () => tanks.map((t) => ({ seat: t.seat, p: t.root.position, r: t.size.x * 0.5 + 0.5, tall: t.size.y * 0.85, hp: 0, hog: t.mine_ ? t.hog : null })) });
   // Where a tank's put, from how its weight's lying
   function place(t, dt) {
     const { hog, root } = t;
@@ -171,7 +184,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   function work(t, dt, gape) {
     const { lean, aim: [yaw, pitch], gun } = t;
     t.roar += dt;
-    const shout = Math.max(0, Math.sin(clamp(t.roar / 1.1, 0, 1) * Math.PI)) ** 0.6;
+    const shout = mouth(t.seat, t.roar); // (as its voice goes: three grunts, three goes)
     for (const g of [t.plain, t.mine]) {
       if (!g) continue;
       const { hull, parts } = g.userData;
@@ -197,7 +210,8 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     if (mine && K.recoil) t.hog.kick(-way.x * K.recoil, 0.1 * K.recoil, -way.z * K.recoil, from);
     if (mine) shake = Math.max(shake, K.kick * (t.gun.kind === 'chain' ? 0.12 : 0.5));
   }
-  const shoutOut = (t) => { if (t.roar < 1.3) return; t.roar = 0; if (sfx?.ctx?.state === 'running') roar(sfx.ctx, sfx.fx, [1.15, 0.9, 1.3, 1, 1.2, 1, 0.7, 0.6][t.seat], clamp(30 / (10 + t.root.position.distanceTo(ear)), 0, 1)); };
+  const hoarse = (t) => t.roar < THROATS[t.seat].long + 0.15;
+  const shoutOut = (t) => { if (hoarse(t)) return; t.roar = 0; const [l, s, d] = from_(t.root.position); loudest()?.roar(t.seat, 1.15 * Math.sqrt(l), s, d); };
   let shake = 0;
 
   // --- The party ---
@@ -221,7 +235,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     const qs = skin.skeleton.boneInverses.map((m) => new T.Quaternion().setFromRotationMatrix(m.clone().invert()));
     list.forEach((b, i) => { const up = list.indexOf(b.parent); if (up >= 0) bones[clean(b.name)] = { b, q: qs[i], back: qs[i].clone().invert(), rest: qs[up].clone().invert().multiply(qs[i]) }; });
     const [x, z, yaw] = home(n);
-    const w = { who, f, kit, gun, bones, x, z, yaw, y: 0, speed: 0, tank: null, t: 0, from: null, shade: shade(0.5, 0.5), n };
+    const w = { who, f, kit, gun, bones, x, z, yaw, y: height(x, z), speed: 0, tank: null, t: 0, from: null, shade: shade(0.5, 0.5), n };
     scene.add(f.root), walkers.set(who, w);
     return w;
   }
@@ -255,19 +269,23 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   ui.innerHTML = `<div class="touch-look"></div><div class="touch-move"></div><div class="stick-base"><div class="stick-knob"></div></div>
     <div class="sight"><i></i></div>
     ${IS_TOUCH ? '<button data-jump>Jump</button><button data-hold="fire">Fire</button><button data-hold="brake">Brake</button><button data-roar>Roar</button><button data-out>Out</button>' : ''}
-    ${alone ? '<button data-leave>‹ Menu</button><button data-go>Play</button>' : ''}`;
+    ${alone || IS_TOUCH ? `<button data-leave${alone ? '' : ' class="low"'}>‹ Menu</button>` : ''}${alone && !course.along ? '<button data-go>Play</button>' : ''}
+    <div class="esc" hidden><h2>Paused</h2><button data-back>Resume</button><button data-quit>Quit to main menu</button>${course.credit ? `<small>${course.credit}</small>` : ''}</div>`;
   document.body.append(ui);
   const stick = Object.assign(Object.create(TouchControls.prototype), { el: ui, base: ui.querySelector('.stick-base'), knob: ui.querySelector('.stick-knob'), move: { x: 0, y: 0 }, stickId: null, lookIds: new Map(), held: {} });
   if (IS_TOUCH) stick.bindStick(ui.querySelector('.touch-move'));
   else ui.querySelector('.touch-move').remove();
   const keys = new Set();
+  // Esc. On your own everything stops; with other people it can't
+  const esc = ui.querySelector('.esc');
+  function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false); }
   const grip = { fire: false, brake: false, mouse: false };
-  let turn = 0, tip = 0, wants = false, out = false, shout = false, locked = 0;
+  let turn = home(Math.max(0, room.mine))[2] + Math.PI, tip = 0, wants = false, out = false, shout = false, locked = 0;
   const listen = (type, fn) => addEventListener(type, fn, { signal });
   listen('keydown', (e) => {
-    if (!on || e.target.tagName === 'INPUT') return;
+    if (!on || e.target.tagName === 'INPUT' || (!esc.hidden && e.code !== 'Escape')) return;
     // (Esc gives you your pointer back first)
-    if (e.code === 'Escape') return void (alone && performance.now() - locked > 400 && quit());
+    if (e.code === 'Escape') return void (performance.now() - locked > 400 && pause(esc.hidden));
     if (e.code === 'Space') e.target.tagName !== 'BUTTON' && e.preventDefault(), e.repeat || (wants = true);
     if (e.code === 'KeyE' && !e.repeat) out = true;
     if (e.code === 'KeyQ' && !e.repeat) shout = true;
@@ -276,12 +294,14 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   });
   listen('keyup', (e) => keys.delete(e.code));
   listen('blur', () => (keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false)));
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== look) (locked = performance.now()), (grip.mouse = false); }, { signal });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== look) (locked = performance.now()), (grip.mouse = false), on && !off && pause(true); }, { signal });
   listen('mousedown', (e) => { if (document.pointerLockElement !== look) return; if (e.button === 0) grip.mouse = true; if (e.button === 2) shout = true; });
   listen('mouseup', (e) => { if (e.button === 0) grip.mouse = false; });
   listen('contextmenu', (e) => e.preventDefault());
   ui.querySelector('[data-jump]')?.addEventListener('pointerdown', (e) => (e.preventDefault(), (wants = true)));
-  ui.querySelector('[data-leave]')?.addEventListener('click', quit), ui.querySelector('[data-go]')?.addEventListener('click', () => play());
+  ui.querySelector('[data-leave]')?.addEventListener('click', () => pause(true)),
+  ui.querySelector('[data-quit]').addEventListener('click', quit), ui.querySelector('[data-back]').addEventListener('click', () => { pause(false); if (!IS_TOUCH) grab(); });
+   ui.querySelector('[data-go]')?.addEventListener('click', () => play());
   for (const [q, fn] of [['[data-out]', () => (out = true)], ['[data-roar]', () => (shout = true)]]) ui.querySelector(q)?.addEventListener('pointerdown', (e) => (e.preventDefault(), fn()));
   for (const b of ui.querySelectorAll('[data-hold]')) {
     const set = (v) => (e) => { (grip[b.dataset.hold] = v), b.classList.toggle('down', v); if (v) e.preventDefault(), b.setPointerCapture(e.pointerId), (held = b.dataset.hold === 'fire' ? [e.pointerId, ...stickPoint(e)] : held); else if (held?.[0] === e.pointerId) held = null; };
@@ -293,7 +313,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   const fine = settings.sensitivity ?? 1, tilt = (v) => (tip = clamp(tip + v, -1.3, 1.3));
   const grab = () => { try { look.requestPointerLock()?.catch?.(() => {}); } catch { /* (dragging does it too) */ } };
   const free = () => document.pointerLockElement === look && document.exitPointerLock();
-  look.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') grab(); look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)]); });
+  look.addEventListener('pointerdown', (e) => { if (!esc.hidden) pause(false); if (e.pointerType === 'mouse') grab(); look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)]); });
   listen('mousemove', (e) => { if (on && document.pointerLockElement === look && Math.abs(e.movementX) < 400) (turn -= e.movementX * 0.0022 * fine), tilt(e.movementY * 0.0022 * fine); });
   const drag = (e) => {
     if (held?.[0] !== e.pointerId || document.pointerLockElement === look) return;
@@ -319,7 +339,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     (turn -= dead(g.axes[2]) * Math.abs(dead(g.axes[2])) * 3.4 * fine * dt), tilt(dead(g.axes[3]) * 1.9 * fine * dt);
     for (const [k, i, fn] of [['a', 0, () => (wants = true)], ['b', 1, () => (shout = true)], ['c', 2, () => (out = true)]]) { const v = down(i); if (v && !pad[k]) fn(); pad[k] = v; }
   }
-  const at = V(0, 3, 26), to = V(0, 1.5, 10), goal = V(), eye = V();
+  const at = V(...(([x, z]) => [x, height(x, z) + 3, z])(home(3))), to = V(...(([x, z]) => [x, height(x, z) + 1.5, z])(course.park(3))), goal = V(), eye = V();
   const aboard = (seat) => Boolean(room.aboard & (1 << seat));
   const me = () => walkers.get(room.pilots[room.mine]);
 
@@ -344,10 +364,11 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     if (!t || time - asked < 0.4) return;
     (asked = time), room.claim(t.seat);
   }
-  // On your own: that's you ready, and everybody else gets into the ones that are left
+  // On your own: that's you ready, and everybody else gets into the ones that are left. (Not on the road: that's only a drive, and nothing happens at the end of it, yet: his)
   function play() {
-    if (off || !me()?.tank || tanks[room.mine].k < 1) return;
-    (off = true), free(), fill();
+    if (off || course.along || !me()?.tank || tanks[room.mine].k < 1) return;
+    (off = true), pause(false), free();
+    if (!bots.length) fill();
   }
   // (on your own: everybody else takes what's left)
   const bots = [];
@@ -398,6 +419,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     if (w.y <= low || (!air && w.y - low < 0.7)) (w.y = low), (vy = 0), (air = false);
     else air = true;
     w.air = air;
+    if (course.wet && w.y < -1) { const [x, z, yaw] = course.rescue(w.x, w.z); (w.x = x), (w.z = z), (w.y = height(x, z)), (turn = yaw + Math.PI); }
     if (time - sent > 0.08 && !alone) (sent = time), room.walk([w.x, w.z, w.yaw, w.speed, w.y].map((v) => Math.round(v * 100) / 100));
   }
 
@@ -418,6 +440,8 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     t.press = (grip.mouse || grip.fire || pad.fire ? 1 : 0) | (brake ? 2 : 0) | (t.roar < 0.3 ? 4 : 0);
     roll(t, dt, { throttle: leaving ? 0 : throttle, look: turn + Math.PI, brake });
     t.throttle = Math.abs(throttle);
+    dry(t, dt);
+    if (alone && course.steer && !bots.length && Math.hypot(hog.p.x - course.park(t.seat)[0], hog.p.z - course.park(t.seat)[1]) > 3) fill();
     if (leaving && hog.v.length() < 1.2) (leaving = false), (t.press = 0), send(t, true), room.leave();
     else send(t);
   }
@@ -426,8 +450,8 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     const { hog } = t;
     for (t.acc = Math.min(0.1, t.acc + dt); t.acc >= TICK; t.acc -= TICK) {
       hog.step(TICK, input);
-      if (hog.land > 3) hear('crash', clamp(hog.land / 16, 0.15, 1), 0.7, hog.p), (shake = Math.max(shake, clamp(hog.land / 14, 0, 1))), guns.scrap(t.root.position, 8, 0xc9d0dd, 4, 0.5);
-      if (hog.hit > 4 && time - t.heard > 0.25) (t.heard = time), hear('crash', clamp(hog.hit / 20, 0.2, 1), 0.9, hog.p), (shake = Math.max(shake, clamp(hog.hit / 22, 0, 1)));
+      if (hog.land > 3) hear('land', clamp(hog.land / 13, 0.2, 1.1), 1.15 - clamp(hog.land / 40, 0, 0.3), hog.p), hog.land > 9 && hoarse(t) === false && loudest()?.grunt(t.seat, 0.6, ...from_(hog.p).slice(1)), (shake = Math.max(shake, clamp(hog.land / 14, 0, 1))), guns.scrap(t.root.position, 8, 0xc9d0dd, 4, 0.5);
+      if (hog.hit > 4 && time - t.heard > 0.25) (t.heard = time), hear('land', clamp(hog.hit / 15, 0.25, 1), 1.3, hog.p), hear('ping', clamp(hog.hit / 26, 0.1, 0.5), 0.55, hog.p), (shake = Math.max(shake, clamp(hog.hit / 22, 0, 1)));
       hog.land = 0;
       // (the other tanks: two big circles each)
       for (const o of tanks) if (o !== t) for (const a of [-1, 1]) for (const b of [-1, 1]) {
@@ -441,14 +465,34 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     if (hog.down && (hog.drift > 5 || (input.brake && Math.abs(hog.speed) > 5)) && Math.random() < dt * 40) guns.scrap(_v.set((Math.random() - 0.5) * t.size.x, 0.2, -t.size.z * 0.3).applyQuaternion(hog.q).add(t.root.position), 1, 0xd3d9e4, 3, 0.8);
   }
 
+  // On your own, on the road: everybody gets in once you're off, and comes along behind, a bit apart. Too far back, or stuck, and they catch up while you're not looking
+  function follow(t, lead, dt) {
+    const { hog } = t, n = bots.findIndex((b) => b.seat === t.seat), d = course.along(hog.p), front = course.along(lead.hog.p), q = course.steer(hog, { behind: front - 15 * (n + 1), pace: Math.max(0, lead.hog.speed), lane: [-1, 1, 0][n % 3] });
+    t.stuck = q.throttle > 0.2 && Math.abs(hog.speed) < 1 ? (t.stuck ?? 0) + dt : 0;
+    if (front - d > 150 || (t.stuck > 4 && front - d > 45)) {
+      const [x, z, yaw] = course.at(Math.max(12, front - 62 - 13 * n));
+      hog.put(x, z, yaw), hog.v.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(Math.max(0, lead.hog.speed)), (t.stuck = 0);
+    } else if (t.stuck > 1.5) q.throttle = -1;
+    (t.press = q.brake ? 2 : 0), (t.aim = t.aim.map((v) => v * 0.95));
+    roll(t, dt, q);
+    if (Math.random() < dt / 45) shoutOut(t);
+  }
+  // Into the harbour, and out again
+  function dry(t, dt) {
+    if (!course.wet) return;
+    t.wet = course.wet(t.hog.p) ? (t.wet ?? 0) + dt : 0;
+    if (t.wet > 0 && t.wet <= dt * 1.5) guns.scrap(t.root.position, 40, 0x8fe0ea, 9, 0.7), hear('boom', 0.5, 0.8, t.root.position);
+    if (t.wet > 1.3) { const [x, z, yaw] = course.rescue(t.hog.p.x, t.hog.p.z); t.hog.put(x, z, yaw), (t.wet = 0); if (t.mine_) turn = yaw + Math.PI; }
+  }
+
   function frame(now) {
-    const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
-    (last = now), (time += dt), pads(dt);
+    const dt = alone && !esc.hidden ? 0 : Math.min(0.05, (now - (last ?? now)) / 1000);
+    (last = now), (time += dt), esc.hidden && pads(dt);
     // who's here
     const here = new Map(room.pilots.map((who, n) => [who, n]).filter(([who, n]) => who && (room.occupied & (1 << n)) && castModel(who)));
     for (const w of [...walkers.values()]) if (!here.has(w.who) && !(alone && spares.includes(w.who))) drop(w);
     for (const [who, n] of here) if (!walkers.has(who)) walker(who, n);
-    if (alone && !clear) { clear = true; spares.filter((s) => s !== char).slice(0, 7).forEach((who, i) => { const w = walker(who, i); (w.x = (i - 3) * 5.4 + (i % 2)), (w.z = 7.5 + 2.6 * ((i * 5) % 3)), (w.y = 0), (w.yaw = Math.PI + Math.sin(i * 7)); }); }
+    if (alone && !clear) { clear = true; spares.filter((s) => s !== char).slice(0, 7).forEach((who, i) => { const w = walker(who, i); ([w.x, w.z, w.yaw] = course.idle(i)), (w.y = height(w.x, w.z)); }); }
     control(dt);
     // (the rest of them, on your own: out of the way, if you come at them)
     if (alone && !off) for (const w of walkers.values()) {
@@ -466,7 +510,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     for (const b of bots) {
       const w = walkers.get(b.who);
       if (!w || w.tank || (b.wait -= dt) > 0) continue;
-      const t = tanks[b.seat], [dx, dz] = [t.root.position.x - w.x, t.root.position.z + t.size.z / 2 + 1 - w.z], far = Math.hypot(dx, dz);
+      const t = tanks[b.seat], [hs, hc] = [Math.sin(t.hog.heading), Math.cos(t.hog.heading)], end = Math.sign((w.x - t.root.position.x) * hs + (w.z - t.root.position.z) * hc) * (t.size.z / 2 + 1), [dx, dz] = [t.root.position.x + hs * end - w.x, t.root.position.z + hc * end - w.z], far = Math.hypot(dx, dz);
       if (far < 0.6) { room.aboard |= 1 << b.seat; continue; }
       const step = Math.min(far, RUN * dt);
       (w.x += (dx / far) * step), (w.z += (dz / far) * step), (w.yaw = Math.atan2(dx, dz)), (w.speed = RUN);
@@ -478,6 +522,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
         sound.air(0.5, 1.4);
         // (looking the way it's pointing, to start with)
         if (w === me()) (blend = 0), (leaving = false);
+        loudest()?.ready(n);
       } else if (w.tank && (n === undefined || !aboard(n))) {
         // out, in front of it
         const t = w.tank, h = t.hog.heading, far = t.size.x / 2 + 1.1, [x, z] = [t.root.position.x + Math.cos(h) * far, t.root.position.z - Math.sin(h) * far];
@@ -530,9 +575,11 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
         goal.distanceTo(hog.p) > 25 ? hog.p.copy(goal) : hog.p.lerp(goal, q);
         hog.q.slerp(_q, q), (hog.spin.y = Math.atan2(Math.sin(hog.heading - was_), Math.cos(hog.heading - was_)) / Math.max(dt, 0.001)), (hog.speed = in_ ? r[7] : 0);
         (t.aim = [t.aim[0] + (r[9] - t.aim[0]) * q, t.aim[1] + (r[10] - t.aim[1]) * q]), (t.press = in_ ? r[11] : 0);
-        if (t.press & 4 && t.roar > 1.3) shoutOut(t);
+        if (t.press & 4) shoutOut(t);
       }
       if (!in_) { t.press = 0; if (!r || alone) t.aim = t.aim.map((v) => v * Math.exp(-dt * 4)); }
+      // (the rest of the party, on the road: they follow you there)
+      if (in_ && alone && !t.mine_ && course.steer && t.k === 1 && mine?.tank) follow(t, mine.tank, dt);
       // (left out on a hill: it settles)
       if (!in_ && alone && (t.hog.v.length() > 0.02 || t.hog.down < 4)) roll(t, dt, { brake: true });
       place(t, dt);
@@ -559,14 +606,26 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
       work(t, dt, 0.34 * t.near + (t.k > 0.7 && t.k < 1 ? 0.6 * Math.sin(((t.k - 0.7) / 0.3) * Math.PI) : 0));
       if (was < 1 && t.k === 1) shoutOut(t);
       // what it sounds like
-      if (landed && !t.motor && sfx?.ctx?.state === 'running') t.motor = engine(sfx.ctx, sfx.bed);
-      if (!landed && t.motor) t.motor.stop(), (t.motor = null);
-      if (t.motor) { const d = t.root.position.distanceTo(ear); t.motor.set(t.hog.speed / HOG.top, t.mine_ ? t.throttle ?? 0 : clamp(Math.abs(t.hog.speed) / 20, 0, 1), t.mine_ ? 1 : clamp(14 / (6 + d), 0, 0.8), t.mine_ ? 0 : clamp((Math.cos(turn) * (t.root.position.x - ear.x) - Math.sin(turn) * (t.root.position.z - ear.z)) / 20, -0.8, 0.8)); }
+      const near_ = t.mine_ ? 1 : from_(t.root.position)[0]; // (a long way off, there's nothing to hear: and a phone can't do eight)
+      if (landed && !t.motor && near_ > 0.3) t.motor = loudest()?.engine(t.seat) ?? null;
+      if ((!landed || near_ < 0.2) && t.motor) t.motor.stop(), (t.motor = null);
+      if (t.motor) {
+        const [l, side_, far] = t.mine_ ? [1, 0, 0] : from_(t.root.position), { hog } = t;
+        t.motor.set({ dt, speed: hog.speed, most: HOG.top, push: t.mine_ ? t.throttle ?? 0 : clamp(Math.abs(hog.speed) / 16, 0, 1), air: t.mine_ && hog.air > 0.12, drift: t.mine_ ? hog.drift : t.press & 2 ? Math.abs(hog.spin.y) * 6 : 0, brake: Boolean(t.press & 2), spin: t.gun.kind === 'chain' ? t.gun.spin : 0, level: t.mine_ ? 1 : 0.8 * l, side: side_, far });
+      }
+      // (a gauss cannon, coming back up to full)
+      const load = t.gun.kind === 'gauss' ? t.gun.wait : 0;
+      if (load < 0.6 && t.loaded >= 0.6) hear('charge', 0.55, 1, t.root.position);
+      t.loaded = load;
       if (!t.mine_) fire(t, dt, null, false);
       t.ring.material.color.set(0xb9c3d4).lerp(_c.set(t.k > 0.5 ? light(t.who) : 0x2f7bff), Math.max(t.near * (0.7 + 0.3 * Math.sin(time * 9)), t.k));
     }
     // --- Where you see it from ---
-    if (!mine) { const a = Math.sin(time * 0.12) * 0.5; goal.set(Math.sin(a) * 34, 9, 20), eye.set(Math.sin(a) * 8, 2.5, BACK); }
+    if (!mine && course.along) {
+      // (on the road: whoever's in front)
+      const lead = tanks.filter((t) => aboard(t.seat)).sort((a, b) => course.along(b.hog.p) - course.along(a.hog.p))[0] ?? tanks[6], h = lead.hog.heading + Math.PI + 0.5 * Math.sin(time * 0.14);
+      eye.copy(lead.root.position).add(goal.set(0, 3.5, 0)), goal.set(Math.sin(h) * 19, 7, Math.cos(h) * 19).add(eye), (goal.y = Math.max(goal.y, height(goal.x, goal.z) + 1.5));
+    } else if (!mine) { const a = Math.sin(time * 0.12) * 0.5; goal.set(Math.sin(a) * 34, 9, 20), eye.set(Math.sin(a) * 8, 2.5, -9); }
     else if (mine.tank) {
       const t = mine.tank, far = Math.max(t.size.x, t.size.z, t.size.y * 1.5) * 1.15 + 4, driving = mine.t > HOP && t.k >= 0.75 && !off;
       if (driving && blend === 0) (turn = t.hog.heading + Math.PI), (tip = 0.16);
@@ -595,6 +654,8 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     ear.copy(at), sfx?.listen?.(at.x, at.z, turn);
     const going = mine?.tank && blend > 0 ? Math.abs(mine.tank.hog.speed) / HOG.top : 0;
     (camera.fov = mine && !mine.tank ? 65 : 52 + 16 * soft(blend, 0, 1) + 7 * going * going), camera.updateProjectionMatrix(), camera.position.copy(at), camera.lookAt(to);
+    if (loudest()) tanksound.ready(), tanksound.step();
+    world.frame?.(camera);
     shake *= Math.exp(-dt * 7);
     if (shake > 0.01) { const m = (settings.motion ?? 100) / 100; camera.rotateX(0.03 * m * shake * Math.sin(time * 61)), camera.rotateZ(0.025 * m * shake * Math.sin(time * 47)); }
     // what's in the middle of it: that's what your guns are pointed at
@@ -620,12 +681,14 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     const go = soft(ready, 0.7, 1.2);
     ps1.setFlash(go, go, go), ps1.begin(), renderer.render(scene, camera);
     if (hands.visible) {
-      const back = scene.background;
-      (renderer.autoClear = false), renderer.clearDepth(), (scene.background = null);
+      // (in front of everything, without rubbing out how far off it all is: the road signs are drawn after, and go by it)
+      const back = scene.background, gl = renderer.getContext();
+      (renderer.autoClear = false), (scene.background = null), gl.depthRange(0, 0.02);
       renderer.render(scene, fp);
-      (scene.background = back), (renderer.autoClear = true);
+      gl.depthRange(0, 1), (scene.background = back), (renderer.autoClear = true);
     }
     ps1.end();
+    if (world.fine) ps1.drawFine(scene, camera);
     if (ready > 1.25 && on) return leave(), done([...room.pilots], room.mine);
   }
   const sight = ui.querySelector('.sight');
@@ -636,9 +699,11 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     for (const w of [...walkers.values()]) drop(w);
     for (const t of tanks) t.motor?.stop();
     for (const o of keep) o.dispose();
+    Object.assign(camera, { near: lens[0], far: lens[1] }), camera.updateProjectionMatrix();
+    if (world.fine) ps1.fine = false;
     free(), camera.remove(fp, hands), camera.removeFromParent();
     ui.remove(), sound.close(), ps1.setFlash(0, 0, 0), (renderer.localClippingEnabled = localClipping);
   }
-  return { frame, leave, scene, room, walkers, tanks, guns, grip, aimAt: (way, down) => ((turn = way + Math.PI), (tip = down)), // (the last three for scripts/test-hangar.mjs)
+  return { course, sharp: Boolean(world.fine), frame, leave, scene, room, walkers, tanks, guns, grip, sounds: () => tanksound, aimAt: (way, down) => ((turn = way + Math.PI), (tip = down)), // (the last four for scripts/test-hangar.mjs)
     get on() { return on; }, name: () => seats[room.mine] };
 }

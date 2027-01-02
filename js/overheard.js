@@ -27,6 +27,7 @@ export function breathing(world, V) {
 export function explain(world, V) {
   const L = V.boss?.what === 'ghrill' && !V.boss.dead ? V.boss : null;
   if (!V.con || !L || ['come', 'dying'].includes(L.do)) return;
+  if (!V.ch1 && (V.saidT ?? 0) > world.time) return; // (Ghrill first: she's still saying hers)
   const say = (key, id) => { if (!V[key] && once(world, V, id)) V[key] = V.legT; };
   const choir = [...V.f.all.values()].filter((f) => f.stall !== undefined), shut = choir.filter((f) => f.hid).length;
   if (!choir.length) return say('ch7', 'choir7');

@@ -14,7 +14,7 @@ import { berth, ride, spot, unberth } from '../js/berths.js';
   assert.equal(berth(room, 7, 0), 7); // nobody's seat
   assert.equal(berth(room, 1, 99), 1);
   assert.equal(spot([0, NaN, 0, 0, 0]), null);
-  assert.deepEqual(spot([999, 0, 0, 0, 0])[0], 130);
+  assert.deepEqual(spot([99999, 0, 0, 0, 0])[0], 4000);
   assert.equal(ride([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), null); // (lying no way at all)
   assert.deepEqual(ride([1, 2, 3, 0, 0, 0, 2, 99, 0, 0, 0, 15]), [1, 2, 3, 0, 0, 0, 1, 60, 0, 0, 0, 7]);
   console.log('Who gets which tank OK');
@@ -22,14 +22,14 @@ import { berth, ride, spot, unberth } from '../js/berths.js';
 const url = process.argv[2];
 if (url) {
   const { chromium } = createRequire(import.meta.url)('playwright');
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   const shot = (p, n) => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/hangar-${n}.png` });
-  const open = async (touch) => {
+  const open = async (touch, more = '') => {
     const p = await b.newPage({ viewport: { width: 844, height: 390 }, hasTouch: touch, isMobile: touch });
     p.setDefaultTimeout(80000);
     p.on('pageerror', (e) => errors.push(e.stack));
-    await p.goto(url + '?level=4');
+    await p.goto(url + '?level=4' + more);
     await p.waitForFunction(() => window.__game?.stats.frames > 1);
     return p;
   };
@@ -67,13 +67,19 @@ if (url) {
     await H(p, (h) => h.aimAt(0, 0.02)), await p.waitForTimeout(500);
     await p.evaluate(() => (__game.level4.hangar.grip.mouse = true)), await p.waitForTimeout(250), await shot(p, 'fire');
     await p.waitForFunction(() => __game.level4.hangar.guns.stands[0].hp <= 0), await p.evaluate(() => (__game.level4.hangar.grip.mouse = false));
+    // (its engine's going, up through the gears, and its roar's its own: js/tank-sound.js)
+    assert.ok(await H(p, (h) => h.tanks[3].motor?.E.rev > 0 && h.sounds().ctx.state === 'running'));
     await p.keyboard.press('q'), await T(3, (t) => t.roar > 0.2 && t.roar < 1), await shot(p, 'roar');
+    assert.ok(await H(p, (h) => h.sounds().roaring.has(3)));
     // out of that one, and into another
     await p.keyboard.press('e'), await p.waitForFunction(() => __game.level4.hangar.room.aboard === 0);
-    await front(p, 7), await p.waitForTimeout(500), await p.keyboard.press('e');
-    await p.waitForFunction(() => __game.level4.hangar.room.aboard === 128 && __game.level4.hangar.tanks[7].k === 1 && __game.level4.hangar.tanks[3].k === 0);
     await front(p, 7);
-    await p.evaluate(() => document.querySelector('#hangar [data-go]').click());
+    for (let i = 0; i < 20 && !(await H(p, (h) => h.room.aboard)); i++) await p.waitForTimeout(600), await p.keyboard.press('e');
+    await p.waitForFunction(() => __game.level4.hangar.room.aboard === 128 && __game.level4.hangar.tanks[7].k === 1 && __game.level4.hangar.tanks[3].k === 0);
+    assert.ok(await H(p, (h) => !h.tanks[3].motor && h.tanks[7].motor));
+    await front(p, 7);
+    // (Esc for your pointer, and Play's still there to press)
+    await p.evaluate(() => document.exitPointerLock()), await p.waitForSelector('#hangar .esc'), await shot(p, 'esc-room'), await p.click('[data-go]');
     await p.waitForFunction(() => __game.level4.hangar.tanks.filter((t) => t.k === 1).length >= 5), await shot(p, 'all');
     await p.waitForFunction(() => __game.level4.story && !__game.level4.hangar);
     const crew = await p.evaluate(() => __game.level4.show.people.crew.map((c) => c.char));
@@ -95,6 +101,7 @@ if (url) {
     const code = await h.locator('#room').innerText();
     await g.fill('#menus [name=code]', code), await g.evaluate(() => document.querySelector('#menus [data-room-form] button[type=submit]').click());
     for (const p of [h, g]) await p.waitForFunction(() => __game.level4?.hangar?.walkers.size === 2);
+    await g.tap('[data-leave]'), await g.waitForSelector('#hangar .esc'), await g.tap('[data-back]'), await g.waitForSelector('#hangar .esc', { state: 'hidden' });
     await g.waitForTimeout(800), await shot(g, 'phone');
     // the guest takes the seat that's being kept for the host (the right thigh): they swap
     await front(g, 6), await g.tap('[data-jump]');
@@ -126,5 +133,44 @@ if (url) {
     assert.equal(await g.evaluate(() => __game.level4.room.mine), 2);
     console.log('Two of you: swapped, driven, out again, in, and the same crew on both OK');
   };
-  try { await Promise.all([solo(), together()]); assert.deepEqual(errors, []); } catch (e) { console.log(errors); throw e; } finally { await b.close(); }
+  // From Wellington to Eastbourne (js/harbour-course.js; scripts/test-harbour.mjs drives all of it)
+  const road = async () => {
+    const [h, g] = await Promise.all([open(false, '&mode=harbour'), open(true)]);
+    for (const a of ['play', 'solo']) await menu(h, a);
+    await h.waitForFunction(() => __game.level4?.hangar?.walkers.size === 8);
+    assert.equal(await h.locator('[data-go]').count(), 0);
+    await front(h, 6), await h.keyboard.press('e');
+    await h.waitForFunction(() => __game.level4.hangar.tanks[6].k === 1), await h.waitForTimeout(1200);
+    await h.keyboard.down('w'), await h.waitForFunction(() => __game.level4.hangar.tanks[6].hog.speed > 6), await h.keyboard.up('w');
+    await h.waitForFunction(() => __game.level4.hangar.room.aboard === 255); // (the rest of them, once you're off)
+    // on: they come too; into the harbour, and out; and at the end of it, nothing
+    const on = (d, side = 0) => H(h, (x, [d, side]) => { const [a, b, yaw] = x.course.at(d), { hog } = x.tanks[6]; hog.put(a - Math.cos(yaw) * side, b + Math.sin(yaw) * side, yaw), x.aimAt(yaw, 0.1); }, [d, side]);
+    await on(420), await h.waitForFunction(() => __game.level4.hangar.tanks.every((t) => __game.level4.hangar.course.along(t.hog.p) > 200));
+    await shot(h, 'road');
+    await on(2200, 55), await h.waitForFunction(() => { const x = __game.level4.hangar, { hog } = x.tanks[6]; return x.course.along(hog.p) > 2150 && hog.p.y > 3; });
+    await on(4225), await h.keyboard.down('w'), await h.waitForFunction(() => __game.level4.hangar.course.along(__game.level4.hangar.tanks[6].hog.p) > 4255), await h.waitForTimeout(5000);
+    assert.ok(await h.evaluate(() => __game.level4.hangar.on && !__game.level4.story)), await h.keyboard.up('w'), await shot(h, 'eastbourne');
+    // (Esc: it all stops, and whose map it was is in there, and nowhere else)
+    await h.evaluate(() => document.exitPointerLock()), await h.waitForFunction(() => !document.pointerLockElement);
+    if (await h.locator('#hangar .esc').isHidden()) await h.keyboard.press('Escape');
+    await h.waitForSelector('#hangar .esc'), assert.match(await h.locator('#hangar .esc').innerText(), /OpenStreetMap/), assert.equal(await h.getByText('OpenStreetMap').count(), 1), await shot(h, 'esc');
+    await h.click('[data-back]'), await h.waitForSelector('#hangar .esc', { state: 'hidden' });
+    await h.evaluate(() => document.exitPointerLock()), await h.waitForSelector('#hangar .esc');
+    await h.click('[data-quit]'), await h.waitForSelector('#start-at');
+    assert.ok(await h.evaluate(() => !__game.ps1.fine));
+    // and with somebody who hadn't picked it
+    for (const p of [g, h]) await menu(p, 'play'), await menu(p, 'coop');
+    await menu(h, 'roomHost'), await h.waitForSelector('#brawl[data-phase=lobby]');
+    const code = await h.locator('#room').innerText();
+    await g.fill('#menus [name=code]', code), await g.evaluate(() => document.querySelector('#menus [data-room-form] button[type=submit]').click());
+    for (const p of [h, g]) await p.waitForFunction(() => __game.level4?.hangar?.course.name === 'harbour' && __game.level4.hangar.walkers.size === 2);
+    assert.ok(await h.locator('#brawl [data-action=play]').isHidden());
+    await front(g, 7), await g.tap('[data-jump]'), await g.waitForFunction(() => __game.level4.hangar.tanks[7].k === 1), await g.waitForTimeout(1200);
+    await H(g, (x) => { const [a, b, yaw] = x.course.at(900); x.tanks[7].hog.put(a, b, yaw); });
+    await h.waitForFunction(() => { const x = __game.level4.hangar; return Math.abs(x.course.along(x.tanks[7].hog.p) - 900) < 12; });
+    console.log('Wellington to Eastbourne: the party follows, in and out of the harbour, nothing at the end, and the same road for both of you OK');
+  };
+  // (ONLY=solo, together or road: just that one)
+  const all = { solo, together, road };
+  try { for (const [k, f] of Object.entries(all)) if (!process.env.ONLY || process.env.ONLY === k) await f(); assert.deepEqual(errors, []); } catch (e) { console.log(errors); throw e; } finally { await b.close(); }
 }
