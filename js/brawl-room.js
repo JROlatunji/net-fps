@@ -5,7 +5,7 @@ import { CHARACTERS, freeGuest, guestRole } from './party.js';
 import { order, aims } from './limbs.js';
 import { lanParty } from './lan-party.js';
 import { linkConfig } from './relay.js';
-import { berth, spot, unberth } from './berths.js';
+import { berth, ride, spot, unberth } from './berths.js';
 
 const prefix='tddup-limbs-v4-';
 const letters='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -23,6 +23,7 @@ export class Room {
     // Level 4's white room (hangar.js): who's in their tank, and where the rest are.
     this.aboard=0;
     this.spots=Array(8).fill(null);
+    this.rides=Array(8).fill(null);
     this.lobby=false;
     this.mine=order[0];
     this.code='';
@@ -101,6 +102,7 @@ export class Room {
     c.on('data',m=>{
       if (!this.members.has(c)) return;
       if(this.lobby && m?.at)this.spots[member.seat]=spot(m.at);
+      if(this.lobby && m?.ride && this.aboard>>member.seat&1)this.rides[member.seat]=ride(m.ride)??this.rides[member.seat];
       if(this.lobby && m?.want!==undefined)this.seat(member,m.want);
       if(this.lobby && m?.out)unberth(this,member.seat);
       if (Number.isInteger(m?.keys) && m.from===member.seat) {
@@ -123,6 +125,7 @@ export class Room {
   claim(to) { this.guest?send(this.connection,{want:to}):this.seat(this,to); }
   leave() { this.guest?send(this.connection,{out:1}):unberth(this,this.mine); }
   walk(at) { this.guest?send(this.connection,{at}):this.spots[this.mine]=spot(at); }
+  drive(at) { this.guest?send(this.connection,{ride:at}):this.rides[this.mine]=ride(at)??this.rides[this.mine]; }
   input(keys) { if (this.connection) send(this.connection,{from:this.mine,keys}); }
   combine(keys,now) {
     const all=Array(8).fill(0);
@@ -131,7 +134,7 @@ export class Room {
     return all;
   }
   publish(state) {
-    if(this.integrated)state={...state,level:4,pilots:this.pilots,...(this.lobby?{aboard:this.aboard,spots:this.spots}:{})};
+    if(this.integrated)state={...state,level:4,pilots:this.pilots,...(this.lobby?{aboard:this.aboard,spots:this.spots,rides:this.rides}:{})};
     for (const [c,m] of this.members) send(c,{...state,mine:m.seat,occupied:this.occupied});
   }
   close() {

@@ -3,6 +3,18 @@
 In the main game, open the level picker at the bottom of the title screen and select Level 4, or open [the main game with Level 4 selected](https://jrolatunji.github.io/net-fps/?level=4). Choose **Play**, pick a guest and choose **Solo** or **Co-op**.
 
 - **The beginning is a white room** with the eight dinotanks in a line, unpainted (the Groom, Jan 2). Run up to one and jump in (Space, or the Jump button), and it turns into yours. You see it through your own eyes, with your gun, and everybody's in their armour from level 3's last fight (his); once you're in, it's from outside, to see it change. On your own, the rest of the party takes the others, and it goes on to the combine and the fight in the seat you chose. In co-op it's where you wait: friends turn up in it as they join, you can get out and change your mind, and whoever hasn't picked when the host presses **Play** gets what's left. `js/hangar.js`, `js/berths.js` (who gets which), `js/plain-tanks.js`, `scripts/test-hangar.mjs`.
+- **You can drive them round it** (his, Jan 2: “be heavily inspired by the warthog from halo 3 and make the controls and handling as close to that as possible”). The room's 260 m by 230, with hills, ramps, a washboard, and targets that break and stand up again. On your own, **Play** (or Enter) is what sends everybody else to their tanks and starts the combine. The numbers and the weapons are Claude's, NOT approved.
+
+  | | Keys | Phone | Pad |
+  |---|---|---|---|
+  | Throttle, and back | W, S | Left thumb | Left stick |
+  | Steer: it goes round to where you're looking | Mouse (or A, D) | Drag | Right stick |
+  | Handbrake | Space | Brake | Left trigger |
+  | Fire | Left button | Fire | Right trigger |
+  | Roar (the horn) | Q, right button | Roar | B |
+  | In and out (it pulls up first) | E | Jump, Out | X |
+
+  Three guns, as a Warthog has: a chaingun (T. rex, Spinosaurus, Dilophosaurus), a gauss cannon (Triceratops, Stegosaurus) and six rockets (Brachiosaurus, Ankylosaurus, Parasaurolophus). Nobody's hurt; a rocket shoves you. `js/hog.js` how it drives, `js/proving.js` where, `js/tank-guns.js`, `js/tank-sound.js`; `scripts/test-hog.mjs`.
 - Solo can also start at the boss fight, combine replay or walking and jumping tutorial.
 - For co-op, one person selects **Host a game** or **Host as observer (TV)**. Friends enter the four-letter code in the usual Co-op menu, even if they have a different level selected. The host selects **Play** when ready. Up to eight people pilot Bridezilla, with bots in empty seats.
 - This draft covers the combine and beach fight. The journey through Wellington and the transition from Level 3 are still undecided.
