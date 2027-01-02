@@ -1,10 +1,14 @@
 // The white room level 4 starts in (the Groom, Jan 2): “a blank white large room”, the eight dinotanks in a line in it with no paint on, and all of you running about. Run up to one and jump in,
-// and it turns into yours. On your own, the rest of the party gets into the others, and off you go; with other people, it's where you wait for everybody, and the host presses Play.
+// and it turns into yours. Through your own eyes, with your gun in your hands, and everybody in the armour the cake gave them for level 3's last fight (his): regalia.js, sidearm.js. Once you're in, it's
+// from outside, so that you can see it change. On your own, the rest of the party gets into the others, and off you go; with other people, it's where you wait for everybody, and the host presses Play.
 // A draft, like the rest of the level. Who's got which tank is berths.js. Everything you see in here's Claude's, NOT approved.
 import * as T from 'three';
 import { castModel } from './cast.js';
-import { outfit } from './party-view.js';
-import { ARMS } from './guns.js';
+import { holdGun, outfit } from './party-view.js';
+import { ARMS, gunOf } from './guns.js';
+import { dress as armour } from './regalia.js';
+import { suitUp } from './spacesuit.js';
+import { Sidearm, heldArm } from './sidearm.js';
 import { coat } from './bridal-forge.js';
 import { plainTanks } from './plain-tanks.js';
 import { aim, SEATED } from './pilot-cockpits.js';
@@ -19,6 +23,7 @@ const soft = T.MathUtils.smoothstep, clamp = T.MathUtils.clamp, TAU = Math.PI * 
 // How they stand: as they go together, from her right hand to her left
 const LINE = [1, 0, 6, 3, 4, 7, 5, 2], GAP = 8.2, BACK = -9;
 export const PARK = Array.from({ length: 8 }, (_, seat) => [(LINE.indexOf(seat) - 3.5) * GAP, BACK]);
+const EYE = 1.62, HANDS = 1; // (HANDS: the layer your own are drawn in, over everything, as game.js has it)
 const RUN = 8.5, JUMP = 6.6, FALL = 18, HOP = 0.9, SWEEP = 1.5;
 const home = (n) => [(n - 3.5) * 1.7, 17, Math.PI, 0, 0];
 const clean = (s) => s.replace(/\W/g, '');
@@ -39,7 +44,9 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   scene.background = new T.Color(0xf4f6fa);
   const key = new T.DirectionalLight(0xfff6ea, 2.3);
   key.position.set(-6, 12, 9);
-  scene.add(key, new T.HemisphereLight(0xffffff, 0xc9cedd, 1.9));
+  const sky = new T.HemisphereLight(0xffffff, 0xc9cedd, 1.9);
+  for (const l of [key, sky]) l.layers.enable(HANDS);
+  scene.add(key, sky, camera);
   const { wide, deep, high } = ROOM;
   const tile = kept(pixelTexture(32, (c) => { c.fillStyle = '#ffffff', c.fillRect(0, 0, 32, 32), c.fillStyle = '#e3e7ef', c.fillRect(0, 0, 32, 1), c.fillRect(0, 0, 1, 32); }, true));
   tile.repeat.set(wide / 4, deep / 4);
@@ -107,14 +114,22 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     const f = game.crewFigure(castModel(who));
     outfit(f, who);
     f.root.traverse((o) => { if (o.name === 'Rage') o.visible = false; });
+    // (in their armour, over nothing of their own but their head, as gotcake.js puts it on)
+    const suit = suitUp(f, game, who);
+    const cloth = [];
+    f.root.traverse((o) => { if (o.isSkinnedMesh && o.userData.suit) cloth.push(o); });
+    const kit = suit && armour(f, game, who);
+    if (kit) { for (const m of cloth) m.visible = false; if (suit.hat) suit.hat.visible = false; kit.show(true), kit.bare(); }
+    const gun = kit ? heldArm(game, gunOf(who) - 1) : null;
+    if (gun) f.root.add(gun);
     // (bones, to sit them down with: as gotcake.js has them)
     let skin;
-    f.root.traverse((o) => { if (o.isSkinnedMesh) skin ??= o; });
+    f.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.suit) skin ??= o; });
     const bones = {}, list = skin.skeleton.bones;
     const qs = skin.skeleton.boneInverses.map((m) => new T.Quaternion().setFromRotationMatrix(m.clone().invert()));
     list.forEach((b, i) => { const up = list.indexOf(b.parent); if (up >= 0) bones[clean(b.name)] = { b, q: qs[i], back: qs[i].clone().invert(), rest: qs[up].clone().invert().multiply(qs[i]) }; });
     const [x, z, yaw] = home(n);
-    const w = { who, f, bones, x, z, yaw, y: 0, speed: 0, tank: null, t: 0, from: null, shade: shade(0.5, 0.5), n };
+    const w = { who, f, kit, gun, bones, x, z, yaw, y: 0, speed: 0, tank: null, t: 0, from: null, shade: shade(0.5, 0.5), n };
     scene.add(f.root), walkers.set(who, w);
     return w;
   }
@@ -125,6 +140,21 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
       const q = aim({ bones: w.bones }, name, x, y + look, z);
       if (q) w.bones[name].b.quaternion.slerp(q, k);
     }
+  }
+
+  // --- Your own hands: level 3's, with a game of their own to go by ---
+  const fp = new T.PerspectiveCamera(65, 1, 0.005, 20), hands = new T.Group();
+  fp.layers.set(HANDS), camera.add(fp, hands);
+  const mine_ = Object.create(game);
+  for (const [k, value] of Object.entries({ camera, fpCam: fp, vel: V(), yaw: 0, pitch: 0, onGround: true, combat: null, resize() {} })) Object.defineProperty(mine_, k, { value, writable: true });
+  let arm = null, bob = 0, foot = 0;
+  function holdOut(w, dt) {
+    const gun = w && !w.tank ? gunOf(w.who) : 0;
+    if (!gun) return void (hands.visible = false);
+    arm ??= new Sidearm(mine_, hands, HANDS);
+    hands.visible = true;
+    Object.assign(mine_, { yaw: turn, pitch: -tip, onGround: w.y === 0 }), mine_.vel.set(Math.sin(w.yaw) * w.speed, vy, Math.cos(w.yaw) * w.speed);
+    arm.show({ gun, hp: 100, maxHp: 100 }, dt);
   }
 
   // --- What you press ---
@@ -151,13 +181,20 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
   ui.querySelector('[data-leave]')?.addEventListener('click', quit);
   const look = ui.querySelector('.touch-look');
   let held = null;
-  look.addEventListener('pointerdown', (e) => (look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)])));
+  // (a mouse: click, and it's yours to look about with. A thumb: drag)
+  const fine = settings.sensitivity ?? 1, tilt = (v) => (tip = clamp(tip + v, -1.3, 1.3));
+  const grab = () => { try { look.requestPointerLock()?.catch?.(() => {}); } catch { /* (dragging does it too) */ } };
+  const free = () => document.pointerLockElement === look && document.exitPointerLock();
+  look.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && !me()?.tank) grab(); look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)]); });
+  listen('mousemove', (e) => { if (on && document.pointerLockElement === look && Math.abs(e.movementX) < 400) (turn -= e.movementX * 0.0022 * fine), tilt(e.movementY * 0.0022 * fine); });
   look.addEventListener('pointermove', (e) => {
-    if (held?.[0] !== e.pointerId) return;
+    if (held?.[0] !== e.pointerId || document.pointerLockElement === look) return;
     const [x, y] = stickPoint(e);
-    (turn -= (x - held[1]) * 0.006), (tip = clamp(tip + (y - held[2]) * 0.004, -0.15, 0.5)), (held = [e.pointerId, x, y]);
+    const rate = (Math.PI / Math.max(innerWidth, innerHeight, 1)) * fine;
+    (turn -= (x - held[1]) * rate), tilt((y - held[2]) * rate), (held = [e.pointerId, x, y]);
   });
   for (const type of ['pointerup', 'pointercancel']) look.addEventListener(type, () => (held = null));
+  if (alone && !IS_TOUCH) grab();
   const press = (a, b) => Number(keys.has('Key' + a) || keys.has('Arrow' + b));
 
   const sound = footfalls();
@@ -207,7 +244,6 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     const long = Math.hypot(x, y);
     if (long < 0.15) x = y = 0;
     else if (long > 1) (x /= long), (y /= long);
-    turn -= x * dt * 0.9;
     const [s, c] = [Math.sin(turn), Math.cos(turn)];
     const [dx, dz] = [x * c - y * s, -x * s - y * c];
     const pace = Math.hypot(dx, dz) * RUN;
@@ -258,16 +294,19 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
       if (n !== undefined && aboard(n) && w.tank?.seat !== n) {
         Object.assign(w, { tank: tanks[n], t: 0, from: V(w.x, w.y, w.z) });
         sound.air(0.5, 1.4);
+        if (w === me()) free();
       } else if (w.tank && (n === undefined || !aboard(n))) {
         // out, in front of it
         const t = w.tank;
         Object.assign(w, { tank: null, x: t.root.position.x, z: t.root.position.z + t.size.z / 2 + 2.2, y: 0, yaw: 0, speed: 0 });
         root.scale.setScalar(1), root.rotation.set(0, 0, 0);
-        if (w === me()) turn = Math.PI;
+        if (w === me()) (turn = Math.PI), (tip = 0);
       }
       if (w.tank) {
         const was = w.t, { shape, root: tank } = w.tank, k = clamp((w.t += dt) / HOP, 0, 1), small = 0.78 * shape.size;
-        w.f.locomote(0), w.f.update(dt), sit(w, soft(k, 0.3, 0.8), time);
+        w.f.locomote(0), w.f.update(dt), sit(w, soft(k, 0.3, 0.8), time), w.kit?.move(time + w.n, 0.5 * (1 - k));
+        if (w.gun) w.gun.visible = false;
+        root.visible = w !== me() || k > 0.25;
         root.scale.setScalar(1 + (small - 1) * k);
         root.rotation.set(0, 0, 0), root.position.set(0, 0, 0), root.updateMatrixWorld(true);
         const hips = (w.bones.Hips ?? w.bones.Spine).b.getWorldPosition(eye);
@@ -287,7 +326,9 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
         if (s) { const q = Math.min(1, dt * 12); (w.x += (s[0] - w.x) * q), (w.z += (s[1] - w.z) * q), (w.yaw += Math.atan2(Math.sin(s[2] - w.yaw), Math.cos(s[2] - w.yaw)) * q), (w.speed = s[3]), (w.y += (s[4] - w.y) * q); } else w.speed = 0;
       }
       w.f.locomote(w.speed), w.f.update(dt);
-      root.position.set(w.x, w.y, w.z), root.rotation.set(0, w.yaw, 0), (w.shade.visible = true), w.shade.position.set(w.x, 0.04, w.z);
+      (root.visible = w !== me()), root.position.set(w.x, w.y, w.z), root.rotation.set(0, w.yaw, 0);
+      if (w.kit && root.visible) w.kit.move(time + w.n, Math.min(1, w.speed / RUN) * 0.5), (w.gun.visible = true), holdGun(w.f, w.gun, 0, 0);
+      (w.shade.visible = true), w.shade.position.set(w.x, 0.04, w.z);
     }
     const mine = me();
     const close = mine && !mine.tank ? beside(mine, 3.2) : null;
@@ -323,17 +364,30 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
       const t = mine.tank, a = 0.55 + 0.5 * Math.sin(mine.t * 0.25) + turn * 0, far = Math.max(t.size.x, t.size.z, t.size.y * 1.5) * 1.15 + 4;
       eye.copy(t.root.position).setY(t.size.y * 0.45), goal.set(Math.sin(a) * far, far * 0.24, Math.cos(a) * far).add(eye);
     } else {
-      const [s, c] = [Math.sin(turn), Math.cos(turn)];
-      eye.set(mine.x - s * 2, 1.9 + mine.y * 0.5, mine.z - c * 2), goal.set(mine.x + s * 6.4, 3.1 + tip * 9 + mine.y * 0.4, mine.z + c * 6.4);
+      // (your own eyes, and your head going up and down as you run)
+      const m = settings.motion / 100, on_ = mine.y === 0 ? Math.min(1, mine.speed / RUN) : 0;
+      (bob += (on_ - bob) * Math.min(1, dt * 8)), (foot += dt * mine.speed * 1.35);
+      goal.set(mine.x, EYE + mine.y - 0.05 * m * bob * (0.5 + 0.5 * Math.cos(foot * 2)), mine.z);
+      eye.set(-Math.sin(turn) * Math.cos(tip), -Math.sin(tip), -Math.cos(turn) * Math.cos(tip)).multiplyScalar(4).add(goal);
+      at.copy(goal), to.copy(eye);
     }
-    const pull = 1 - Math.exp(-dt * (mine?.tank ? 3 : 9));
+    const pull = 1 - Math.exp(-dt * 3);
     at.lerp(goal, pull), to.lerp(eye, pull);
     at.x = clamp(at.x, -wide / 2 + 0.6, wide / 2 - 0.6), at.z = clamp(at.z, -deep / 2 + 0.6, deep / 2 - 0.6);
-    (camera.fov = 52), camera.updateProjectionMatrix(), camera.position.copy(at), camera.lookAt(to);
+    (camera.fov = mine && !mine.tank ? 65 : 52), camera.updateProjectionMatrix(), camera.position.copy(at), camera.lookAt(to);
+    holdOut(mine, dt);
+    (fp.fov = camera.fov), (fp.aspect = camera.aspect), fp.updateProjectionMatrix();
     // on your own, once everybody's in: off
     if (alone && all) ready += dt;
     const go = soft(ready, 0.7, 1.2);
-    ps1.setFlash(go, go, go), ps1.begin(), renderer.render(scene, camera), ps1.end();
+    ps1.setFlash(go, go, go), ps1.begin(), renderer.render(scene, camera);
+    if (hands.visible) {
+      const back = scene.background;
+      (renderer.autoClear = false), renderer.clearDepth(), (scene.background = null);
+      renderer.render(scene, fp);
+      (scene.background = back), (renderer.autoClear = true);
+    }
+    ps1.end();
     if (ready > 1.25 && on) return leave(), done([...room.pilots], room.mine);
   }
   const [_m, _c] = [new T.Matrix4(), new T.Color()];
@@ -342,6 +396,7 @@ export function hangar({ game, renderer, ps1, camera, signal, settings, room, ch
     on = false;
     for (const w of [...walkers.values()]) drop(w);
     for (const o of keep) o.dispose();
+    free(), camera.remove(fp, hands), camera.removeFromParent();
     ui.remove(), sound.close(), ps1.setFlash(0, 0, 0), (renderer.localClippingEnabled = localClipping);
   }
   return { frame, leave, scene, room, walkers, tanks, get on() { return on; }, name: () => seats[room.mine] };

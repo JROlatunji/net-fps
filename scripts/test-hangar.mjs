@@ -44,7 +44,11 @@ if (url) {
     await p.keyboard.down('w');
     await p.waitForFunction((z) => { const h = __game.level4.hangar; return h.walkers.get(h.room.pilots[0]).z < z - 2; }, z);
     await front(p, 3), await p.waitForTimeout(150), await shot(p, 'near');
+    assert.ok(await H(p, (h) => !h.walkers.get(h.room.pilots[h.room.mine]).f.root.visible)); // (through your own eyes)
     await p.waitForFunction(() => __game.level4.hangar.room.aboard & 8);
+    // (everybody in the armour they had for level 3's last fight, with their gun)
+    assert.ok(await H(p, (h) => [...h.walkers.values()].every((w) => w.kit?.under.visible && w.gun)));
+    await p.waitForFunction(() => { const h = __game.level4.hangar; return h.walkers.get(h.room.pilots[3]).t > 0.45; }), await shot(p, 'hop');
     await p.keyboard.up('w');
     assert.equal(await H(p, (h) => h.room.mine), 3);
     for (const k of [0.3, 0.6]) await p.waitForFunction((k) => __game.level4.hangar.tanks[3].k > k, k), await shot(p, 'change' + k);

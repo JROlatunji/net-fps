@@ -461,7 +461,7 @@ document.addEventListener('pointerlockchange', () => {
     pause();
   }
 });
-document.addEventListener('pointerlockerror', lockFailed);
+document.addEventListener('pointerlockerror', () => state !== 'bride' && lockFailed()); // (level 4's got a pointer of its own: hangar.js)
 
 // A phone switching apps or locking its screen pauses the game (on a
 // computer, losing the pointer lock does that)
