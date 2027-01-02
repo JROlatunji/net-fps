@@ -21,7 +21,7 @@ export const HIVE = {
   wreck: { x0: -3.6, x1: 3.6, z0: 5.5, z1: 19, high: 4.2 }, // what's solid of the rocket, where it lies
   hole: { x: 0, z: 9, r: 5.5 }, // where it came through the ceiling
   // outside: the forecourt, down to where the tanks are, and no further
-  yard: { x0: -34, x1: 34, z0: -64, z1: -19 },
+  yard: { x0: -13, x1: 24, z0: -64, z1: -19 }, // (between Codex's railway station and the offices)
   tanks: -43, // the line they're in
 };
 export const HIVE_BOUNDS = [HIVE.yard.x0 - 2, HIVE.yard.x1 + 2, HIVE.yard.z0 - 2, HIVE.r + HIVE.thick + 3];
@@ -47,6 +47,10 @@ export function layBeehive({ box }) {
     box('hive', x - HIVE.pillar, x + HIVE.pillar, 0, high, z - HIVE.pillar, z + HIVE.pillar);
   }
   box('hive', wreck.x0, wreck.x1, 0, wreck.high, wreck.z0, wreck.z1);
+  // the desks (one on its end), the benches, and the tanks outside
+  box('hive', -7.2, -5.8, 0, 2.6, 1.8, 3.2), box('hive', 5.9, 8.5, 0, 1.1, -4.8, -3.2);
+  for (const a of BENCHES) { const [x, z] = [Math.sin(a) * 16.6, -Math.cos(a) * 16.6]; box('hive', x - 1.2, x + 1.2, 0, 0.8, z - 1.2, z + 1.2); }
+  for (const [x, z] of PARKED) box('yard', x - 1.4, x + 1.4, 0, 3, z - 2.4, z + 2.4);
   // the corridors, either side: walls, and what's come down at the end of each
   for (const s of [-1, 1]) {
     const [a, b] = s < 0 ? [-(r + hall), -(r - 1)] : [r - 1, r + hall];
@@ -63,6 +67,7 @@ export function layBeehive({ box }) {
   for (const s of [-1, 1]) box('yard', s < 0 ? yard.x0 : door + 3.5, s < 0 ? -door - 3.5 : yard.x1, 0, 6, -r - 2.5, -r + 0.8);
 }
 
-// Where the tanks stand, for both sides: [x, z, facing]. Eight abreast, looking at the doors
-export const PARKED = Array.from({ length: 8 }, (_, k) => [(k - 3.5) * 7.6, HIVE.tanks - 2.2 * Math.abs(k - 3.5) ** 1.3 * 0.35, 0]);
-
+// Where the tanks stand, for both sides: [x, z, facing]. Two rows of four, the back ones looking between the front ones, at the doors
+export const PARKED = Array.from({ length: 8 }, (_, k) => [-8 + (k % 4) * 8 + (k > 3 ? 4 : 0), HIVE.tanks - (k > 3 ? 12 : 0), 0]);
+// Benches round the walls: how far round from the front doors (none across the corridors, or the doors)
+export const BENCHES = [-0.7, -0.24, 0.24, 0.7].map((a) => a * Math.PI);

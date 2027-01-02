@@ -1309,6 +1309,8 @@ export function onEvent(world, e) {
     if (!caller) say(world, 'massTo' + e.safe);
   } else if (e.k === 'massself') {
     say(world, 'massSelf');
+  } else if (d.stage === 'beehive' && ['special', 'rattle', 'windup', 'clang'].includes(e.k)) {
+    // (level 4: Grace has told you all about those, in level 1)
   } else if (e.k === 'special') {
     // the first of each: what it does and what to do about it
     const id = { [BOMBER]: 'bomber1', [LASSO]: 'lasso1', [WIENER]: 'wiener1', [BURNT]: 'burnt1' }[e.kind];

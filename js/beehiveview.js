@@ -3,7 +3,7 @@
 // would be in the way is cut out (the Beehive's own ground floor's this file's). The room, the wreck in it and the look of all that is new, and Claude's, NOT approved; everything else is reused:
 // the rocket (rocket.js), the tanks as they stand in the white room (plain-tanks.js), the armour and the guns from level 3's last fight (regalia.js, sidearm.js), and what the guns sound like (mix.js).
 import * as THREE from 'three';
-import { Descent } from './descent.js';
+import { CARD, Descent, FLAME, SMOKE } from './descent.js';
 import { Bits } from './office.js';
 import { Lab } from './lab.js';
 import { Rocket } from './rocket.js';
@@ -17,13 +17,19 @@ import { suitUp } from './spacesuit.js';
 import { heldArm } from './sidearm.js';
 import { holdGun } from './party-view.js';
 import { createMix, loadBank } from './mix.js';
-import { NOISE, V, clamp, mix, some } from './doomkit.js';
-import { HIVE, HIVE_GATE, PARKED } from './beehiveplan.js';
+import { V, clamp, mix, some } from './doomkit.js';
+import { TankSounds } from './tank-sound.js';
+import { BENCHES, HIVE, HIVE_GATE, PARKED } from './beehiveplan.js';
 
 const { PI } = Math;
 const H = HIVE;
 const CUT_R = 19.9; // m: inside this, Codex's Beehive goes, up to the top of its glass, in the fight
+const BACK = 20; // m: how far inland of where it says its Beehive is, it is
 const WOOD = ['#6b4325', '#7b4f2c', '#5a381f'];
+
+// What of Codex's is in the way in the fight: its own Beehive, inside this one's walls, and up through where the rocket came in; the corridors; and the forecourt, and out of the doors
+const inTheWay = (x, y, z) => (Math.hypot(x, z) < CUT_R + (y < 7.5 ? 0.6 : 0) && y < 18.6) || (Math.hypot(x - H.hole.x, z - H.hole.z) < H.hole.r + 2.4 && y > 0) || (Math.abs(z) < H.side + 1 && Math.abs(x) < H.r + H.hall + 1 && y < 8)
+  || (x > H.yard.x0 - 0.8 && x < H.yard.x1 + 0.8 && z > H.yard.z0 - 0.8 && z < -H.r + 1.5 && y < 14);
 
 export class Hive {
   constructor(game) {
@@ -57,7 +63,7 @@ export class Hive {
     const q = new THREE.Quaternion().setFromUnitVectors(out, V(0, 0, -1));
     const g = (this.wellington = new THREE.Group());
     makeHarbour(g, this.game.ps1);
-    g.quaternion.copy(q), g.position.copy(V(cx, cy, cz).applyQuaternion(q).negate()), g.updateMatrixWorld(true);
+    g.quaternion.copy(q), g.position.copy(V(cx, cy, cz).applyQuaternion(q).negate()), (g.position.z -= BACK), g.updateMatrixWorld(true);
     // (and a copy of it without what's in the way in the fight: its own Beehive, inside this one's walls; and in front of the doors, the steps and the lawn, where the forecourt and the tanks are)
     this.whole = [], this.cut = [];
     const p = V(), m = new THREE.Matrix4();
@@ -67,28 +73,45 @@ export class Hive {
       if (!col || o.geometry.index) continue;
       m.copy(o.matrixWorld);
       const [kp, kc] = [[], []];
+      // (a big triangle only some of which is in the way is cut up, till what goes is only what's in the way)
+      const keep = (t, k, deep) => {
+        const lo = [0, 1, 2].map((a) => Math.min(t[0][a], t[1][a], t[2][a])), hi = [0, 1, 2].map((a) => Math.max(t[0][a], t[1][a], t[2][a]));
+        const by = (m) => hi[0] > H.yard.x0 - 9 - m && lo[0] < H.yard.x1 + 3 + m && hi[2] > H.yard.z0 - 3 - m && lo[2] < H.r + 6 + m && lo[1] < 60;
+        const near = by(0), size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+        // (and nothing very big anywhere round here: one that goes from in front of you to a long way behind you shows through the walls)
+        if (deep < 9 && size > 2.2 && (near || (size > 14 && by(50)))) {
+          const half = (a, b) => a.map((v, n) => (v + b[n]) / 2);
+          const far = (a, b) => (t[a][0] - t[b][0]) ** 2 + (t[a][1] - t[b][1]) ** 2 + (t[a][2] - t[b][2]) ** 2;
+          // (across its longest side)
+          const d = [far(0, 1), far(1, 2), far(2, 0)], a = d.indexOf(Math.max(...d)), b = (a + 1) % 3, e = (a + 2) % 3;
+          const [tm, km] = [half(t[a], t[b]), half(k[a], k[b])];
+          return keep([t[a], tm, t[e]], [k[a], km, k[e]], deep + 0.5), keep([tm, t[b], t[e]], [km, k[b], k[e]], deep + 0.5);
+        }
+        const [x, y, z] = [0, 1, 2].map((a) => (t[0][a] + t[1][a] + t[2][a]) / 3);
+        if (near && inTheWay(x, y, z)) return;
+        for (const q of t) kp.push(...q);
+        for (const q of k) kc.push(...q);
+      };
       for (let i = 0; i < pos.length; i += 9) {
-        let [x, y, z] = [0, 0, 0];
-        for (let j = 0; j < 9; j += 3) p.set(pos[i + j], pos[i + j + 1], pos[i + j + 2]).applyMatrix4(m), (x += p.x / 3), (y += p.y / 3), (z += p.z / 3);
-        const hive = Math.hypot(x, z) < CUT_R && y > -3.6 && y < 18.6;
-        const court = x > H.yard.x0 - 2 && x < H.yard.x1 + 2 && z > H.yard.z0 - 2 && z < -H.r + 1.5 && y > -0.6 && y < 14;
-        const doorway = Math.abs(x) < H.door + 3 && z > -28 && z < -H.r + 2 && y < 8;
-        if (hive || court || doorway) continue;
-        for (let j = 0; j < 9; j++) kp.push(pos[i + j]), kc.push(col[i + j]);
+        const t = [0, 3, 6].map((j) => p.set(pos[i + j], pos[i + j + 1], pos[i + j + 2]).applyMatrix4(m).toArray());
+        keep(t, [0, 3, 6].map((j) => [col[i + j], col[i + j + 1], col[i + j + 2]]), 0);
       }
       const c = new THREE.BufferGeometry();
       c.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)), c.setAttribute('color', new THREE.Float32BufferAttribute(kc, 3));
       const copy = new THREE.Mesh(this.keep(c), o.material);
-      copy.position.copy(o.position), copy.quaternion.copy(o.quaternion), copy.scale.copy(o.scale), g.add(copy);
+      this.root.add(copy);
       this.whole.push(o), this.cut.push(copy);
     }
     this.root.add(g);
+    // (and the harbour, in the fight: only what's out past the shore)
+    this.bay = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(1400, 600, 56, 24).rotateX(-PI / 2).translate(0, -1.6, -400)), this.keep(this.game.lambert({ color: 0x1f3a4a })));
+    this.root.add(this.bay);
   }
   // Which Wellington: 'town', the way down's, all of it; 'hive', the Beehive's, round this room; or neither (up in the air)
   show(which) {
     for (const o of this.whole) o.visible = which === 'town';
     for (const o of this.cut) o.visible = which === 'hive';
-    this.room.visible = which === 'hive';
+    this.room.visible = this.bay.visible = which === 'hive';
   }
 
   // --- Its ground floor: round, and panelled ---
@@ -107,11 +130,11 @@ export class Hive {
     const panel = this.keep(this.game.lambert({ map: wood, side: THREE.DoubleSide }));
     const floorM = this.keep(this.game.lambert({ map: stone }));
     // the floor: the room, its corridors, and the forecourt
-    const floor = this.keep(new THREE.CircleGeometry(r + thick, 48).rotateX(-PI / 2));
+    const floor = this.keep(new THREE.RingGeometry(0, r + thick, 48, 9).rotateX(-PI / 2));
     const f = new THREE.Mesh(floor, floorM);
     f.position.y = 0.01, this.room.add(f);
     // a great round rug, where you come to
-    const rug = new Bits().add(new THREE.RingGeometry(3.5, 8.2, 40).rotateX(-PI / 2).translate(0, 0.02, -2), '#5a1f24').add(new THREE.RingGeometry(8.2, 8.6, 40).rotateX(-PI / 2).translate(0, 0.025, -2), '#c9a34c').add(new THREE.CircleGeometry(3.5, 40).rotateX(-PI / 2).translate(0, 0.02, -2), '#7a2a30');
+    const rug = new Bits().add(new THREE.RingGeometry(3.5, 8.2, 40, 3).rotateX(-PI / 2).translate(0, 0.05, -2), '#5a1f24').add(new THREE.RingGeometry(8.2, 8.6, 40).rotateX(-PI / 2).translate(0, 0.05, -2), '#c9a34c').add(new THREE.RingGeometry(0, 3.5, 40, 2).rotateX(-PI / 2).translate(0, 0.05, -2), '#7a2a30');
     this.room.add(rug.mesh(this.paint));
     // the wall, all the way round but where the doors and the corridors are
     const open = [[0, Math.asin((H.door + 0.6) / r)], [PI / 2, Math.asin((H.side + 0.6) / r)], [-PI / 2, Math.asin((H.side + 0.6) / r)]];
@@ -154,13 +177,12 @@ export class Hive {
       for (let k = 0; k < 9; k++) b.box(end - s * (0.2 + 1.4 * some(k, 5)) - 0.7, end - s * (0.2 + 1.4 * some(k, 5)) + 0.7, 0, 0.6 + 2.6 * some(k, 6), -H.side + 0.5 * k - 0.6, -H.side + 0.5 * k + 0.2, k % 2 ? '#8d8370' : '#4a3020');
     }
     // between the pillars: benches, a desk on its side, papers everywhere
-    for (let k = 0; k < 7; k++) {
-      const a = -PI * 0.7 + (k / 6) * PI * 1.4, [x, z] = [Math.sin(a) * 16.6, -Math.cos(a) * 16.6];
-      if (Math.abs(a) < 0.3) continue;
+    for (const a of BENCHES) {
+      const [x, z] = [Math.sin(a) * 16.6, -Math.cos(a) * 16.6];
       b.add(new THREE.BoxGeometry(3.2, 0.5, 0.8).rotateY(-a).translate(x, 0.45, z), '#4a2c16').add(new THREE.BoxGeometry(3.2, 0.7, 0.12).rotateY(-a).translate(x + Math.sin(a) * 0.4, 0.9, z - Math.cos(a) * 0.4), '#4a2c16');
     }
     b.add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateZ(PI / 2).rotateY(0.6).translate(-6.5, 1.3, 2.5), '#5c3a20').add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateY(-0.3).translate(7.2, 0.55, -4), '#5c3a20');
-    for (let k = 0; k < 120; k++) { const [x, z] = [(some(k, 7) - 0.5) * 30, (some(k, 8) - 0.5) * 30]; if (Math.hypot(x, z) < r - 1) b.add(new THREE.PlaneGeometry(0.21, 0.3).rotateX(-PI / 2).rotateY(some(k, 9) * 6).translate(x, 0.03 + 0.002 * (k % 5), z), '#f1ece0'); }
+    for (let k = 0; k < 120; k++) { const [x, z] = [(some(k, 7) - 0.5) * 30, (some(k, 8) - 0.5) * 30]; if (Math.hypot(x, z) < r - 1) b.add(new THREE.PlaneGeometry(0.21, 0.3).rotateX(-PI / 2).rotateY(some(k, 9) * 6).translate(x, 0.08 + 0.004 * (k % 5), z), '#f1ece0'); }
     // frames on the walls (nobody in them: they've come off, or they're black with smoke)
     for (let k = 0; k < 10; k++) {
       const a = PI * 0.22 + (k / 9) * PI * 1.56;
@@ -175,9 +197,9 @@ export class Hive {
     this.room.add(up.mesh(this.paint));
     this.room.add(new THREE.Mesh(this.keep(new THREE.CylinderGeometry(H.hole.r + 2.6, H.hole.r + 2.6, 15, 24, 1, true).translate(H.hole.x, high + 7.5, H.hole.z)), this.keep(this.game.lambert({ color: 0x3a3430, side: THREE.DoubleSide }))));
     this.u = { T: { value: 0 }, open: { value: 0 } };
-    this.column = new THREE.Mesh(this.keep(new THREE.CylinderGeometry(H.hole.r * 0.7, 2.6, 22, 16, 6, true).translate(H.hole.x, 11, H.hole.z)), this.keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: this.u,
-      vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform float T; varying vec3 p; ${NOISE} void main() { float f = fbm(vec3(atan(p.z - ${H.hole.z.toFixed(1)}, p.x) * 1.8, p.y * .3 - T * .5, 2.)); float a = smoothstep(.35, .75, f) * smoothstep(0., 4., p.y) * .7; gl_FragColor = vec4(mix(vec3(.16, .13, .12), vec3(.5, .28, .14), smoothstep(14., 2., p.y)) , a); }` })));
+// (up the hole, from where it came down)
+    this.column = new THREE.Mesh(CARD, this.keep(new THREE.ShaderMaterial({ ...SMOKE, fog: false, uniforms: { T: this.u.T, burn: { value: 0.8 }, id: { value: 0.3 } } })));
+    this.column.position.set(H.hole.x, 1, H.hole.z + 2), this.column.scale.set(4.6, 26, 1), (this.column.frustumCulled = false);
     this.room.add(this.column);
   }
   // The rocket, where it came in: nose first through the floor, tail up out of the hole, still burning
@@ -201,13 +223,9 @@ export class Hive {
     b.add(new THREE.CylinderGeometry(4.6, 5.4, 0.5, 20).translate(0, 0.05, 13.5), '#2b2521');
     this.room.add(b.mesh(this.paint));
     // fire, round the front of it and in bits of it about the room
-    const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false };
-    const cone = this.keep(new THREE.ConeGeometry(1, 1, 8, 4, true).translate(0, 0.5, 0));
-    const fire = this.keep(new THREE.ShaderMaterial({ ...glow, uniforms: this.u, vertexShader: 'varying vec3 p; varying vec3 w; void main() { p = position; vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
-      fragmentShader: `uniform float T; varying vec3 p; varying vec3 w; ${NOISE} void main() { float f = fbm(vec3(w.x * .9 + w.z * .4, p.y * 3. - T * 4., w.z * .7)); float a = (1. - p.y) * (.25 + f) * smoothstep(0., .12, p.y); a = floor(a * 7. + .5) / 7.; gl_FragColor = vec4(hot(a * 1.3) * a * 1.5, 1.); }` }));
-    this.flames = [[0, 0, 11.4, 3.2, 5], [-2.6, 0, 14.6, 2, 3.4], [2.8, 0, 13.2, 1.8, 3], [-8.2, 0, 9, 1.1, 1.9], [9.4, 1, 6, 0.9, 1.6], [-5.4, 0, -9.5, 0.8, 1.4], [0.4, 17, 4, 2.4, 5]].map(([x, y, z, w, h]) => {
-      const m = new THREE.Mesh(cone, fire);
-      m.position.set(x, y, z), m.scale.set(w, h, w), this.room.add(m);
+    this.flames = [[0, 0, 11.4, 3.2, 5], [-2.6, 0, 14.6, 2, 3.4], [2.8, 0, 13.2, 1.8, 3], [-8.2, 0, 9, 1.1, 1.9], [9.4, 1, 6, 0.9, 1.6], [-5.4, 0, -9.5, 0.8, 1.4], [0.4, 17, 4, 2.4, 5]].map(([x, y, z, w, h], k) => {
+      const m = new THREE.Mesh(CARD, this.keep(new THREE.ShaderMaterial({ ...FLAME, fog: false, uniforms: { T: this.u.T, burn: { value: 1 }, id: { value: some(k, 17) } } })));
+      m.position.set(x, y, z), m.scale.set(w * 0.8, h, 1), (m.frustumCulled = false), this.room.add(m);
       return m;
     });
   }
@@ -217,11 +235,12 @@ export class Hive {
     const b = new Bits();
     // (the frame the doors are in; they're separate, to open)
     b.box(-door - 0.4, -door, 0, high - 0.6, -r - 0.9, -r + 0.2, '#3c2412').box(door, door + 0.4, 0, high - 0.6, -r - 0.9, -r + 0.2, '#3c2412').box(-door - 0.4, door + 0.4, high - 1, high - 0.6, -r - 0.9, -r + 0.2, '#3c2412');
-    // the forecourt, stone, with steps down to it from the doors, and the lawn round it
-    b.box(H.yard.x0 - 14, H.yard.x1 + 14, -0.3, 0.005, H.yard.z0 - 26, -r + 0.6, '#5c7a45');
-    b.box(H.yard.x0, H.yard.x1, -0.3, 0.012, H.yard.z0, -r + 0.2, '#b2a78f');
-    for (let x = H.yard.x0; x < H.yard.x1; x += 4) b.box(x, x + 0.08, 0.012, 0.016, H.yard.z0, -r - 0.4, '#8d836e');
-    for (let z = -r - 0.4; z > H.yard.z0; z -= 4) b.box(H.yard.x0, H.yard.x1, 0.012, 0.016, z - 0.08, z, '#8d836e');
+    // the forecourt: paving, with the joints showing
+// (in pieces, and not in one: anything that goes from in front of you to a long way behind you shows through what's on top of it)
+    const pieces = (x0, x1, z0, z1, size, at) => { const [nx, nz] = [Math.round((x1 - x0) / size), Math.round((z1 - z0) / size)], [dx, dz] = [(x1 - x0) / nx, (z1 - z0) / nz]; for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) at(x0 + i * dx, x0 + (i + 1) * dx, z0 + k * dz, z0 + (k + 1) * dz); };
+    pieces(H.yard.x0 - 3, H.yard.x1 + 3, H.yard.z0 - 3, -r - 1, 6, (x0, x1, z0, z1) => b.box(x0, x1, -0.4, -0.12, z0, z1, '#8d836e'));
+    pieces(H.yard.x0, H.yard.x1, H.yard.z0, -r - 0.9, 4, (x0, x1, z0, z1) => b.box(x0 + 0.04, x1 - 0.04, -0.3, 0.005, z0 + 0.04, z1 - 0.04, '#b2a78f'));
+    b.box(-door, door, -0.3, 0.005, -r - 0.9, -r + 0.2, '#b2a78f');
     // (low walls round it: what stops you going further)
     for (const x of [H.yard.x0, H.yard.x1]) b.box(x - 0.5, x + 0.5, 0, 1.1, H.yard.z0, -r - 2, '#9a8f79');
     b.box(H.yard.x0, H.yard.x1, 0, 1.1, H.yard.z0 - 0.5, H.yard.z0 + 0.5, '#9a8f79');
@@ -290,6 +309,16 @@ export class Hive {
       Head.rotation.set(-0.08 - 0.3 * roar + 0.05 * Math.sin(k * 1.3), 0.35 * Math.sin(k * 0.6), 0, 'YXZ');
       Jaw.rotation.set(0.05 + 0.6 * roar, 0, 0), (Tail.rotation.y = 0.15 * Math.sin(k));
     }
+    // (three of them, as the doors go: heard, and seen)
+    if (this.calls) {
+      this.since = (this.since ?? 0) + dt;
+      for (const c of this.calls) {
+        if (!c.at && this.since >= c[0]) (c.at = time), this.throats()?.roar(c[1], 0.8, clamp((PARKED[c[1]][0] - this.game.pos.x) / 30, -0.8, 0.8), 25);
+        if (c.at) this.parked[c[1]].parts.Jaw.rotation.x = 0.05 + 0.6 * clamp((time - c.at) * 6) * clamp((c.at + 2.2 - time) * 3);
+      }
+    }
+    if (this.calls && this.since > 8) this.calls = null, (this.since = 0);
+    this.creaks(d, dt);
     this.arm(time, dt);
     this.guns.update(dt);
   }
@@ -297,12 +326,34 @@ export class Hive {
     return this.descent.film(d, dt);
   }
   react(e) {
+    if (e.k === 'hive') return this.heard(e);
     if (e.k !== 'deck') return;
     const mine = e.p === this.game.net?.myId;
     if (e.what === 'shot') this.guns.shot(e, mine);
     else if (e.what === 'blast') this.guns.slam(e, mine);
     else if (!mine) this.guns.other(e);
     else if (e.what === 'cast' && this.game.net?.isHost) this.guns.mine('cast', e);
+  }
+  // Another lot of them on its way; and the doors going, with the tanks roaring out there (tank-sound.js: from the pack their own level has)
+  heard(e) {
+    const s = this.game.sound;
+    if (!s) return;
+    if (e.what === 'wave') s.sfx('sdRumble', 0.9, 0, 0.7), s.sfx('boxBreak', 0.9, 0.35, 0.6), s.sfx('horde', 0.9, 0.5);
+    if (e.what === 'open') s.sfx('gate', 1.1, 0, 0.8), s.sfx('door', 1, 0.15, 0.7), (this.calls = [[1.5, 3], [3.1, 5], [4.4, 1]]), this.throats();
+  }
+  throats() {
+    const s = this.game.sound;
+    return (this.tanksound ??= s?.ctx?.state === 'running' ? new TankSounds(s.ctx, s.fx, s.verbIn) : null);
+  }
+  // It's all still coming down, and burning: in here, and out in the city
+  creaks(d, dt) {
+    const s = this.game.sound;
+    if (!s || d.st !== 'beehive') return;
+    this.next = (this.next ?? 1.5) - dt;
+    if (this.next > 0) return;
+    this.next = 2.5 + 3.5 * Math.random();
+    const [name, level, rate] = [['burn', 0.3, 0.5], ['boxBreak', 0.22, 0.6], ['grenade', 0.16, 0.5], ['farSiren', 0.45, 1], ['clang', 0.14, 0.5]][Math.floor(Math.random() * 5)];
+    s.sfx(name, level, 0, rate);
   }
   // Everybody else, in their armour, with their gun (as in level 3's last fight: decksview.js arm)
   arm(time) {

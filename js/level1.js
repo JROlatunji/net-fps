@@ -1006,7 +1006,7 @@ STAGES.ambush = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (ambush.j
 STAGES.nearly = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (between the two: level3.js NEAR)
 STAGES.decks = { objective: STORY ? 'Bring the cake home' : '', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
 STAGES.descent = { objective: '', bounds: HIVE_BOUNDS, section: 7 }; // level 4 (beehive.js): the way down,
-STAGES.beehive = { objective: 'Get out of the Beehive', bounds: HIVE_BOUNDS, section: 7 }; // and the fight in there
+STAGES.beehive = { objective: '', bounds: HIVE_BOUNDS, section: 7 }; // and the fight in there
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 

@@ -29,6 +29,7 @@ const CAP = 256;
 export const FRANK = 0;
 export const BRUISER = 2;
 export const SHIELD = 3;
+const SHIELD_GUNS = 120; // hp of gunfire its shield takes before it's knocked aside (Claude's number, NOT approved)
 export const LASSO = 4;
 export const WIENER = 5;
 export const BOMBER = 6;
@@ -335,7 +336,9 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   // the Shieldbearer: the shield takes hits from the front; a push knocks it aside
   if (kind === SHIELD && !(h.state[i] === STAGGERED && h.aux[i] > 0)) {
     const front = -(dx * -Math.sin(h.yaw[i]) + dz * -Math.cos(h.yaw[i])); // >0: the hit came from in front of it
-    if (cause === 'push' || (cause === 'pop' && front > Math.cos(Math.PI / 3))) {
+    // (with level 3's guns there's no pushing: enough shots into it, or one of the gauntlet, and it's knocked aside. Or on your own you'd never get past it. h.aux under 0: how much it's had)
+    if (cause === 'gun' && front > Math.cos(Math.PI / 3)) h.aux[i] = Math.min(0, h.aux[i]) - dmg;
+    if (cause === 'push' || cause === 'cast' || (cause === 'gun' && h.aux[i] <= -SHIELD_GUNS) || (cause === 'pop' && front > Math.cos(Math.PI / 3))) {
       h.aux[i] = 1; // shield down
       h.state[i] = STAGGERED;
       h.t[i] = 1.5;

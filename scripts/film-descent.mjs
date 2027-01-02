@@ -52,7 +52,7 @@ for (const [i, T] of times.entries()) {
       g.yaw = open ? 0 : a + Math.PI; g.pitch = 0.05;
       for (let k = 0; k < 40; k++) (g.time += 1 / 60), g.updatePlay(1 / 60);
     } else {
-      d.t = T;
+      d.t = T, (g.scenery.descent.T = undefined); // (its own clock lags the host's a bit: not here)
       for (let k = 0; k < 2; k++) (g.time += 1 / 60), g.updatePlay(1 / 60), (d.t = T + (k + 1) / 60);
     }
     g.render();

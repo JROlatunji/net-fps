@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import { CHECKPOINTS, MAP, setMap } from '../js/level1.js';
 import { BEEHIVE, DESCENT_CP, HIVE, HIVE_CP, HIVE_GATE, PARKED, WAVES } from '../js/beehive.js';
+import { SHIELD, spawnHotdog } from '../js/horde.js';
 import { DOWN } from '../js/beehiveplan.js';
 import { STATION } from '../js/level3.js';
 import { localSession, worldEntities } from '../js/sim.js';
@@ -60,7 +61,7 @@ const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: DT };
   // out to the tanks
   const [x, z] = [PARKED[3][0], PARKED[3][1] + 6];
   for (let t2 = 0; t2 < 40 && !w.dir.bh.out; t2 += DT) {
-    const [dx, dz] = [x - me.m.x, z - me.m.z];
+    const [dx, dz] = me.m.z > -HIVE.r - 4 ? [-me.m.x, me.m.z > 0 ? -8 - me.m.z : -HIVE.r - 6 - me.m.z] : [x - me.m.x, z - me.m.z]; // (out of the doors first)
     s.input({ f: Math.hypot(dx, dz) > 0.5 ? 1 : 0, s: 0, yaw: Math.atan2(-dx, -dz), pitch: 0, dt: DT, sprint: true });
     bots.step(DT);
   }
@@ -68,6 +69,19 @@ const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: DT };
   assert(w.dir.bh.out, 'everybody made it out to the tanks');
   const view = worldEntities(w);
   assert(view['d:0'].bh?.x, 'and everybody knows');
+}
+
+{ // on your own, a Shieldbearer looking straight at you: enough shots and the shield's out of the way, and then it's dead
+  const s = localSession({ map: BEEHIVE, char: 'groom', startCp: HIVE_CP });
+  const w = s.world, me = w.players.get(s.myId);
+  for (let t = 0; t < 0.3; t += DT) s.input(idle);
+  w.dir.bh.t = -1e9; // (nobody else)
+  me.c.hp = me.c.maxHp = 1e6;
+  const i = spawnHotdog(w.horde, SHIELD, { kind: 'walk', x: 0, y: 0, z: -7, spread: 0.1 }, true, w.rand);
+  let t = 0;
+  for (; t < 25 && w.horde.on[i]; t += DT) s.input({ ...idle, yaw: Math.atan2(-(w.horde.x[i] - me.m.x), -(w.horde.z[i] - me.m.z)), pitch: -0.1, atk: true });
+  console.log(`a Shieldbearer, one of you: ${t.toFixed(1)} s`);
+  assert(!w.horde.on[i], 'one of you can kill a Shieldbearer');
 }
 
 { // everybody down: back in, doors shut, the first lot again
