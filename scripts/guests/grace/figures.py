@@ -130,9 +130,9 @@ def parts(m, who, B, K):
          (166.9, (0, -9.4), (3.2, -9.0), (6.2, -6.6), (7.9, -0.8)),
          (161.4, (0, -9.3), (3.3, -8.9), (6.3, -6.6), (7.9, -0.9)),
          (157.2, (0, -9.6), (3.0, -9.0), (5.7, -6.4), (7.3, -0.6)),
-         (153.4, (0, -9.4), (2.5, -8.7), (4.7, -5.9), (6.3, 0.0)),
-         (150.4, (0, -8.6), (1.6, -8.0), (3.2, -5.6), (5.0, 1.0))]
-    up = {5: (0, 0.2, 0.9, 2.4), 4: (0, 0, 0.3, 1.0)}
+         (153.4, (0, -9.4), (2.3, -8.7), (4.3, -6.0), (6.1, 0.2)),
+         (150.2, (0, -9.0), (1.9, -8.4), (3.3, -6.1), (4.9, 1.6))]
+    up = {5: (0, 0.2, 1.1, 3.6), 4: (0, 0, 0.4, 1.9)}
     rows = []
     for q, (z, *pts) in enumerate(F):
         half = [(x, y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0, 0)))]
@@ -154,11 +154,14 @@ def parts(m, who, B, K):
         mids = [r_[i] for r_ in rows]
         ids = mids[::-1] + [bl, bh] if q > 0 else mids + [bh, bl]
         m.f(ids, [plain] * len(ids))
-    skin = lambda v: cell('skin', 0.5, 0.12 + 0.6 * min(1, (151.0 - m.V[v][2]) / 5.0))
-    throat = [m.v((4.3 * X[i], 1.3 - (4.0 if C[i] > 0 else 5.2) * C[i], 150.6 - 1.0 * C[i]), {'Neck': 0.55, 'Head': 0.45}) for i in range(N)]
+    # (under her jaw's its own flat piece, all in the one shade, and goes straight back to a slim neck: smoothed into her chin, it was a second chin)
+    m.smooth = False
+    under = [m.v(m.V[q], 'Head') for q in (*rows[0], back[1][0], back[-1][0])]
+    skin = lambda v: cell('skin', 0.5, 0.35 + 0.6 * min(1, max(0, (152.5 - m.V[v][2]) / 7.0)))
+    throat = [m.v((4.0 * X[i], 2.2 - (3.5 if C[i] > 0 else 4.6) * C[i], 152.4 - 0.4 * C[i]), {'Neck': 0.55, 'Head': 0.45}) for i in range(N)]
     m.grid([body[-1], throat], lambda j, i: skin((body[-1], throat)[j][i % N]))
-    turn = lambda v: math.atan2(m.V[v][0], 1.3 - m.V[v][1]) % TAU
-    join(throat, [*rows[0], back[1][0], back[-1][0]], turn, skin, (0, 0, 158))  # (all off the one patch, or it'd be drawn right across the atlas)
+    turn = lambda v: math.atan2(m.V[v][0], 2.2 - m.V[v][1]) % TAU
+    join(throat, under, turn, lambda v: cell('skin', 0.5, 0.35), (0, 0, 158))  # (all off the one patch, or it'd be drawn right across the atlas)
 
     # ---- hair: a few big locks ----
     if who in ('ex', 'grace'):  # up, and coming down
