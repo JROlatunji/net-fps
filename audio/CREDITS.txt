@@ -62,3 +62,35 @@ FREESOUND, all CC0 1.0 (collected in npm com.mavrodiev.asset-library 1.4.0):
 Placeholder voices (audio/placeholder): Kokoro-82M, by hexgrad (Apache 2.0), through kokoro-onnx (MIT). Till each line's recorded.
 
 chant.mp3: made here by scripts/chant.py from Kokoro's voices (hexgrad/Kokoro-82M, Apache 2.0).
+
+THE DINOTANKS (level 4: audio/dinotanks.bin, made by scripts/dinotanks.py): layered from these recordings, cut, slowed or sped up, filtered
+and put in a room. FREESOUND, all CC0 1.0, each checked on its own page on 2027-01-02:
+  craigsmith: https://freesound.org/people/craigsmith/sounds/675442/ (S01-22_Lion snarls & roars 3.wav)
+  craigsmith: https://freesound.org/people/craigsmith/sounds/437980/ (G12-47-Lions Roaring.wav)
+  lauramellis: https://freesound.org/people/lauramellis/sounds/263115/ (Tiger Roar (Louisville Zoo))
+  D.jones: https://freesound.org/people/D.jones/sounds/527844/ (Alligator Growls 02.wav)
+  D.jones: https://freesound.org/people/D.jones/sounds/527845/ (Elephant Trumpets Growls.flac)
+  ikbenraar: https://freesound.org/people/ikbenraar/sounds/819668/ (Elephant sound)
+  Nivatius: https://freesound.org/people/Nivatius/sounds/519594/ (Bison bellowing - Yellowstone National Park)
+  black_trillium: https://freesound.org/people/black_trillium/sounds/397236/ (Horse Snort.wav)
+  JarredGibb: https://freesound.org/people/JarredGibb/sounds/233177/ (Pig - Grunt and Squeal 4 - 96kHz.wav)
+  kyles: https://freesound.org/people/kyles/sounds/637883/ (tractor idle engine motor close1.flac)
+  bruno.auzet: https://freesound.org/people/bruno.auzet/sounds/718409/ (Tractor engine working)
+  kyles: https://freesound.org/people/kyles/sounds/406194/ (dump truck engine work loud close pull away.wav)
+  qubodup: https://freesound.org/people/qubodup/sounds/187676/ (Driving Tank Engine.flac)
+  kyles: https://freesound.org/people/kyles/sounds/405086/ (truck large diesel or military tank APC armored personnel carrier)
+  monosfera: https://freesound.org/people/monosfera/sounds/572294/ (tank_engine.wav)
+  kyles: https://freesound.org/people/kyles/sounds/637914/ (truck big diesel engine work up a hill sustained)
+  christerljung: https://freesound.org/people/christerljung/sounds/849062/ (tracks moving)
+  cognito perceptu: https://freesound.org/people/cognito%20perceptu/sounds/121531/ (tracked vehicle.wav)
+  cognito perceptu: https://freesound.org/people/cognito%20perceptu/sounds/88422/ (construction equipment tracked.wav)
+  alienistcog: https://freesound.org/people/alienistcog/sounds/124397/ (chain-rattle-large.aif)
+  deerlord: https://freesound.org/people/deerlord/sounds/534853/ (MetalScrape_4.wav)
+  kyles: https://freesound.org/people/kyles/sounds/637161/ (auto car or van stop brake skid gravel short.flac)
+  qubodup: https://freesound.org/people/qubodup/sounds/160355/ (Air Defense Artillery Avenger Training .50cal)
+  SuperPhat: https://freesound.org/people/SuperPhat/sounds/396324/ (HeavyMachineGun.wav)
+  craigsmith: https://freesound.org/people/craigsmith/sounds/675620/ (S19-33 Gatling gun.wav)
+  GrayJoy: https://freesound.org/people/GrayJoy/sounds/210102/ (Brass bullet shell casing drop onto concrete)
+  D31V228: https://freesound.org/people/D31V228/sounds/723999/ (Servo motor working)
+  E-Audio: https://freesound.org/people/E-Audio/sounds/118243/ (Column Gear Select Up (mono).wav)
+  brunoboselli: https://freesound.org/people/brunoboselli/sounds/457294/ (Air (or steam) pressure release)

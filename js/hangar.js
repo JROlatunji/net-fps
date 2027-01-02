@@ -165,7 +165,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   const loudest = () => (tanksound ??= sfx?.ctx?.state === 'running' ? new TankSounds(sfx.ctx, sfx.fx, sfx.verbIn) : null);
   // how loud it is from here, which side it's on, and how far off
   const from_ = (p) => { const [x, z] = [p.x - ear.x, p.z - ear.z], d = Math.hypot(x, z, p.y - ear.y); return [1 / (1 + Math.max(0, d - 12) / 20), clamp((Math.cos(turn) * x - Math.sin(turn) * z) / (d + 8), -0.8, 0.8), Math.max(0, d - 12)]; };
-  const hear = (name, level, rate = 1, p = ear) => { const [l, s, d] = from_(p); loudest()?.once(name, level * l, rate * (0.96 + Math.random() * 0.08), s, d); };
+  const hear = (name, level, rate = 1, p = ear, seat) => { const [l, s, d] = from_(p); loudest()?.once(name, level * l, rate * (0.96 + Math.random() * 0.08), s, d, 0, undefined, seat); };
   const ringed = kept(pixelTexture(48, (c) => { for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const d = Math.hypot(x - 23.5, y - 23.5); c.fillStyle = d < 5 ? '#e2355c' : d < 10 ? '#ffffff' : d < 15 ? '#e2355c' : d < 20 ? '#ffffff' : d < 22 ? '#c2cad8' : '#eef1f7', c.fillRect(x, y, 1, 1); } }));
   const stand = kept(new T.BoxGeometry(3, 3, 0.3).translate(0, 2.1, 0));
   const guns = tankGuns({ course, scene, kept, flat, lambert, hear, target: { shape: stand, look: lambert({ map: ringed }) }, near: () => tanks.map((t) => ({ seat: t.seat, p: t.root.position, r: t.size.x * 0.5 + 0.5, tall: t.size.y * 0.85, hp: 0, hog: t.mine_ ? t.hog : null })) });
@@ -280,7 +280,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   // Esc. On your own everything stops; with other people it can't
   const esc = ui.querySelector('.esc');
   let lift = 0;
-  function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false); }
+  function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false), tanksound?.hush(yes); }
   const grip = { fire: false, brake: false, mouse: false };
   let turn = home(Math.max(0, room.mine))[2] + Math.PI, tip = 0, wants = false, out = false, shout = false, locked = 0;
   const listen = (type, fn) => addEventListener(type, fn, { signal });
@@ -701,6 +701,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
     on = false;
     for (const w of [...walkers.values()]) drop(w);
     for (const t of tanks) t.motor?.stop();
+    tanksound?.hush(true);
     for (const o of keep) o.dispose();
     Object.assign(camera, { near: lens[0], far: lens[1] }), camera.updateProjectionMatrix();
     if (world.fine) ps1.fine = false;
