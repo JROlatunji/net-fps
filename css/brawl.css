@@ -200,3 +200,26 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 #hangar button {position:absolute;font:bold 14px monospace;text-transform:uppercase;color:#fff3d0;background:#161732e0;border:2px solid #777595;border-radius:3px;min-height:36px;padding:0 1em;cursor:pointer}
 #hangar [data-leave] {top:14px;left:14px}
 #hangar [data-jump] {right:4vw;bottom:15vh;width:92px;height:92px;border-radius:50%;padding:0;touch-action:none}
+#hangar [data-go] {right:14px;top:14px;color:#171326;background:#ffcc50;border-color:#fff0a6;display:none}
+#hangar.in:not(.off) [data-go] {display:block}
+#hangar :is([data-hold],[data-roar],[data-out]) {display:none;border-radius:50%;padding:0;touch-action:none}
+#hangar.in [data-jump] {display:none}
+#hangar.in:not(.off) :is([data-hold],[data-roar],[data-out]) {display:block}
+#hangar [data-hold="fire"] {right:4vw;bottom:15vh;width:96px;height:96px}
+#hangar [data-hold="brake"] {right:calc(4vw + 108px);bottom:12vh;width:76px;height:76px}
+#hangar [data-roar] {right:calc(4vw + 96px);bottom:calc(12vh + 88px);width:62px;height:62px}
+#hangar [data-out] {right:4vw;bottom:calc(15vh + 112px);width:54px;height:54px}
+#hangar .down {background:#4a4d86}
+/* what's in the middle: a ring for the chaingun, a dot for the gauss, corners for the rockets; and it goes round as they load */
+#hangar .sight {position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;pointer-events:none;opacity:0;color:#2b8cff}
+#hangar .sight.on {opacity:1}
+#hangar .sight.no {color:#e2355c;opacity:.45}
+#hangar .sight::before {content:'';position:absolute;inset:0;box-sizing:border-box;border:2px solid currentColor;border-radius:50%}
+#hangar .sight[data-kind="chain"]::before {border-style:dashed;border-width:3px}
+#hangar .sight[data-kind="gauss"]::before {inset:14px}
+#hangar .sight[data-kind="rocket"]::before {border-radius:0;clip-path:polygon(0 0,30% 0,30% 100%,70% 100%,70% 0,100% 0,100% 100%,0 100%)}
+#hangar .sight i {position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:currentColor}
+#hangar .sight::after {content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(currentColor calc(var(--load,0)*360deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 88%,#000 89%);mask:radial-gradient(closest-side,transparent 88%,#000 89%)}
+#hangar .sight:is(.hit,.broke) i {animation:landed .22s steps(3)}
+#hangar .sight.broke i {animation-duration:.45s}
+@keyframes landed {0%{transform:rotate(45deg) scale(7,1);box-shadow:none}50%{transform:rotate(-45deg) scale(7,1)}100%{transform:none}}

@@ -8,11 +8,13 @@ const node = (parent, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.posit
 const spike = new T.ConeGeometry(0.5, 1, 5);
 
 // a track, from the side: its belt, its wheels, the guard over the top of it
-function track(make, parent, s, claws) {
-  const g = node(parent);
+// (split: its belt and its wheels by themselves, so that they can go round: plain-tanks.js)
+function track(make, parent, s, claws, split) {
+  const g = node(parent), side = s > 0 ? 1 : 0;
+  const apart = (part, fn) => { const m = make(g, fn); Object.assign(m.userData, { part, side }); };
   const belt = [[1.62, -0.635], [2.02, -0.16], [1.9, 0.34], [1.5, 0.56], [-1.5, 0.56], [-1.96, 0.3], [-1.98, -0.16], [-1.56, -0.635]];
   const w = 0.5;
-  make(g, (f) => {
+  const loop = (f) => {
     belt.forEach(([z, y], i) => {
       const [q, p] = belt[(i + 1) % belt.length], n = Math.max(1, Math.round(Math.hypot(q - z, p - y) / 1.1));
       for (let k = 0; k < n; k++) {
@@ -20,13 +22,19 @@ function track(make, parent, s, claws) {
         f.quad([-w, b, a], [w, b, a], [w, d, c], [-w, d, c], TREAD);
       }
     });
+  };
+  const wheel = (f) => {
+    // (three big ones, each a picture on eight sides)
+    for (const z of [-1.2, 0, 1.2]) {
+      const r = 0.54, x = s * (w + 0.07), e = (k) => { const a = ((k + 0.5) / 8) * Math.PI * 2; return [[x, -0.06 + r * Math.sin(a), z + r * Math.cos(a)], [0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)]]; };
+      for (let k = 0; k < 8; k++) { const [a, b] = [e(k), e(k + 1)]; f.tri([x, -0.06, z], a[0], b[0], [0.5, 0.5], a[1], b[1], WHEEL); }
+    }
+  };
+  if (split) apart('belt', loop), apart('wheels', wheel);
+  make(g, (f) => {
+    if (!split) loop(f), wheel(f);
     for (const d of sides) {
       for (let i = 1; i < 7; i++) f.tri([d * w, belt[0][1], belt[0][0]], [d * w, belt[i][1], belt[i][0]], [d * w, belt[i + 1][1], belt[i + 1][0]], [0, 0], [1, 0], [1, 1], RUBBER);
-      // (three big wheels, each a picture on eight sides)
-      if (d === s) for (const z of [-1.2, 0, 1.2]) {
-        const r = 0.54, x = d * (w + 0.07), e = (k) => { const a = ((k + 0.5) / 8) * Math.PI * 2; return [[x, -0.06 + r * Math.sin(a), z + r * Math.cos(a)], [0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)]]; };
-        for (let k = 0; k < 8; k++) { const [a, b] = [e(k), e(k + 1)]; f.tri([x, -0.06, z], a[0], b[0], [0.5, 0.5], a[1], b[1], WHEEL); }
-      }
     }
     // the guard: their colour, gold at the front of it, and a lamp
     f.block(0.56, 0.84, [0.62, 2.0], [0.5, 1.8], COLOUR, GOLD, COLOUR);
@@ -296,7 +304,7 @@ export function dinotank(u) {
   const { make } = u, arm = Boolean(u.forearm);
   const root = node(u.travel), hull = node(root), head = node(root), tail = node(root), neck = node(root), crest = node(root);
   const jaw = node(head, 0, -0.25, 0.04);
-  jaw.name = 'Jaw';
+  (jaw.name = 'Jaw'), (head.name = 'Head'), (tail.name = 'Tail');
   const kind = SPECIES[u.station]({ make, head, jaw, neck, tail, crest, groom: u.pilot?.char === 'groom' });
   // the back of it, once she's up: vents, between two doors
   make(hull, (f) => {
@@ -310,8 +318,8 @@ export function dinotank(u) {
   });
   const treads = [], guns = [], jets = [];
   for (const s of sides) {
-    const t = track(make, root, s, kind.claws);
-    treads.push(t), guns.push(gun(make, root));
+    const t = track(make, root, s, kind.claws, u.split);
+    treads.push(t), guns.push(gun(make, root)), (guns.at(-1).name = 'Gun ' + (s > 0 ? 1 : 0));
     for (const z of [-1.28, 1.28]) for (const c of [0x57faff, 0xfff1cb]) {
       const m = new T.Mesh(spike, new T.MeshBasicMaterial({ color: c }));
       m.scale.set(c === 0x57faff ? 0.56 : 0.32, 1, c === 0x57faff ? 0.56 : 0.32), m.position.set(0, -1, z), (m.rotation.x = Math.PI);

@@ -591,7 +591,8 @@ const TESTS = {
     assert.equal(V.act, 'fight'), (V.clock = 0.5), her(1e6), assert.equal(L.do, 'dying'), go(1), assert.equal(V.act, 'fight'), assert.ok(V.charge > was * 1.5, 'she has let go of it'), go(2.5), assert.equal(V.act, 'clear', 'and the clock does not get you now');
     // (what she says about it)
     { const e = game(['groom'], 'plug'); e.P(0).c.invincible = true; const said = () => e.seen.filter((q) => q.k === 'say' && /^choir/.test(q.id)).map((q) => q.id), wait = (t) => { for (let k = 0; k < t; k += 0.1) e.at(0, 0, 4, 63.4), e.run(0.1); };
-      wait(13), assert.deepEqual(said(), ['choir1', 'choir2']), wait(14), assert.deepEqual(said(), ['choir1', 'choir2', 'choir3']);
+      wait(8.6), assert.deepEqual(e.seen.filter((q) => q.k === 'say').map((q) => q.id), ['five4', 'w_g'], 'she says hers, and Grace waits for it');
+      wait(8.4), assert.deepEqual(said(), ['choir1', 'choir2']), wait(14), assert.deepEqual(said(), ['choir1', 'choir2', 'choir3']);
       const ch = () => [...e.V.f.all.values()].filter((q) => q.stall !== undefined); e.V.orbs.find((o) => o.id === ch()[0].hid).due = 0, wait(9), assert.equal(said().at(-1), 'choir4'); damageHotdog(e.h, e.i(ch().find((q) => !q.hid)), 1e5, 0, 0, 0, 0, e.w.events, 'p0', 'gun', e.w.time), wait(9), assert.equal(said().at(-1), 'choir5');
       for (const q of ch()) e.V.f.all.delete(q.id), (e.h.on[e.i(q)] = 0); wait(8), assert.equal(said().at(-1), 'choir7'); }
   },
