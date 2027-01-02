@@ -572,3 +572,4 @@ errors, real frame rate.
 - Jan 2: **level 3's last fight, tier 3 again, his way**: no standing by the magnet; Ghrill jams it, and it's only her dying that wins. Her choir hide in bubbles, 3 to 6 of them by how many you are, and shield her till they're all dead. New lines for Grace. `js/concert.js`, `hill` in `js/gunfight.js`; `js/cakemeter.js` has gone.
 - Jan 2: **the last fight's guns only shoot** (his): no more mustard, concoction and champagne on the Caterer's, the Bartender's and the Best Man's. `js/foes.js`, `js/guns.js`, `js/foesview.js`.
 - Jan 2: **level 3's scorecard** (his): Cultists, Bosses, Falls, Revives and Downs, and it says level 3's finished. It had level 1's columns, and after the last fight it thought it was level 2's. `js/drinks.js`, `js/bosses.js`.
+- Jan 2: **Ghrill says her vow as she comes up in tier 3** (his yes), and Grace waits for it. `hill` in `js/gunfight.js`.

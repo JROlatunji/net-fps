@@ -196,6 +196,8 @@ function hill(world, V, dt, { many, up }) {
     openConcert(world, V, all);
   }
   if (!V.boss && !V.freed && V.legT > C.her_) wakeBoss(world, V, 'ghrill', many);
+  // (and she says hers as she comes up, like the other two: his, Jan 2)
+  if (V.boss?.do === 'come' && V.legT > C.her_ + 0.5 && V.vowed !== 3) (V.vowed = 3), says(world, 'w_g');
   const her = V.boss?.what === 'ghrill' ? V.boss : null;
   V.stuck = her && !her.dead && !['come', 'dying'].includes(her.do) ? 1 : 0;
   if (her && (her.do === 'dying' || her.dead)) (V.freed = 1), (V.charge = Math.min(V.long, V.charge + (dt * V.long) / 3)); // (she's let go, and it comes all the rest of the way at once)
