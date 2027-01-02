@@ -810,6 +810,7 @@ function flushEvents(world) {
         world.pickups[slot >= 0 ? slot : world.pickups.length] = { x:e.x, y:e.y, z:e.z, used:false };
     }
     if (e.k === 'down' && world.players.has(e.p)) world.players.get(e.p).downs = (world.players.get(e.p).downs ?? 0) + 1;
+    if ((e.k === 'leap' || e.k === 'deck') && e.what === 'fell' && world.players.has(e.p)) world.players.get(e.p).fell = (world.players.get(e.p).fell ?? 0) + 1; // (level 3's)
     if (e.k === 'chemthrow' && world.players.has(e.p)) world.players.get(e.p).throws = (world.players.get(e.p).throws ?? 0) + 1; // (level 2's scorecard: drinks.js)
     // (what a turned hotdog kills counts for the Caterer)
     if (e.k === 'kill' && e.cause === 'ally' && world.players.has(e.by)) {
