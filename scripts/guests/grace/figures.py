@@ -124,37 +124,38 @@ def parts(m, who, B, K):
             (91, 17.6 * hips, 12.4 * hips, 16.0 * hips, 1, cloth), (99, 15.2 * hips, 10.4 * hips, 13.0 * hips, 1, cloth), (106.4, 10.7 * waist, 7.9 * waist, 8.1 * waist, 1, cloth)])
 
     # ---- head: five points across her face, and her jaw down into her neck ----
-    m.smooth = False  # (hard facets, like everybody else's)
-    F = [(173.4, (0, -7.6), (4.2, -5.6), (7.8, -0.4)),    # hairline
-         (166.9, (0, -9.7), (4.8, -8.4), (8.8, -0.8)),    # brow
-         (161.4, (0, -9.4), (5.0, -8.5), (8.9, -0.9)),    # cheekbone
-         (157.2, (0, -9.7), (4.4, -8.6), (8.1, -0.8)),    # over her lip
-         (153.2, (0, -9.6), (3.6, -8.0), (7.3, -0.2)),     # under it
-         (149.7, (0, -8.8), (2.4, -7.2), (6.3, 1.0))]     # chin
-    up = {5: (0, 0.3, 2.8), 4: (0, 0, 0.9)}
+    # (hers is a soft oval: rounder than the others', seven points across, its shading smoothed, and wide enough in front that her eyes don't run round the side of it)
+    m.smooth = True
+    F = [(173.4, (0, -7.6), (3.0, -7.0), (5.6, -4.6), (7.2, -0.4)),
+         (166.9, (0, -9.4), (3.2, -9.0), (6.2, -6.6), (7.9, -0.8)),
+         (161.4, (0, -9.3), (3.3, -8.9), (6.3, -6.6), (7.9, -0.9)),
+         (157.2, (0, -9.6), (3.0, -9.0), (5.7, -6.4), (7.3, -0.6)),
+         (153.4, (0, -9.4), (2.5, -8.7), (4.7, -5.9), (6.3, 0.0)),
+         (150.4, (0, -8.6), (1.6, -8.0), (3.2, -5.6), (5.0, 1.0))]
+    up = {5: (0, 0.2, 0.9, 2.4), 4: (0, 0, 0.3, 1.0)}
     rows = []
     for q, (z, *pts) in enumerate(F):
-        half = [(x * ((NARROW, NARROW, NARROW, 0.85, 0.78, 0.7)[q] if who == 'grace' else 1), y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0)))]  # (hers is a long, narrow face)
+        half = [(x, y + 0.6, z + dz) for (x, y), dz in zip(pts, up.get(q, (0, 0, 0, 0)))]
         rows.append([m.v((-x, y, zz), 'Head') for x, y, zz in half[:0:-1]] + [m.v(c, 'Head') for c in half])
     rows = rows[::-1]
     face = lambda q: head_uv('face', max(-8.2, min(8.2, m.V[q][0])), m.V[q][2])
     for lo, hi in zip(rows, rows[1:]):
-        for i in range(4):
+        for i in range(6):
             a, b, c, d = lo[i], lo[i + 1], hi[i + 1], hi[i]
-            for tri in ([[a, b, c], [a, c, d]] if i < 2 else [[a, b, d], [b, c, d]]):  # (cut the same way each side)
+            for tri in ([[a, b, c], [a, c, d]] if i < 3 else [[a, b, d], [b, c, d]]):  # (cut the same way each side)
                 m.f(tri, [face(q) for q in tri])
-    tip, top, l, r = [m.v(p, 'Head') for p in ((0, -11.0, 158.9), (0, -8.9, 164.2), (1.7, -8.8, 157.9), (-1.7, -8.8, 157.9))]
+    tip, top, l, r = [m.v(p, 'Head') for p in ((0, -10.3, 159.0), (0, -8.8, 164.6), (1.15, -8.7, 158.1), (-1.15, -8.7, 158.1))]
     for tri in ((top, r, tip), (top, tip, l), (tip, r, l)):
         m.f(list(tri), [face(q) for q in tri])
-    back = {q: (m.v((q * 6.0, 7.0, 154.4), 'Head'), m.v((q * 7.0, 7.4, 169.5), 'Head')) for q in (-1, 1)}
-    plain = cell('skin', 0.5, 0)
-    for q, i in ((1, 4), (-1, 0)):
+    back = {q: (m.v((q * 5.2, 7.0, 154.4), 'Head'), m.v((q * 6.6, 7.4, 169.5), 'Head')) for q in (-1, 1)}
+    plain = cell('skin', 0.5, 0.9)
+    for q, i in ((1, 6), (-1, 0)):
         lo, hi, bl, bh = rows[0][i], rows[-1][i], *back[q]
         mids = [r_[i] for r_ in rows]
         ids = mids[::-1] + [bl, bh] if q > 0 else mids + [bh, bl]
         m.f(ids, [plain] * len(ids))
     skin = lambda v: cell('skin', 0.5, 0.12 + 0.6 * min(1, (151.0 - m.V[v][2]) / 5.0))
-    throat = [m.v((4.9 * X[i], 1.3 - (4.0 if C[i] > 0 else 5.2) * C[i], 150.6 - 1.0 * C[i]), {'Neck': 0.55, 'Head': 0.45}) for i in range(N)]
+    throat = [m.v((4.3 * X[i], 1.3 - (4.0 if C[i] > 0 else 5.2) * C[i], 150.6 - 1.0 * C[i]), {'Neck': 0.55, 'Head': 0.45}) for i in range(N)]
     m.grid([body[-1], throat], lambda j, i: skin((body[-1], throat)[j][i % N]))
     turn = lambda v: math.atan2(m.V[v][0], 1.3 - m.V[v][1]) % TAU
     join(throat, [*rows[0], back[1][0], back[-1][0]], turn, skin, (0, 0, 158))  # (all off the one patch, or it'd be drawn right across the atlas)
@@ -311,10 +312,10 @@ def extras(m):
     hair = lambda j, i, n, rows: cell('hair', 0.1 + 0.8 * i / n, j / (rows - 1))
     # the fringe: a thick one, straight across and round to her temples, standing off her forehead, its ends in pieces (the gaps are cut out of its picture)
     F = [(-8.5, -2.0), (-7.0, -6.4), (-4.4, -9.4), (-1.6, -10.9), (1.6, -10.9), (4.4, -9.4), (7.0, -6.4), (8.5, -2.0)]
-    rows = [[m.v((x * k, y * k + (1 - k) * 2, z + (0, 0.3, 1.5)[(abs(x) > 6) + (abs(x) > 8)] * (z < 167.5)), 'Head') for x, y in F] for k, z in ((0.98, 167.1), (1.02, 170.4), (0.92, 175.6), (0.62, 178.6))]
+    rows = [[m.v((x * k, y * k + (1 - k) * 2, z + (0, 0.3, 1.5)[(abs(x) > 6) + (abs(x) > 8)] * (z < 167.5)), 'Head') for x, y in F] for k, z in ((0.96, 166.5), (0.99, 170.6), (0.92, 175.6), (0.62, 178.6))]
     m.grid(rows, lambda j, i: cell('fringe', i / 7, (1, 0.62, 0.16, 0)[j]), closed=False)
     for q in (-1, 1):  # an ear: a wedge, standing off behind her cheekbone
-        e = [m.v((q * x, y, z), 'Head') for x, y, z in ((7.5, 0.6, 163.2), (7.8, 3.8, 164.0), (7.4, 1.8, 158.2), (8.8, 2.8, 162.6))]
+        e = [m.v((q * x, y, z), 'Head') for x, y, z in ((7.3, 1.0, 162.0), (7.4, 3.2, 162.6), (7.0, 1.8, 158.6), (8.1, 2.6, 161.6))]
         for tri in ((0, 3, 1), (0, 2, 3), (1, 3, 2)):
             m.f([e[t] for t in (tri if q > 0 else tri[::-1])], [cell('arm', 0.5, 0.95), cell('arm', 0.1, 0.5), cell('arm', 0.5, 0.6)])
     # the bun: low at the back of her head, wound round on itself
@@ -361,7 +362,7 @@ def extras(m):
         c = band(a, 1.6, 0.2)
         n_ = (c - Vector((0, 1.8, c.z))).normalized()
         side = Vector((0, 0, 1)).cross(n_).normalized()
-        r = 2.2 if i % 2 else 1.9
+        r = 1.7 if i % 2 else 1.5
         name = 'corsage' if i % 2 else 'bloom'
         for d1, d2 in ((side, Vector((0, 0, 1))), ((side + n_ * 0.9).normalized(), Vector((0, 0, 1)))):
             q4 = [m.v(c + (d1 * x + d2 * y) * r + n_ * 0.4, 'Head') for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]

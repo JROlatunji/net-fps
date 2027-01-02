@@ -1,6 +1,6 @@
 # Level 4 models
 
-**`Grace.glb`** is Grace, at the heart of Bridezilla (js/bridezilla.js, through js/grace-figure.js). [scripts/guests/grace/build.py](../../scripts/guests/grace/build.py) makes her: the mesh and rig the Maid of Honour, the Flower Girl and the Ex are built from, her hair, gown, crown, veil and earrings, and a 256 × 256 texture with her face ([face.py](../../scripts/guests/grace/face.py)) painted after her portrait in the game (`images/grace`). 819 triangles, every face flat like the rest of the cast's, 41 bones, one material (alpha cut at 0.5 for the veil's tulle, the crown's flowers and the ends of her fringe). 1.78 m, feet at 0, facing +Z.
+**`Grace.glb`** is Grace, at the heart of Bridezilla (js/bridezilla.js, through js/grace-figure.js). [scripts/guests/grace/build.py](../../scripts/guests/grace/build.py) makes her: the mesh and rig the Maid of Honour, the Flower Girl and the Ex are built from, her hair, gown, crown, veil and earrings, and a 256 × 256 texture with her face ([face.py](../../scripts/guests/grace/face.py)) painted after her portrait in the game (`images/grace`). 841 triangles, flat like the rest of the cast's but for her face, 41 bones, one material (alpha cut at 0.5 for the veil's tulle, the crown's flowers and the ends of her fringe). 1.78 m, feet at 0, facing +Z.
 
 In the game (js/grace-figure.js) she sits, life size and the whole of her, in a wedding-dressed cockpit inside Bridezilla's helmet (js/cockpit.js), seen through its open front; all her clips are played sitting (scripts/guests/grace/moves.py).
 

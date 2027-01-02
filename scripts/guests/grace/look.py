@@ -21,7 +21,7 @@ Part, curve, mix, strokes, bloom = wp.Part, wp.curve, wp.mix, wp.strokes, wp.blo
 
 MOODS = ['calm', 'panicked', 'determined', 'angry', 'shocked', 'relieved']  # (grace.js's order)
 LOOK = dict(skin=(233, 195, 170), shade=(190, 134, 112), light=(252, 226, 204), blush=(228, 146, 136), lip=(196, 104, 104), brow=(92, 64, 46), iris=(112, 138, 162),
-            hair=[(46, 32, 26), (82, 58, 44), (118, 86, 64), (156, 122, 94)], cloth=(248, 244, 238), dark=(204, 196, 206), pale=(255, 255, 252), line=(214, 160, 70),
+            hair=[(52, 35, 28), (90, 62, 46), (124, 88, 64), (168, 128, 96)], cloth=(248, 244, 238), dark=(204, 196, 206), pale=(255, 255, 252), line=(214, 160, 70),
             sash=(198, 26, 70), shoe=(246, 238, 228))
 GOLD, GOLD_DK, PEARL, RUBY = (255, 190, 72), (170, 104, 30), (250, 244, 232), (214, 22, 76)
 
@@ -140,18 +140,14 @@ def hers(L, atlas):
     Part('white', (0, 0, 1, 1), (252, 250, 246)).done(atlas)
 
 
-FACE = dict(LOOK, brow=(92, 64, 48), iris=(98, 134, 168), lip=(206, 112, 108))
+FACE = dict(LOOK, skin=(248, 208, 178), shade=(226, 166, 138), light=(255, 234, 210), blush=(244, 160, 140), brow=(84, 56, 42), iris=(100, 134, 168), lip=(208, 108, 110))
 
 
 def faces(size=96):
     """her six faces (face.py), in MOODS' order, each 96 px: a strip"""
     strip = Image.new('RGB', (size * len(MOODS), size))
-    x0, y0, x1, y1 = CELL['face']
     for k, mood in enumerate(MOODS):
-        a = Image.new('RGB', (128, 128), FACE['skin'])
-        hers_face.face(wp, FACE, a, mood)
-        c = a.crop((x0, y0, x1, y1)).filter(ImageFilter.UnsharpMask(1.2, 70, 0)).quantize(40, kmeans=6, dither=Image.Dither.NONE).convert('RGB')
-        strip.paste(c.resize((size, size), Image.NEAREST), (k * size, 0))
+        strip.paste(hers_face.face(wp, FACE, mood, size).quantize(56, kmeans=6, dither=Image.Dither.NONE).convert('RGB'), (k * size, 0))
     return strip
 
 
