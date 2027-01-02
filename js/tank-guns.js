@@ -35,7 +35,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
     if (o.hp <= 0) return;
     (o.hp = 0), (o.t = 0), (o.g.visible = false);
     scrap(o.at, 22, 0xffffff, 9, 0.55), scrap(o.at, 8, 0xe2355c, 8, 0.4);
-    hear('boxBreak', 0.9, 0.7, o.at);
+    hear('smash', 0.9, 1, o.at);
     if (by) struck = 2;
   }
   function bang(p, kind, mine, from) {
@@ -44,10 +44,10 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
       ball(p, 3.6, 0.4, 0xff7a1c);
       for (let i = 0; i < 5; i++) ball(_v.set(Math.random() - 0.5, Math.random() * 0.7, Math.random() - 0.5).multiplyScalar(4.5).add(p), 1.2 + Math.random() * 1.3, 0.3 + Math.random() * 0.3, i % 2 ? 0xffc53d : 0xe2452c);
       scrap(p, 14, 0xffa53a, 11, 0.35), scrap(p, 14, 0x4a4f5e, 7, 0.6);
-      hear('grenade', 1, 0.8, p);
+      hear('boom', 1.1, 1, p);
       for (const o of stands) if (o.hp > 0 && o.at.distanceTo(p) < K.blast) smash(o, mine);
       for (const t of near()) { const d = _v.copy(t.p).sub(p).setY(0).length(); if (d < K.blast + 2 && t.hog) t.hog.kick((_v.x / (d + 0.5)) * K.push * (1 - d / 10), K.push * (1 - d / 10) * 0.9, (_v.z / (d + 0.5)) * K.push * (1 - d / 10), p); }
-    } else if (kind === 'gauss') ball(p, 1.6, 0.24, 0x2f9bff), scrap(p, 12, 0x2f9bff, 10, 0.28), hear('clang', 0.6, 0.6, p);
+    } else if (kind === 'gauss') ball(p, 1.6, 0.24, 0x2f9bff), scrap(p, 12, 0x2f9bff, 10, 0.28), hear('boom', 0.45, 1.7, p), hear('ping', 0.5, 0.7, p);
     else ball(p, 0.45, 0.08, 0xffa52e), scrap(p, 2, 0x7d8698, 5, 0.18);
     if (kind === 'gauss') beams.push({ a: from.clone(), b: p.clone(), t: 0 });
   }
@@ -58,9 +58,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
     d.normalize();
     shots.push({ kind, seat, mine, p: from.clone(), v: d.multiplyScalar(K.speed), t: 0, from: from.clone() });
     ball(from, kind === 'chain' ? 0.55 : 1.1, 0.06, kind === 'gauss' ? 0x2f9bff : 0xffa52e);
-    if (kind === 'chain') hear('clunk', 0.3, 1.5, from), hear('grenade', 0.2, 2.6, from);
-    else if (kind === 'gauss') hear('thunder', 0.8, 1.9, from), hear('grenade', 0.5, 1.7, from);
-    else hear('throw', 0.9, 0.6, from), hear('squirt', 0.5, 0.5, from);
+    hear(kind, { chain: 0.62, gauss: 1, rocket: 0.85 }[kind], 1, from);
   }
   // as far as a shot gets this frame: what it's run into first
   function fly(s, far) {
@@ -90,7 +88,7 @@ export function tankGuns({ scene, kept, flat, lambert, target, near, hear }) {
         if (!hit && s.t < 4) continue;
         shots.splice(i, 1);
         if (!hit) continue;
-        if (hit.hp > 0) { (hit.hp -= K.hurts), (hit.flinch = 1); if (s.mine) struck = Math.max(struck, 1); hear('clang', 0.25, 1.6, s.p); if (hit.hp <= 0) (hit.hp = 1), smash(hit, s.mine); }
+        if (hit.hp > 0) { (hit.hp -= K.hurts), (hit.flinch = 1); if (s.mine) struck = Math.max(struck, 1); hear('ping', 0.55, 1, s.p); if (hit.hp <= 0) (hit.hp = 1), smash(hit, s.mine); }
         else if (hit.hog) { const d = _v.copy(s.v).normalize(); hit.hog.kick(d.x * K.push, 0.25 * K.push, d.z * K.push, s.p); }
         if (hit.p && s.mine) struck = Math.max(struck, 1);
         bang(s.p, s.kind, s.mine, s.from);

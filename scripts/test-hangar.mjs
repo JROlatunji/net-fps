@@ -22,7 +22,7 @@ import { berth, ride, spot, unberth } from '../js/berths.js';
 const url = process.argv[2];
 if (url) {
   const { chromium } = createRequire(import.meta.url)('playwright');
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   const shot = (p, n) => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/hangar-${n}.png` });
   const open = async (touch) => {
@@ -67,11 +67,15 @@ if (url) {
     await H(p, (h) => h.aimAt(0, 0.02)), await p.waitForTimeout(500);
     await p.evaluate(() => (__game.level4.hangar.grip.mouse = true)), await p.waitForTimeout(250), await shot(p, 'fire');
     await p.waitForFunction(() => __game.level4.hangar.guns.stands[0].hp <= 0), await p.evaluate(() => (__game.level4.hangar.grip.mouse = false));
+    // (its engine's going, up through the gears, and its roar's its own: js/tank-sound.js)
+    assert.ok(await H(p, (h) => h.tanks[3].motor?.E.rev > 0 && h.sounds().ctx.state === 'running'));
     await p.keyboard.press('q'), await T(3, (t) => t.roar > 0.2 && t.roar < 1), await shot(p, 'roar');
+    assert.ok(await H(p, (h) => h.sounds().roaring.has(3)));
     // out of that one, and into another
     await p.keyboard.press('e'), await p.waitForFunction(() => __game.level4.hangar.room.aboard === 0);
     await front(p, 7), await p.waitForTimeout(500), await p.keyboard.press('e');
     await p.waitForFunction(() => __game.level4.hangar.room.aboard === 128 && __game.level4.hangar.tanks[7].k === 1 && __game.level4.hangar.tanks[3].k === 0);
+    assert.ok(await H(p, (h) => !h.tanks[3].motor && h.tanks[7].motor));
     await front(p, 7);
     await p.evaluate(() => document.querySelector('#hangar [data-go]').click());
     await p.waitForFunction(() => __game.level4.hangar.tanks.filter((t) => t.k === 1).length >= 5), await shot(p, 'all');
