@@ -23,6 +23,7 @@ import { CELL, COLS, PROVING, RAMPS, ROOM as HALL, ROWS, grid } from './proving.
 import { HOG, Hog } from './hog.js';
 import { KINDS, Trigger, tankGuns } from './tank-guns.js';
 import { TankSounds } from './tank-sound.js';
+import { driveMusic } from './drive-music.js';
 import { THROATS, gape as mouth } from './tank-voices.js';
 import { seats } from './limbs.js';
 
@@ -162,6 +163,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   const ear = V(0, 2, 20);
   // (everything a tank does, and what its guns do: tank-sound.js. Nothing till there's been a press of something: browsers)
   let tanksound = null;
+  const song = sfx ? driveMusic(sfx) : null; // (level 4's driving music, while you're in here: drive-music.js)
   const loudest = () => (tanksound ??= sfx?.ctx?.state === 'running' ? new TankSounds(sfx.ctx, sfx.fx, sfx.verbIn) : null);
   // how loud it is from here, which side it's on, and how far off
   const from_ = (p) => { const [x, z] = [p.x - ear.x, p.z - ear.z], d = Math.hypot(x, z, p.y - ear.y); return [1 / (1 + Math.max(0, d - 12) / 20), clamp((Math.cos(turn) * x - Math.sin(turn) * z) / (d + 8), -0.8, 0.8), Math.max(0, d - 12)]; };
@@ -280,7 +282,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   // Esc. On your own everything stops; with other people it can't
   const esc = ui.querySelector('.esc');
   let lift = 0;
-  function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false), tanksound?.hush(yes); }
+  function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false), tanksound?.hush(yes), song?.hold(yes); }
   const grip = { fire: false, brake: false, mouse: false };
   let turn = home(Math.max(0, room.mine))[2] + Math.PI, tip = 0, wants = false, out = false, shout = false, locked = 0;
   const listen = (type, fn) => addEventListener(type, fn, { signal });
@@ -658,6 +660,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
     const going = mine?.tank && blend > 0 ? Math.abs(mine.tank.hog.speed) / HOG.top : 0;
     (camera.fov = mine && !mine.tank ? 65 : 52 + 16 * soft(blend, 0, 1) + 7 * going * going), camera.updateProjectionMatrix(), camera.position.copy(at), camera.lookAt(to);
     if (loudest()) tanksound.ready(), tanksound.step();
+    song?.step();
     world.frame?.(camera);
     shake *= Math.exp(-dt * 7);
     if (shake > 0.01) { const m = (settings.motion ?? 100) / 100; camera.rotateX(0.03 * m * shake * Math.sin(time * 61)), camera.rotateZ(0.025 * m * shake * Math.sin(time * 47)); }
@@ -701,13 +704,13 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
     on = false;
     for (const w of [...walkers.values()]) drop(w);
     for (const t of tanks) t.motor?.stop();
-    tanksound?.hush(true);
+    tanksound?.hush(true), song?.stop();
     for (const o of keep) o.dispose();
     Object.assign(camera, { near: lens[0], far: lens[1] }), camera.updateProjectionMatrix();
     if (world.fine) ps1.fine = false;
     free(), camera.remove(fp, hands), camera.removeFromParent();
     ui.remove(), sound.close(), ps1.setFlash(0, 0, 0), (renderer.localClippingEnabled = localClipping);
   }
-  return { course, sharp: Boolean(world.fine), frame, leave, scene, room, walkers, tanks, guns, grip, sounds: () => tanksound, aimAt: (way, down) => ((turn = way + Math.PI), (tip = down)), // (the last four for scripts/test-hangar.mjs)
+  return { course, sharp: Boolean(world.fine), frame, leave, scene, room, walkers, tanks, guns, grip, sounds: () => tanksound, song: () => song, aimAt: (way, down) => ((turn = way + Math.PI), (tip = down)), // (the last four for scripts/test-hangar.mjs)
     get on() { return on; }, name: () => seats[room.mine] };
 }
