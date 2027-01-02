@@ -18,8 +18,8 @@ export function bridalArm(u, s, lambert) {
     f.plate([[0, -1.3], [0.66, -1.62], [0.58, -2.5], [0, -2.94], [-0.58, -2.5], [-0.66, -1.62]], 0.82, 0.24, PALE, TRIM, 0.78);
     stone(f, 0, -2.1, 1.04, 0.24, 0.42, CRYSTAL);
     // round the cockpit: a collar at each side of it, and a sill
-    for (const d of sides) f.on(0, at(d * 0.84 - 0.18, 0, 0)).block(-0.95, 0.5, [0.1, 0.36, 0, 1.08], [0.09, 0.26, 0, 1.04], COLOUR, LIGHT, GOLD).on(0);
-    f.box(-0.18, -0.98, 1.16, 1.5, 0.2, 0.6, GOLD, TRIM);
+    for (const d of sides) f.on(0, at(d * 0.84 + s * 0.18, 0, 0)).block(-0.95, 0.5, [0.1, 0.36, 0, 1.08], [0.09, 0.26, 0, 1.04], COLOUR, LIGHT, GOLD).on(0);
+    f.box(s * 0.18, -0.98, 1.16, 1.5, 0.2, 0.6, GOLD, TRIM);
     // two lames under the shoulder, at the outside
     for (let i = 0; i < 2; i++) f.on(0, at(s * (1.0 - i * 0.12), -1.18 - i * 0.44, 0, 0, (s * Math.PI) / 2, 0)).plate([[-0.66, 0.24], [0.66, 0.24], [0.52, -0.24], [0, -0.42], [-0.52, -0.24]], 0, 0.22, i ? PALE : IVORY, TRIM, 0.8).on(0);
   });
@@ -50,7 +50,14 @@ export function bridalArm(u, s, lambert) {
     f.block(-1.02, -0.3, [0.17, 0.2, -s * 0.52, 0.7], [0.19, 0.22, -s * 0.7, 0.26], IVORY);
   });
   u.axle = group(u.frame, 0, -UP);
-  make(u.axle, (f) => across(f, [[-1.04, 0.22, RUBY], [-0.99, 0.34, GOLD], [-0.88, 0.5, IVORY], [-0.62, 0.52, DARK], [0.62, 0.52, IVORY], [0.88, 0.5, GOLD], [0.99, 0.34, RUBY], [1.04, 0.22]], 8));
+  make(u.axle, (f) => across(f, [[-1.04, 0.22, RUBY], [-0.99, 0.34, GOLD], [-0.88, 0.5, IVORY], [-0.62, 0.52, SCALES], [0.62, 0.52, IVORY], [0.88, 0.5, GOLD], [0.99, 0.34, RUBY], [1.04, 0.22]], 8));
+  // a breastplate, over the front of it while it's a dinosaur: round behind the elbow once it's an arm (bridal-fold.js)
+  u.bib = group(u.axle);
+  make(u.bib, (f) => {
+    const on = at(0, -0.6, 0, Math.PI / 2);
+    f.on(0, on).plate([[0.5, -0.44], [0.78, 0.2], [0.72, 1.3], [0, 2.1], [-0.72, 1.3], [-0.78, 0.2], [-0.5, -0.44]], 0, 0.22, PALE, TRIM, 0.82);
+    stone(f, 0, 0.62, 0.2, 0.3, 0.5, CRYSTAL).on(0);
+  });
   // her shoulders: a wing of two blades each, ivory, with their own stone let into it
   u.plates = [0, 1].map((i) => {
     const wing = group(u.frame, s * 0.49, 0.45 - i * 0.43, -0.34 - i * 0.12);

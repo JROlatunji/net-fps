@@ -6,7 +6,11 @@ import { Forge } from './forge.js';
 const CELL = 64, ALL = CELL * 4;
 export const [COLOUR, DARK, PALE, GOLD, RUBBER, RUBY, IVORY, LIGHT, TREAD, SCALES, CRYSTAL, WHEEL, BONE, TRIM, IRON, EYE] = Array.from({ length: 16 }, (_, i) => i);
 // (Jamal's are his armour's: forge.js has those, and guns.js only his rifle's)
-const JAMAL = [0x35176c, 0x7439c8, 0xc6d0ea, 0xf0b23a, 0x37d4f0];
+const OWN = {
+  groom: [0x35176c, 0x7439c8, 0xc6d0ea, 0xf0b23a, 0x37d4f0],
+  // (the Best Man's gun's all gold, and gold on gold's a blur: the burgundy's his armour's)
+  bestman: [0x3a1424, 0x96304a, 0xffe2a6, 0xfbb62a, 0xffc14d],
+};
 
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -93,7 +97,7 @@ function pictures(colours) {
 
 // What one of you is made of: give it what to hang a shape on, and how to make it. One thing to draw each
 export function smith(u, lambert) {
-  const material = lambert({ ...pictures(u.pilot?.char === 'groom' ? JAMAL : u.colors), side: T.DoubleSide });
+  const material = lambert({ ...pictures(OWN[u.pilot?.char] ?? u.colors), side: T.DoubleSide });
   return (parent, make) => {
     const f = new Forge().on(0);
     make(f);
