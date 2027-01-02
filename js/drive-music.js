@@ -4,10 +4,11 @@
 export const DRIVE_SONG = 'audio/defiance.mp3';
 const GAIN = 0.3; // (as audio.js has the other songs at 100%: it's mastered as loud as they are)
 
-export function driveMusic(sound) {
+// volume: Settings > Music, 0 to 1. Not sound.musicLevel: that's turned all the way down for level 4, so the rest of the game's songs keep out of it (main.js enterBride)
+export function driveMusic(sound, volume) {
   let bytes = fetch(DRIVE_SONG).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(DRIVE_SONG + ': ' + r.status)))).catch((e) => (console.warn(e), null));
   let track = null, src = null, out = null, from = 0, t0 = 0, held = false, gone = false, asked = false;
-  const level = () => (held ? 0 : (sound.musicLevel ?? 0.5) * GAIN);
+  const level = () => (held ? 0 : volume() * GAIN);
   function start() {
     const { ctx } = sound;
     out ??= ctx.createGain();
@@ -41,5 +42,6 @@ export function driveMusic(sound) {
       out.gain.setTargetAtTime(0, t, 0.25), src.stop(t + 1.5), (src.onended = () => out.disconnect());
     },
     get playing() { return Boolean(src); },
+    get out() { return out; }, // (for scripts/test-hangar.mjs)
   };
 }

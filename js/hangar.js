@@ -163,7 +163,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   const ear = V(0, 2, 20);
   // (everything a tank does, and what its guns do: tank-sound.js. Nothing till there's been a press of something: browsers)
   let tanksound = null;
-  const song = sfx ? driveMusic(sfx) : null; // (level 4's driving music, while you're in here: drive-music.js)
+  const song = sfx ? driveMusic(sfx, () => settings.music / 100) : null; // (level 4's driving music, while you're in here: drive-music.js)
   const loudest = () => (tanksound ??= sfx?.ctx?.state === 'running' ? new TankSounds(sfx.ctx, sfx.fx, sfx.verbIn) : null);
   // how loud it is from here, which side it's on, and how far off
   const from_ = (p) => { const [x, z] = [p.x - ear.x, p.z - ear.z], d = Math.hypot(x, z, p.y - ear.y); return [1 / (1 + Math.max(0, d - 12) / 20), clamp((Math.cos(turn) * x - Math.sin(turn) * z) / (d + 8), -0.8, 0.8), Math.max(0, d - 12)]; };

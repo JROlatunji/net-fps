@@ -71,6 +71,12 @@ if (url) {
     assert.ok(await H(p, (h) => h.tanks[3].motor?.E.rev > 0 && h.sounds().ctx.state === 'running'));
     // (and the driving song's going: js/drive-music.js)
     await p.waitForFunction(() => __game.level4.hangar.song()?.playing);
+    // (and you can hear it: it once played at nothing, and this was happy)
+    await p.waitForFunction(() => {
+      const { out } = __game.level4.hangar.song(), a = (window.ears ??= (() => { const a = out.context.createAnalyser(); return (a.fftSize = 8192), out.connect(a), a; })()), heard = new Float32Array(a.fftSize);
+      a.getFloatTimeDomainData(heard);
+      return Math.hypot(...heard) / Math.sqrt(heard.length) > 0.01;
+    });
     await p.keyboard.press('q'), await T(3, (t) => t.roar > 0.2 && t.roar < 1), await shot(p, 'roar');
     assert.ok(await H(p, (h) => h.sounds().roaring.has(3)));
     // out of that one, and into another
