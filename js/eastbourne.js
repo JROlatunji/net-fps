@@ -1,51 +1,19 @@
 import * as T from 'three';
 
-// Metres, east = +X, north = -Z. Compress the long straights between bays.
-const knots = [
-  [0, 0],
-  [0, -155],
-  [20, -260],
-  [100, -375],
-  [118, -520],
-  [85, -690],
-  [114, -840],
-  [230, -1050],
-  [280, -1200],
-  [383, -1330],
-  [510, -1370],
-  [740, -1365],
-  [910, -1375],
-  [1060, -1330],
-  [1240, -1330],
-  [1360, -1260],
-  [1410, -1150],
-  [1390, -1040],
-  [1435, -960],
-  [1420, -875],
-  [1350, -790],
-  [1370, -710],
-  [1330, -650],
-  [1240, -610],
-  [1220, -535],
-  [1260, -435],
-  [1240, -365],
-  [1140, -275],
-  [1120, -160],
-  [1140, 80],
-  [1120, 240],
-];
+import { knots } from './harbour-road.js';
+
 const curve = new T.CatmullRomCurve3(knots.map(([x, z]) => new T.Vector3(x, 0, z)));
 curve.arcLengthDivisions = 3000;
 export const length = curve.getLength();
 const clamp = T.MathUtils.clamp;
 const blend = (d, a, b) => T.MathUtils.smoothstep(d, a, b);
-const bridge = (d) => blend(d, 2190, 2270) - blend(d, 2380, 2450);
-export const width = (d) => 10 - 3 * blend(d, 1320, 1510) - 1.7 * blend(d, 2470, 2600);
+const bridge = (d) => blend(d, 2490, 2540) - blend(d, 2600, 2660);
+export const width = (d) => 10 - 3 * blend(d, 1890, 2010) - 1.7 * blend(d, 2980, 3110);
 export function frame(d) {
   const t = clamp(d / length, 0, 1),
     p = curve.getPointAt(t),
     f = curve.getTangentAt(t);
-  const h = 4 + 1.1 * Math.sin(d / 106) + 4 * bridge(d) + 1.65 * blend(d, 2540, 2750) * Math.sin(d / 62);
+  const h = 4 + 1.1 * Math.sin(d / 106) + 4 * bridge(d) + 1.65 * blend(d, 3160, 3370) * Math.sin(d / 62);
   return (x = 0, y = 0, z = 0) => [p.x - f.z * x + f.x * z, h + y, p.z + f.x * x + f.z * z];
 }
 
@@ -165,25 +133,25 @@ export function makeHarbour(scene, ps1) {
   }
   // Layered ridges around the harbour, with Matiu/Somes in the middle.
   for (const [x, z, r, h] of [
-    [640, -700, 95, 38],
-    [640, -650, 70, 29],
+    [1410, -535, 95, 38],
+    [1410, -450, 70, 29],
   ]) {
     cone(x, -5, z, r, r * 0.6, h, 0x376045, 11);
     for (let i = 0; i < 27; i++) tree(x + rand() * 65 - 33, h - 6, z + rand() * 65 - 33, 5 + rand() * 9);
   }
   for (let i = 0; i < 120; i++) {
     const t = i * 0.05236;
-    cone(700 + 1550 * Math.cos(t), -24, -640 + 1500 * Math.sin(t), 360, 55, 120 + rand() * 300, 0x426478);
+    cone(1100 + 1790 * Math.cos(t), -24, -540 + 1650 * Math.sin(t), 360, 55, 120 + rand() * 300, 0x426478);
   }
   for (let i = 0; i < 2150; i++) {
-    const x = rand() * 1440,
+    const x = rand() * 2250,
       z = -rand() * 1400;
     box(x, 0.045, z, 1 + rand() * 11, 0.02, 0.25 + rand() * 0.55, pick([0x87dada, 0x50b9ca, 0x2d93b0]));
   }
   // Harbour ferry with twin stacks, windows and a red waterline.
   for (const [x, z] of [
-    [255, -600],
-    [982, -300],
+    [560, -380],
+    [1690, -300],
   ]) {
     box(x, -1, z, 84, 3, 19, red);
     box(x, 2, z, 80, 8, 18, white);
@@ -195,8 +163,8 @@ export function makeHarbour(scene, ps1) {
     }
   }
   for (let i = 0; i < 46; i++) {
-    const x = 240 + rand() * 825,
-      z = -180 - rand() * 1050,
+    const x = 570 + rand() * 1370,
+      z = -30 - rand() * Math.min(910, x * 0.62),
       h = 6 + rand() * 12;
     box(x, 0, z, 6, 1, 3, dark);
     tri([x, 1, z], [x, h, z], [x + 4, 2, z + 3], white);
@@ -207,11 +175,12 @@ export function makeHarbour(scene, ps1) {
   function section(d) {
     const p = frame(d),
       w = width(d),
-      beach = blend(d, 1460, 1600) - blend(d, 2050, 2200) + blend(d, length - 480, length - 330);
+      beach = blend(d, 1960, 2060) - blend(d, 2400, 2490) + blend(d, length - 480, length - 330);
     const town = 1 - blend(d, 410, 530);
-    const foreshore = blend(d, 1440, 1560) - blend(d, 2430, 2570);
+    const foreshore = blend(d, 1880, 1990) - blend(d, 2970, 3110);
     const hill = 1 - foreshore - town;
-    const coast = w + 4 + beach * 23 + town * 36 + foreshore * 7 + 3 * Math.sin(d / 35);
+    const industrial = blend(d, 2610, 2700) - blend(d, 3000, 3090);
+    const coast = w + 4 + beach * 23 + town * 36 + foreshore * 7 + 44 * industrial + 2 * Math.sin(d / 35);
     const bank = 22 + town * 64 + foreshore * 42 + hill * (6 + 6 * Math.cos(d / 39));
     const crest = hill * (90 + 20 * Math.cos(d / 41) + 28 * Math.sin(d / 67)) + 36;
     return [
@@ -225,13 +194,23 @@ export function makeHarbour(scene, ps1) {
       [w + 2, 0],
       [coast, 0],
       [coast + 2 + beach * 19, -13],
-    ].map(([x, y]) => p(x, y));
+    ].map(([x, y]) => {
+      // Deep folds in the eastern bays share one ridgeline inland.
+      if (d > 3070 && x < -36) {
+        const b = blend(d, 3070, 3130);
+        const a = p(x, y);
+        a[0] = T.MathUtils.lerp(a[0], 2230 - x, b);
+        a[2] = T.MathUtils.lerp(a[2], (d - 3070) * 0.82 - 690, b);
+        return a;
+      }
+      return p(x, y);
+    });
   }
   let last = section(0);
   for (let i = 1; i <= Math.ceil(length / 5); i++) {
     const d = Math.min(length, i * 5),
       row = section(d);
-    const sand = (d > 1510 && d < 2190) || d > length - 430;
+    const sand = (d > 2010 && d < 2490) || d > length - 430;
     const colors = [
       0x31554a,
       0x497242,
@@ -244,7 +223,7 @@ export function makeHarbour(scene, ps1) {
       sand ? 0xe9c993 : 0x575667,
     ];
     for (let k = 0; k < 9; k++) {
-      if (d >= 2260 && d <= 2380 && (k < 4 || k > 6)) continue;
+      if (d >= 2540 && d <= 2600 && (k < 4 || k > 6)) continue;
       const shade = () => (k < 3 ? 0.77 + 0.16 * Math.sin(d / 22 + k) + rand() * 0.14 : 1);
       tri(last[k], last[k + 1], row[k], colors[k], shade());
       tri(row[k], last[k + 1], row[k + 1], colors[k], shade());
@@ -254,13 +233,44 @@ export function makeHarbour(scene, ps1) {
     const w = width(d);
     for (const s of [-1, 1]) {
       stripe(s * (w - 0.5), 0.105, white);
-      stripe(s * 0.18, 0.064, yellow);
-      if (d < 1380 && i % 2) stripe((s * w) / 2, 0.1, white);
+      if (d < 440 || d > 1920) {
+        if (d > 3090) stripe(s * 0.15, 0.065, yellow);
+        else if (i % 2 && s === 1) stripe(0, 0.11, white);
+      } else {
+        stripe(s * 0.63, 0.09, white);
+      }
+      if (d < 1940 && i % 2) stripe((s * w) / 2, 0.1, white);
     }
     last = row;
     if (i % 60 === 0) flush();
   }
   flush();
+  // Divided motorway and SH2, with reflective posts on the median.
+  for (let d = 440; d < 1920; d += 5) {
+    at = frame(d);
+    box(0, -0.22, 0, 0.53, 1.05, 5.25, 0xaaa699);
+    if (d % 20 === 0) box(0, 0.8, 0, 0.53, 0.14, 0.26, yellow);
+  }
+  // The Esplanade side streets and Seaview's industrial frontage.
+  for (const d of [2055, 2148, 2245, 2340, 2430, 2670, 2720, 2790, 2900]) {
+    at = frame(d);
+    box(-width(d) - 21, -0.16, 0, 42, 0.24, 10, 0x525361);
+    box(-width(d) - 3, 0.1, 0, 0.32, 0.04, 4, white);
+    for (let x = 13; x < 46; x += 6) box(-x, 0.1, 0, 3, 0.04, 0.17, white);
+  }
+  for (let d = 2640; d < 3040; d += 32) {
+    at = frame(d);
+    box(-28, -2, 0, 31, 12, 27, 0x83929b);
+    box(-28, 10, 0, 32, 0.6, 28, white);
+    for (const z of [-8, 0, 8]) box(-12.4, 0, z, 0.35, 6, 6, 0x324658);
+    if (d > 2740 && d < 2990) {
+      for (const x of [24, 46]) {
+        cone(x, -2, 0, 9, 9, 17, white, 16);
+        cone(x, 15, 0, 9, 2, 1.6, 0xbac1ba, 16);
+        cone(x, 11, 0, 9.1, 9.1, 1.3, red, 16);
+      }
+    }
+  }
   // City blocks, shop awnings, reflective glass and rooftop plant.
   function tower(x, w, h, l) {
     const c = pick([0xdda97d, 0xffdeb4, 0x8397a1, 0x586879, 0xc48268]);
@@ -275,12 +285,12 @@ export function makeHarbour(scene, ps1) {
   }
   for (let d = 0; d < 420; d += 24) {
     at = frame(d);
-    if (d < 48 || d > 168) tower(-25, 20, 14 + rand() * 42, 21);
-    if (d < 66 || (d > 205 && d < 305)) tower(26, 22, 12 + rand() * 35, 21);
-    tower(-59, 28, 30 + rand() * 60, 28);
+    if (d > 125 && d < 240) tower(-25, 20, 14 + rand() * 42, 21);
+    if (d < 96) tower(26, 22, 12 + rand() * 35, 21);
+    if (d > 104 && d < 280) tower(-59, 28, 30 + rand() * 60, 28);
   }
   // The Beehive's flared copper roof, dark glazing and pale vertical ribs.
-  at = frame(107);
+  at = frame(93);
   cone(-37, -1, 0, 25, 25, 7, 0xdbc5a2, 32);
   for (let j = 0; j < 9; j++) {
     const r = 21 - j * 0.84;
@@ -302,13 +312,14 @@ export function makeHarbour(scene, ps1) {
   box(-37, 48, 0, 0.3, 10, 0.3, white);
   box(-34, 55, 0, 6, 3, 0.17, 0x24418a);
   // Railway station colonnade and port cranes.
-  at = frame(137);
+  const station = frame(42);
+  at = (x, y, z) => station(-x, y, z);
   box(36, 0, 0, 24, 17, 95, 0x98553c);
   for (let j = -42; j <= 42; j += 4) box(23, 2, j, 1, 13, 2, dark);
   for (let j = -22; j <= 22; j += 4) cone(19, 0, j, 1, 0.82, 14, white);
   box(21, 14, 0, 10, 3, 49, white);
   tri(at(16, 17, -25), at(16, 22, 0), at(16, 17, 25), white);
-  for (const d of [330, 393, 449]) {
+  for (const d of [132, 234, 309]) {
     at = frame(d);
     for (const x of [19, 32]) for (const z of [-6, 6]) box(x, -6, z, 1.6, 34, 1.6, red);
     box(35, 27, 0, 55, 3, 4, red);
@@ -320,7 +331,7 @@ export function makeHarbour(scene, ps1) {
   }
   flush();
   // Ngauranga to Petone rail corridor and Matangi units.
-  for (let d = 540; d < 1390; d += 6) {
+  for (let d = 540; d < 1910; d += 6) {
     at = frame(d);
     for (const x of [-15, -17]) box(x, 0.07, 0, 0.2, 0.17, 6.4, dark);
     if (d % 30 === 0) {
@@ -335,12 +346,12 @@ export function makeHarbour(scene, ps1) {
     }
   }
   // Foreshore wharves and Days Bay ferry shelter.
-  for (const d of [1780, 3390, 3970]) {
+  for (const d of [2148, 3960, 4250]) {
     at = frame(d);
     box(65, -0.3, 0, 116, 0.45, 4, 0x96684e);
     for (let x = 12; x < 125; x += 6) for (const z of [-1.9, 1.9]) box(x, -10, z, 0.4, 11, 0.4, 0x493738);
     box(120, 0, 0, 10, 0.32, 14, 0x996947);
-    if (d !== 3970) house(109, 0.1, 0);
+    if (d !== 4250) house(109, 0.1, 0);
     else {
       // A pair of flower-covered posts frame the view back across the harbour.
       for (const side of [-1, 1]) {
@@ -362,7 +373,7 @@ export function makeHarbour(scene, ps1) {
         cone(13, 4.89, j * 0.36, 0.56, 0.37, 0.45, pick([white, 0xffac93, 0xd85a66]), 6);
     }
   }
-  for (let d = 2260; d < 2380; d += 10) {
+  for (let d = 2540; d < 2600; d += 10) {
     at = frame(d);
     box(0, -1.5, 0, 18, 1.35, 10.5, 0x847a71);
     for (const s of [-1, 1]) {
@@ -371,18 +382,26 @@ export function makeHarbour(scene, ps1) {
     }
   }
   const shadow = new T.MeshBasicMaterial({ color: 0x201837, transparent: true, opacity: 0.32, depthWrite: false });
+  // The inside of Point Howard doubles back on itself. Check the other
+  // side of the headland too before placing a tree or rock.
+  const headland = [];
+  for (let d = 3080; d < 3370; d += 2) headland.push(frame(d)());
+  function clearOfRoad(x, z, r) {
+    const [a, , b] = at(x, 0, z);
+    return headland.every(([u, , v]) => Math.hypot(a - u, b - v) > r + 7);
+  }
   for (let d = 12; d < length; d += 8) {
     at = frame(d);
     const w = width(d);
-    if (d > 2255 && d < 2385) continue;
-    if (d < 425 || (d > 1500 && d < 2170) || d > 3610) {
+    if (d > 2535 && d < 2605) continue;
+    if (d < 425 || (d > 2010 && d < 2470) || d > 3900) {
       if (d % 32 === 12)
         for (const s of [-1, 1]) {
           box(s * (w + 1), 0, 0, 0.2, 8, 0.2, dark);
           box(s * w, 8, 0, 2.3, 0.22, 0.35, dark);
           box(s * (w - 1), 7.8, 0, 1, 0.22, 0.5, white);
         }
-      if (d % 24 === 4 && Math.abs(d - 3970) > 15) {
+      if (d % 24 === 4 && Math.abs(d - 4250) > 15) {
         pohutukawa(w + 3, 0, 0);
         // Broken shadows across the seaward shoulder.
         const shade = new T.Mesh(new T.CircleGeometry(1, 8), shadow);
@@ -396,27 +415,28 @@ export function makeHarbour(scene, ps1) {
       box(w + 1, 0, 0, 0.3, 1.2, 0.3, dark);
       box(w + 1, 1, 0, 0.34, 0.18, 0.34, yellow);
     }
-    if (d > 480) {
-      if (d > 2640 && d < 3650 && d % 32 === 12) {
-        const h = 90 + 20 * Math.cos(d / 41) + 28 * Math.sin(d / 67) + 36;
-        for (let j = 0; j < 4; j++) {
-          const t = rand(),
-            y = h * (0.44 + 0.56 * t);
-          const x = -28 - 6 * Math.cos(d / 39) - 45 - 57 * t;
-          box(x, y - 17, j * 4, 9, 18, 7, white);
-          cone(x, y + 1, j * 4, 7, 1, 3, pick([red, 0x466177, 0x8a4042]), 4);
+    if (d > 480 && (d < 2490 || d > 3090)) {
+      for (let j = 0; j < 3; j++) {
+        const tx = -w - 11 - rand() * 10,
+          tz = rand() * 9;
+        if (clearOfRoad(tx, tz, 5)) tree(tx, -1, tz, 6 + rand() * 11);
+      }
+      if (d < 1900 || (d > 3100 && d < 3910)) {
+        for (let k = 0; k < 3; k++) {
+          const rx = -w - 16 - rand() * 7,
+            rz = rand() * 10;
+          if (clearOfRoad(rx, rz, 6))
+            cone(rx, -3, rz, 6, 2, 7 + rand() * 11, pick([0x736456, 0x484844, 0x43533c]));
         }
       }
-      for (let j = 0; j < 3; j++) tree(-w - 11 - rand() * 10, -1, rand() * 9, 6 + rand() * 11);
-      if (d < 1410 || (d > 2550 && d < 3650)) {
-        for (let k = 0; k < 3; k++)
-          cone(-w - 16 - rand() * 7, -3, rand() * 10, 6, 2, 7 + rand() * 11, pick([0x736456, 0x484844, 0x43533c]));
-      }
-      if ((d > 1500 && d < 2210) || d > 3140) {
+      if (
+        (d > 2010 && d < 2475 && ![2055, 2148, 2245, 2340, 2430].some((j) => Math.abs(j - d) < 10)) ||
+        d > 3490
+      ) {
         if (d % 16 === 4) house(-w - 8, 0, 0);
-        if (d < 2200 || d > 3700) house(-w - 28, 1, 0);
+        if (d < 2490 || d > 4090) house(-w - 28, 1, 0);
       }
-      if (d > 2520 && d < 3690 && d % 24 === 4) {
+      if (d > 3070 && d < 3900 && d % 24 === 4) {
         box(-w - 1, 0, 0, 0.22, 2.5, 0.22, dark);
         box(-w - 1, 1.5, 0, 1.3, 1.3, 0.1, yellow);
         for (const s of [-1, 1])
@@ -450,12 +470,15 @@ export function makeHarbour(scene, ps1) {
     for (const s of [-1, 1]) box(s * (width(d) + 1), 0, 0, 0.35, 9, 0.35, dark);
     box(0, 8, 0.3, width(d) * 2 + 2, 0.5, 0.4, dark);
   }
-  sign(110, 'Petone');
-  sign(570, 'Hutt Valley');
-  sign(1570, 'Petone');
-  sign(2140, 'Seaview');
-  sign(2560, 'Eastbourne');
-  sign(3300, 'Days Bay');
-  sign(3760, 'Eastbourne');
+  sign(108, 'Aotea Quay');
+  sign(812, 'SH2   Hutt');
+  sign(1860, 'Petone');
+  sign(2020, 'Esplanade');
+  sign(2450, 'Waione St');
+  sign(2700, 'Seaview');
+  sign(3070, 'Eastbourne');
+  sign(3310, 'Lowry Bay');
+  sign(3910, 'Days Bay');
+  sign(4100, 'Eastbourne');
   flush();
 }

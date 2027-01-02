@@ -575,3 +575,4 @@ errors, real frame rate.
 - Jan 2: **level 3's scorecard** (his): Cultists, Bosses, Falls, Revives and Downs, and it says level 3's finished. It had level 1's columns, and after the last fight it thought it was level 2's. `js/drinks.js`, `js/bosses.js`.
 - Jan 2: **level 4's white room is in first person, and everybody's in their armour from level 3's last fight, with their guns** (his). `js/hangar.js`. Nobody shoots in there.
 - Jan 2: Standalone Wellington–Petone–Eastbourne scenery study with the PS1 renderer. Run `node scripts/build-eastbourne.mjs` and open `dist/Eastbourne.html`. Space pauses, WASD moves, 1–7 jump along the route.
+- Jan 2: Remapped the harbour drive using OpenStreetMap via OSRM, added the map (M), Seaview industry, a divided highway and road clearance tests.

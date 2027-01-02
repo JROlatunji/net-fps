@@ -47,9 +47,9 @@ function resize() {
 resize();
 addEventListener('resize', resize);
 const up = new T.Vector3(0, 1, 0),
-  finish = 3970;
+  finish = 4250;
 const keys = new Set(),
-  stops = [12, 540, 1500, 2160, 2540, 3190, 3700];
+  stops = [12, 750, 1965, 2640, 3230, 3850, 4050];
 let d = 12,
   x = 0,
   yaw = 0,
@@ -58,7 +58,8 @@ let d = 12,
 addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.repeat) return;
-  if (e.code === 'Space') {
+  if (e.code === 'KeyM') toggleMap();
+  if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
     if (d >= finish) d = 12;
     auto = !auto;
   }
@@ -74,7 +75,7 @@ addEventListener('blur', () => {
   keys.clear();
   drag = null;
 });
-addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, d, yaw }));
+renderer.domElement.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, d, yaw }));
 addEventListener('pointermove', (e) => {
   if (!drag) return;
   yaw = drag.yaw + ((drag.x - e.clientX) * 4) / innerWidth;
@@ -104,14 +105,77 @@ renderer.setAnimationLoop((time) => {
   d = T.MathUtils.clamp(d, 4, finish);
   if (d >= finish) auto = false;
   const limit = width(d) - 1;
-  x = T.MathUtils.clamp(x + dt * 10 * (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')), -limit, limit);
+  x += dt * 10 * (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'));
   if (!drag) yaw *= Math.exp(-dt * 4);
   const p = frame(d);
-  camera.position.set(...p(x, 3.4));
+  const offset = 2.55 * (1 - T.MathUtils.smoothstep(d, 4180, 4210));
+  x = T.MathUtils.clamp(x, offset - limit, offset + limit);
+  const lane = x - offset;
+  camera.position.set(...p(lane, 3.4));
   sky.position.copy(camera.position);
-  camera.lookAt(...frame(d + 14)(x, 2.1));
-  camera.rotateOnWorldAxis(up, yaw - Math.PI * 0.5 * T.MathUtils.smoothstep(d, 3920, finish));
+  camera.lookAt(...frame(d + 14)(lane, 2.1));
+  camera.rotateOnWorldAxis(up, yaw - Math.PI * 0.5 * T.MathUtils.smoothstep(d, 4210, finish));
   ps1.begin();
   renderer.render(scene, camera);
   ps1.end();
+  if (!map.hidden) drawMap();
 });
+
+// Same centreline as the drive, north up. Tap the nearest stretch to inspect it.
+const map = document.querySelector('#route'),
+  toggle = document.querySelector('#mapButton');
+const ctx = map.getContext('2d');
+function point(distance) {
+  const [east, , south] = frame(distance)();
+  return [64 + east * 0.29, 415 + south * 0.29];
+}
+const road = Array.from({ length: finish / 5 + 1 }, (_, i) => point(i * 5));
+function toggleMap() {
+  map.hidden = !map.hidden;
+  toggle.setAttribute('aria-expanded', String(!map.hidden));
+  toggle.blur();
+}
+toggle.onclick = toggleMap;
+map.onpointerdown = (e) => {
+  const px = (e.offsetX * map.width) / map.clientWidth,
+    py = (e.offsetY * map.height) / map.clientHeight;
+  let best = Infinity;
+  road.forEach(([u, v], i) => {
+    const r = Math.hypot(px - u, py - v);
+    if (r < best) {
+      d = i * 5;
+      best = r;
+    }
+  });
+  x = yaw = 0;
+  auto = false;
+};
+function drawMap() {
+  ctx.fillStyle = '#122337ef';
+  ctx.fillRect(0, 0, 840, 560);
+  ctx.strokeStyle = '#72d6d1';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (const [u, v] of road) ctx.lineTo(u, v);
+  ctx.stroke();
+  ctx.fillStyle = '#fff1d6';
+  ctx.font = 'bold 24px monospace';
+  for (const [dist, name, dx, dy] of [
+    [12, 'Wellington', -30, 40],
+    [910, 'Ngauranga', -158, -12],
+    [2148, 'Petone', -40, -22],
+    [2790, 'Seaview', 10, -12],
+    [3200, 'Point Howard', -194, 6],
+    [3950, 'Days Bay', -145, 8],
+    [4250, 'Eastbourne', -76, 48],
+  ]) {
+    const [u, v] = point(dist);
+    ctx.fillRect(u - 6, v - 6, 12, 12);
+    ctx.fillText(name, u + dx, v + dy);
+  }
+  const [u, v] = point(d);
+  ctx.beginPath();
+  ctx.arc(u, v, 12, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff9345';
+  ctx.fill();
+}
