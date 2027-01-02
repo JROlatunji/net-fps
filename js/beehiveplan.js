@@ -7,6 +7,19 @@ export const HIVE_CP = 29; // and inside the Beehive
 // the jets on, and one clips you; round and round; and in. (descent.js has every shot)
 export const DOWN = { away: 0, roar: 4.2, spew: 7, entry: 11.5, dodge: 15.5, city: 21.5, spill: 27, jets: 32.5, clip: 35.6, spin: 36.4, crash: 40.2, end: 42.6 };
 
+// ESCAPE ROUTE | Level 4 integration notes for the fictional arena (?level=4&cp=29)
+// 1. Spawn at (x=0, z=2.5) facing -Z. The PĀREMATA doors are ahead and the
+//    burning rocket is behind you (+Z). Turn back to see the breach.
+// 2. Fight the hotdogs from either bank of green seats. Cross the fern carpet
+//    to switch banks. Keep the centre aisle clear for the party to regroup.
+//    All three waves can come from the roof, both sides of the rocket and
+//    either side hall. The halls are spawn pockets with blocked ends.
+// 3. After the final kill, stepHive in beehive.js releases HIVE_GATE. When
+//    the door lights turn green, head down the aisle at x=0 through z=-19.
+// 4. Continue toward the dinotanks. The host emits the hive 'out' event when
+//    every standing player passes z < HIVE.tanks + 9 (-34). Use that event
+//    for the next scene so the first player outside doesn't skip the others.
+
 // Inside it: its ground floor, round, with the middle of it where you came down. m, floor at 0; the front doors are at -z (they face the harbour), and the rocket's through the back of it
 export const HIVE = {
   r: 19, // to the inside of the wall
