@@ -195,14 +195,14 @@ function showStarts() {
     const row = document.createElement('div');
     for (const [name, cp] of level.from) {
       const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn' + (level === at && cp === CP ? ' on' : ''), textContent: name });
+      if (name.length > 20) b.style.letterSpacing = '0.02em'; // (or it's wider than its button)
       b.addEventListener('click', () => (startFrom(level, cp), ui.back()));
       row.append(b);
     }
     if (level.level4) {
       const notes = Object.assign(document.createElement('p'), { className: 'field-hint',
         textContent: 'Draft playtest · Solo starts at your selection. Co-op starts in the white room, or on the road from Wellington if that’s picked. Bots fill empty seats.' });
-      // (the harbour road's adapted from theirs, and has to say so somewhere: not on the screen while you're driving, his)
-      notes.append(' Harbour road adapted from ', Object.assign(document.createElement('a'), { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener', textContent: '© OpenStreetMap contributors' }), '.');
+      notes.style.marginTop = '12px';
       return [h, row, notes];
     }
     return [h, row];

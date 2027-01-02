@@ -56,6 +56,8 @@ export function shove(x, z, y, radius) {
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const [px, pz, t] of posts.get(key(x + i * CELL, z + j * CELL)) ?? []) { const [u, v] = [x - px, z - pz], q = Math.hypot(u, v); if (q < radius + t && q > 1e-4) (dx += (u / q) * (radius + t - q)), (dz += (v / q) * (radius + t - q)); }
   return dx || dz ? [dx, dz] : null;
 }
+// (for the Esc menu: the road's adapted from their map, and it has to say so somewhere)
+const CREDIT = 'Road adapted from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 const facing = (d) => { const s = road[clamp(Math.round(d / STEP), 0, N)]; return Math.atan2(s.fx, s.fz); };
 const on = (d, side) => { const [x, , z] = frame(d)(side); return [x, z]; };
 
@@ -76,7 +78,7 @@ export function steer(hog, { behind = Infinity, pace = 31, lane = 0 } = {}) {
 
 const GRID = [[0, 5], [1, 2], [3, 4], [6, 7]]; // (two and two, up either side, with room to drive between them)
 export const HARBOUR = {
-  name: 'harbour', height, shove, locate, steer,
+  name: 'harbour', credit: CREDIT, height, shove, locate, steer,
   bounds: { x0: -400, x1: 2700, z0: -1700, z1: 700, high: 160 },
   // (boards along the edge of the road, this side and that)
   targets: Array.from({ length: 22 }, (_, i) => { const d = 190 + i * 183, w = width(d), left = i % 2; return [...on(d, left ? -w + 1.9 : w - 1.9), facing(d) + Math.PI]; }),

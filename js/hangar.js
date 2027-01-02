@@ -269,19 +269,23 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   ui.innerHTML = `<div class="touch-look"></div><div class="touch-move"></div><div class="stick-base"><div class="stick-knob"></div></div>
     <div class="sight"><i></i></div>
     ${IS_TOUCH ? '<button data-jump>Jump</button><button data-hold="fire">Fire</button><button data-hold="brake">Brake</button><button data-roar>Roar</button><button data-out>Out</button>' : ''}
-    ${alone ? `<button data-leave>‹ Menu</button>${course.along ? '' : '<button data-go>Play</button>'}` : ''}`;
+    ${alone || IS_TOUCH ? `<button data-leave${alone ? '' : ' class="low"'}>‹ Menu</button>` : ''}${alone && !course.along ? '<button data-go>Play</button>' : ''}
+    <div class="esc" hidden><h2>Paused</h2><button data-back>Resume</button><button data-quit>Quit to main menu</button>${course.credit ? `<small>${course.credit}</small>` : ''}</div>`;
   document.body.append(ui);
   const stick = Object.assign(Object.create(TouchControls.prototype), { el: ui, base: ui.querySelector('.stick-base'), knob: ui.querySelector('.stick-knob'), move: { x: 0, y: 0 }, stickId: null, lookIds: new Map(), held: {} });
   if (IS_TOUCH) stick.bindStick(ui.querySelector('.touch-move'));
   else ui.querySelector('.touch-move').remove();
   const keys = new Set();
+  // Esc. On your own everything stops; with other people it can't
+  const esc = ui.querySelector('.esc');
+  function pause(yes) { (esc.hidden = !yes), keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false); }
   const grip = { fire: false, brake: false, mouse: false };
   let turn = home(Math.max(0, room.mine))[2] + Math.PI, tip = 0, wants = false, out = false, shout = false, locked = 0;
   const listen = (type, fn) => addEventListener(type, fn, { signal });
   listen('keydown', (e) => {
-    if (!on || e.target.tagName === 'INPUT') return;
+    if (!on || e.target.tagName === 'INPUT' || (!esc.hidden && e.code !== 'Escape')) return;
     // (Esc gives you your pointer back first)
-    if (e.code === 'Escape') return void (alone && performance.now() - locked > 400 && quit());
+    if (e.code === 'Escape') return void (performance.now() - locked > 400 && pause(esc.hidden));
     if (e.code === 'Space') e.target.tagName !== 'BUTTON' && e.preventDefault(), e.repeat || (wants = true);
     if (e.code === 'KeyE' && !e.repeat) out = true;
     if (e.code === 'KeyQ' && !e.repeat) shout = true;
@@ -290,12 +294,14 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   });
   listen('keyup', (e) => keys.delete(e.code));
   listen('blur', () => (keys.clear(), stick.release(), (grip.fire = grip.brake = grip.mouse = false)));
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== look) (locked = performance.now()), (grip.mouse = false); }, { signal });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== look) (locked = performance.now()), (grip.mouse = false), on && !off && pause(true); }, { signal });
   listen('mousedown', (e) => { if (document.pointerLockElement !== look) return; if (e.button === 0) grip.mouse = true; if (e.button === 2) shout = true; });
   listen('mouseup', (e) => { if (e.button === 0) grip.mouse = false; });
   listen('contextmenu', (e) => e.preventDefault());
   ui.querySelector('[data-jump]')?.addEventListener('pointerdown', (e) => (e.preventDefault(), (wants = true)));
-  ui.querySelector('[data-leave]')?.addEventListener('click', quit), ui.querySelector('[data-go]')?.addEventListener('click', () => play());
+  ui.querySelector('[data-leave]')?.addEventListener('click', () => pause(true)),
+  ui.querySelector('[data-quit]').addEventListener('click', quit), ui.querySelector('[data-back]').addEventListener('click', () => { pause(false); if (!IS_TOUCH) grab(); });
+   ui.querySelector('[data-go]')?.addEventListener('click', () => play());
   for (const [q, fn] of [['[data-out]', () => (out = true)], ['[data-roar]', () => (shout = true)]]) ui.querySelector(q)?.addEventListener('pointerdown', (e) => (e.preventDefault(), fn()));
   for (const b of ui.querySelectorAll('[data-hold]')) {
     const set = (v) => (e) => { (grip[b.dataset.hold] = v), b.classList.toggle('down', v); if (v) e.preventDefault(), b.setPointerCapture(e.pointerId), (held = b.dataset.hold === 'fire' ? [e.pointerId, ...stickPoint(e)] : held); else if (held?.[0] === e.pointerId) held = null; };
@@ -307,7 +313,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   const fine = settings.sensitivity ?? 1, tilt = (v) => (tip = clamp(tip + v, -1.3, 1.3));
   const grab = () => { try { look.requestPointerLock()?.catch?.(() => {}); } catch { /* (dragging does it too) */ } };
   const free = () => document.pointerLockElement === look && document.exitPointerLock();
-  look.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') grab(); look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)]); });
+  look.addEventListener('pointerdown', (e) => { if (!esc.hidden) pause(false); if (e.pointerType === 'mouse') grab(); look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)]); });
   listen('mousemove', (e) => { if (on && document.pointerLockElement === look && Math.abs(e.movementX) < 400) (turn -= e.movementX * 0.0022 * fine), tilt(e.movementY * 0.0022 * fine); });
   const drag = (e) => {
     if (held?.[0] !== e.pointerId || document.pointerLockElement === look) return;
@@ -361,7 +367,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   // On your own: that's you ready, and everybody else gets into the ones that are left. (Not on the road: that's only a drive, and nothing happens at the end of it, yet: his)
   function play() {
     if (off || course.along || !me()?.tank || tanks[room.mine].k < 1) return;
-    (off = true), free();
+    (off = true), pause(false), free();
     if (!bots.length) fill();
   }
   // (on your own: everybody else takes what's left)
@@ -480,8 +486,8 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   }
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - (last ?? now)) / 1000);
-    (last = now), (time += dt), pads(dt);
+    const dt = alone && !esc.hidden ? 0 : Math.min(0.05, (now - (last ?? now)) / 1000);
+    (last = now), (time += dt), esc.hidden && pads(dt);
     // who's here
     const here = new Map(room.pilots.map((who, n) => [who, n]).filter(([who, n]) => who && (room.occupied & (1 << n)) && castModel(who)));
     for (const w of [...walkers.values()]) if (!here.has(w.who) && !(alone && spares.includes(w.who))) drop(w);

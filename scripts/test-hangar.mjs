@@ -78,7 +78,8 @@ if (url) {
     await p.waitForFunction(() => __game.level4.hangar.room.aboard === 128 && __game.level4.hangar.tanks[7].k === 1 && __game.level4.hangar.tanks[3].k === 0);
     assert.ok(await H(p, (h) => !h.tanks[3].motor && h.tanks[7].motor));
     await front(p, 7);
-    await p.evaluate(() => document.querySelector('#hangar [data-go]').click());
+    // (Esc for your pointer, and Play's still there to press)
+    await p.evaluate(() => document.exitPointerLock()), await p.waitForSelector('#hangar .esc'), await shot(p, 'esc-room'), await p.click('[data-go]');
     await p.waitForFunction(() => __game.level4.hangar.tanks.filter((t) => t.k === 1).length >= 5), await shot(p, 'all');
     await p.waitForFunction(() => __game.level4.story && !__game.level4.hangar);
     const crew = await p.evaluate(() => __game.level4.show.people.crew.map((c) => c.char));
@@ -100,6 +101,7 @@ if (url) {
     const code = await h.locator('#room').innerText();
     await g.fill('#menus [name=code]', code), await g.evaluate(() => document.querySelector('#menus [data-room-form] button[type=submit]').click());
     for (const p of [h, g]) await p.waitForFunction(() => __game.level4?.hangar?.walkers.size === 2);
+    await g.tap('[data-leave]'), await g.waitForSelector('#hangar .esc'), await g.tap('[data-back]'), await g.waitForSelector('#hangar .esc', { state: 'hidden' });
     await g.waitForTimeout(800), await shot(g, 'phone');
     // the guest takes the seat that's being kept for the host (the right thigh): they swap
     await front(g, 6), await g.tap('[data-jump]');
@@ -148,9 +150,13 @@ if (url) {
     await on(2200, 55), await h.waitForFunction(() => { const x = __game.level4.hangar, { hog } = x.tanks[6]; return x.course.along(hog.p) > 2150 && hog.p.y > 3; });
     await on(4225), await h.keyboard.down('w'), await h.waitForFunction(() => __game.level4.hangar.course.along(__game.level4.hangar.tanks[6].hog.p) > 4255), await h.waitForTimeout(5000);
     assert.ok(await h.evaluate(() => __game.level4.hangar.on && !__game.level4.story)), await h.keyboard.up('w'), await shot(h, 'eastbourne');
-    // (Esc first, for your pointer back, as anybody would)
+    // (Esc: it all stops, and whose map it was is in there, and nowhere else)
     await h.evaluate(() => document.exitPointerLock()), await h.waitForFunction(() => !document.pointerLockElement);
-    await h.click('[data-leave]'), await h.waitForSelector('#start-at');
+    if (await h.locator('#hangar .esc').isHidden()) await h.keyboard.press('Escape');
+    await h.waitForSelector('#hangar .esc'), assert.match(await h.locator('#hangar .esc').innerText(), /OpenStreetMap/), assert.equal(await h.getByText('OpenStreetMap').count(), 1), await shot(h, 'esc');
+    await h.click('[data-back]'), await h.waitForSelector('#hangar .esc', { state: 'hidden' });
+    await h.evaluate(() => document.exitPointerLock()), await h.waitForSelector('#hangar .esc');
+    await h.click('[data-quit]'), await h.waitForSelector('#start-at');
     assert.ok(await h.evaluate(() => !__game.ps1.fine));
     // and with somebody who hadn't picked it
     for (const p of [g, h]) await menu(p, 'play'), await menu(p, 'coop');
