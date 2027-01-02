@@ -33,6 +33,7 @@ import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { Leapers } from './leapsbot.js';
 import { deckHands, deckJob } from './decksbot.js';
+import { PARKED, hiveHands } from './beehive.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, spot, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
 import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
@@ -676,13 +677,15 @@ export class BotTeam {
         (dd = { ...d, goal: job.at }), (dogs = job.dogs), (b.brain.lead = null);
         if (job.alone) mates = [];
       }
+      // (level 4's start: once the Beehive's doors are open, out to the tanks, each to one of them: beehive.js)
+      if (d.st === 'beehive' && d.bh?.o) dd = { ...d, goal: [PARKED[[...this.bots.keys()].indexOf(b.id) % 8][0], 0, PARKED[0][1] + 5] };
       // (somebody nearer's getting them up)
       const left = leave.get(b.id);
       if (left?.size && !job) mates = mates.filter((t) => !left.has(t.id));
       const c = view[`c:${b.id}`];
       dogs = b.human.sees(dogs);
-      const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' || d.st === 'decks' }, dt);
-      let made = d.st === 'decks' ? deckHands(world, p, job, input) : job ? chemInput(world, p, job, input) : input;
+      const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' || d.st === 'decks' || d.st === 'beehive' }, dt);
+      let made = d.st === 'decks' ? deckHands(world, p, job, input) : d.st === 'beehive' ? hiveHands(world, p, input) : job ? chemInput(world, p, job, input) : input;
       if (d.st === 'bride' && job) made = guestHands(world, p, job, made);
       if (p.c.down) {
         applyInput(world, b.id, parseInput({ ...made, yaw: b.human.yaw ?? made.yaw, pitch: b.human.pitch }));

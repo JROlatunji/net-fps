@@ -20,6 +20,7 @@ import { inBelly, CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, 
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { STATION, STATION_CP } from './level3.js';
+import { BEEHIVE, DESCENT_CP } from './beehiveplan.js';
 import { afterLeap, readyLeap, stepLeap } from './leapsrun.js';
 import { leaps } from './leaps.js';
 import { suitLanded, suitUpwards } from './deckplan.js';
@@ -241,6 +242,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
   setMap(map);
   if (map === LAB) startCp = Math.max(startCp, LAB_CP);
   if (map === STATION) startCp = Math.max(startCp, STATION_CP);
+  if (map === BEEHIVE) startCp = Math.max(startCp, DESCENT_CP);
   const world = {
     time: 0,
     rand: random(seed),
@@ -339,8 +341,8 @@ function release(p) {
   p.c.held = null;
 }
 
-// What comes after this one: level 2 after New York, level 3 after that, and nothing yet after that
-const nextMap = () => (MAP.seed === STATION ? null : MAP.seed === LAB ? [STATION, STATION_CP] : [LAB, LAB_CP]);
+// What comes after this one: level 2 after New York, level 3 after that, then level 4's start (beehive.js), and nothing yet after that
+const nextMap = () => (MAP.seed === BEEHIVE ? null : MAP.seed === STATION ? [BEEHIVE, DESCENT_CP] : MAP.seed === LAB ? [STATION, STATION_CP] : [LAB, LAB_CP]);
 // The level's over, the screen's black and the scorecard's up: that's when it goes and the next one's laid out, here and
 // (the map's number is in the snapshot) on everybody's machine. Each says when it's drawn it (an input's rd), and
 // then the card says Keep going (drinks.js stepCard, hud.js card): the Groom's design
@@ -375,9 +377,9 @@ export function replay(world) {
   }
   world.kills = 0;
   clearScores(world);
-  if (MAP.seed === LAB || MAP.seed === STATION) {
+  if (MAP.seed === LAB || MAP.seed === STATION || MAP.seed === BEEHIVE) {
     // (as if you'd just arrived: nothing said, nothing done, every door shut, nobody on a side)
-    const cp = MAP.seed === LAB ? LAB_CP : STATION_CP;
+    const cp = MAP.seed === LAB ? LAB_CP : MAP.seed === BEEHIVE ? DESCENT_CP : STATION_CP;
     clearHorde(world.horde);
     world.checkpoint = cp;
     world.pickups = PICKUPS.map((c) => ({ ...c }));
@@ -882,6 +884,7 @@ export function worldEntities(world, ids = null) {
 export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null, map = 0 } = {}) {
   if (map === LAB) startCp = Math.max(startCp, LAB_CP);
   if (map === STATION) startCp = Math.max(startCp, STATION_CP);
+  if (map === BEEHIVE) startCp = Math.max(startCp, DESCENT_CP);
   const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable, map });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';

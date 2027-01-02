@@ -81,13 +81,15 @@ import { enterLeaps, packLeaps, stepLeaps } from './leapsrun.js';
 import { carrier, quickest } from './leapstimes.js';
 import { FIVE, STORY as DECK_STORY } from './deckplan.js';
 import { deckCp, deckEvent, enterDecks, packDecks, stepDecks } from './decks.js';
+import { enterHive, packHive, stepHive } from './beehive.js';
+import { DOWN } from './beehiveplan.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
 const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19, bride: 20, space: 23, leaps: 24, ambush: 25, nearly: 25, decks: 25 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19, bride: 20, space: 23, leaps: 24, ambush: 25, nearly: 25, decks: 25, descent: 28, beehive: 29 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
@@ -98,7 +100,7 @@ const GATES = {
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
-  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0], bride: [0, 0, 0, 0], space: [0, 0, 0, 0], leaps: [0, 0, 0, 0], ambush: [0, 0, 0, 0], nearly: [0, 0, 0, 0], decks: [0, 0, 0, 0],
+  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0], bride: [0, 0, 0, 0], space: [0, 0, 0, 0], descent: [0, 0, 0, 0], beehive: [0, 0, 0, 0], leaps: [0, 0, 0, 0], ambush: [0, 0, 0, 0], nearly: [0, 0, 0, 0], decks: [0, 0, 0, 0],
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
@@ -531,6 +533,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   }
   if (stage === 'leaps') enterLeaps(world, d);
   if (stage === 'decks') enterDecks(world, d);
+  if (stage === 'beehive') enterHive(world, d);
   if (stage === 'lab') d.unlocked = d.asked = false;
   if (stage === 'lab') d.met = false, (d.off = undefined); // (its Interns, once everyone's in: STAGE_STEP.lab)
   if (stage === 'hold') d.timer = 90;
@@ -699,7 +702,7 @@ export const DEATH = {
   end: 26,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || showing(world) || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
+export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'descent' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || showing(world) || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -941,6 +944,13 @@ const STAGE_STEP = {
   },
   decks(w, d, dt) {
     stepDecks(w, d, dt, { over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id) });
+  },
+  // Level 4: the way down to Wellington (beehive.js has when, descent.js what you see), and then the Beehive
+  descent(w, d) {
+    if (d.t > DOWN.end) enter(w, 'beehive'), (d.teleport = CP_OF.beehive);
+  },
+  beehive(w, d, dt) {
+    stepHive(w, d, dt);
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {
@@ -1968,6 +1978,7 @@ export function packDirector(world) {
     ...(d.stage === 'leaps' && d.lv ? { lp: packLeaps(d, [...world.players.values()]) } : {}),
     ...(d.stage === 'ambush' ? { ld: carrier(world) } : {}), // (who's got the magnet: ambushview.js)
     ...(d.stage === 'decks' && d.dk ? { dk: packDecks(d) } : {}),
+    ...(d.stage === 'beehive' && d.bh ? { bh: packHive(d.bh) } : {}),
     t: Math.round(d.t * 10) / 10, ...(d.stage === 'nearly' && world.wait ? { wt: 1 } : {}),
     cp: world.checkpoint,
     sec: d.section,

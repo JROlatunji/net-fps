@@ -57,6 +57,8 @@ import { A as RUSHED } from './ambush.js';
 import { NEAR, STATION } from './level3.js';
 import { MUSIC_4 } from './audio.js';
 import { Station } from './leapsview.js';
+import { Hive } from './beehiveview.js';
+import { BEEHIVE } from './beehiveplan.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
@@ -662,6 +664,10 @@ export class Game {
       this.scene.add(this.city);
     } else if (MAP.seed === STATION) {
       this.scenery = new Station(this); // (level 3: opening.js, and then the jumps: leapsview.js)
+      this.city = new THREE.Group();
+      this.scene.add(this.city);
+    } else if (MAP.seed === BEEHIVE) {
+      this.scenery = new Hive(this); // (level 4's start: descent.js, and then the Beehive: beehiveview.js)
       this.city = new THREE.Group();
       this.scene.add(this.city);
     } else if (MAP.seed) {
@@ -3931,13 +3937,14 @@ export class Game {
     if (!d || (!d.sc && !this.hud.cardOn)) return;
     const was = this.hud.cardOn;
     // (which one's over. n: and the next one's already there behind the card)
-    const over = (MAP.seed === STATION ? 3 : MAP.seed === LAB ? 2 : 1) - (d.sc?.n ? 1 : 0);
+    const over = (MAP.seed === BEEHIVE ? 4 : MAP.seed === STATION ? 3 : MAP.seed === LAB ? 2 : 1) - (d.sc?.n ? 1 : 0);
     this.hud.level3 = over === 3;
+    this.hud.finalCard = over >= 3 && !d.sc?.n; // (level 3's goes on to level 4's start now: beehive.js)
     this.hud.level2 = over > 1;
     this.hud.card(d.sc, this.net.myId, this.net.roster(), {
       tv: Boolean(this.obs),
       onGive: (id) => (this.gift = id),
-      onAgain: this.net.isHost && (this.hud.level3 || (d.sc?.g && this.drawn > DRAWN)) ? () => (this.replay = true) : null,
+      onAgain: this.net.isHost && (this.hud.finalCard || (d.sc?.g && this.drawn > DRAWN)) ? () => (this.replay = true) : null,
     });
     if (!was) this.releaseInput(), this.sound.sfx('bell');
   }
@@ -4178,7 +4185,7 @@ export class Game {
     a.out += (out - a.out) * (out ? 1 - Math.exp(-dt * 4) : ease);
     const city = MAP.seed && d.sec === 1;
     const lab = MAP.seed === LAB;
-    const space = MAP.seed === STATION;
+    const space = MAP.seed === STATION || MAP.seed === BEEHIVE; // (level 4's start has its own air too)
     const [c, near, far] = lab || space ? this.scenery.air() : city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
     this._airC.set(c).lerp(_airOut, d.sec <= 1 ? a.out : 0);
     a.c.lerp(this._airC, ease);
@@ -4331,7 +4338,7 @@ export class Game {
     const s = this.sound;
     // (whose soundtrack. Level 3's last fight has its own, from when you see the cake on you (ambush.js SONG): levelsong.js fightSong)
     const fight = MAP.seed === STATION && (d ? d.st === 'decks' || (d.st === 'ambush' && d.t > RUSHED.eclipse) || (d.st === 'nearly' && (GUNS || d.t > NEAR.end)) || (d.st === 'demo' && s.song === MUSIC_4) : s.song === MUSIC_4);
-    s.setLevel(MAP.seed === LAB ? 2 : fight ? 4 : MAP.seed === STATION ? 3 : 1);
+    s.setLevel(MAP.seed === LAB ? 2 : fight || MAP.seed === BEEHIVE ? 4 : MAP.seed === STATION ? 3 : 1); // (level 4's start: level 3's last fight's)
     if (MAP.seed === STATION && ['leaps', 'ambush', 'nearly'].includes(d?.st)) s.soon(MUSIC_4);
     // (whoever's hosting: the transformation waits till it's here to start with, 6 s at most. director.js nearly)
     const w = this.net?.isHost && this.net.world;

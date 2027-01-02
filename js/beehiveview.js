@@ -1,0 +1,443 @@
+// Level 4's start, what you see (beehive.js has the rules, beehiveplan.js where everything is): the way down (descent.js), and then the Beehive's ground floor, with the rocket in it where it came down, and
+// the forecourt out the front with the dinotanks waiting on it. Wellington round it all is Codex's (eastbourne.js), turned so that the Beehive's at 0 and the harbour's at -z; in the fight, what of it
+// would be in the way is cut out (the Beehive's own ground floor's this file's). The room, the wreck in it and the look of all that is new, and Claude's, NOT approved; everything else is reused:
+// the rocket (rocket.js), the tanks as they stand in the white room (plain-tanks.js), the armour and the guns from level 3's last fight (regalia.js, sidearm.js), and what the guns sound like (mix.js).
+import * as THREE from 'three';
+import { Descent } from './descent.js';
+import { Bits } from './office.js';
+import { Lab } from './lab.js';
+import { Rocket } from './rocket.js';
+import { frame, makeHarbour } from './eastbourne.js';
+import { pixelTexture } from './ps1.js';
+import { plainTanks } from './plain-tanks.js';
+import { coat } from './bridal-forge.js';
+import { ARMS } from './guns.js';
+import { dress as armour } from './regalia.js';
+import { suitUp } from './spacesuit.js';
+import { heldArm } from './sidearm.js';
+import { holdGun } from './party-view.js';
+import { createMix, loadBank } from './mix.js';
+import { NOISE, V, clamp, mix, some } from './doomkit.js';
+import { HIVE, HIVE_GATE, PARKED } from './beehiveplan.js';
+
+const { PI } = Math;
+const H = HIVE;
+const CUT_R = 19.9; // m: inside this, Codex's Beehive goes, up to the top of its glass, in the fight
+const WOOD = ['#6b4325', '#7b4f2c', '#5a381f'];
+
+export class Hive {
+  constructor(game) {
+    this.game = game;
+    this.root = new THREE.Group();
+    game.scene.add(this.root);
+    // (what game.js asks a Scenery for)
+    Object.assign(this, { gated: new Map(), wave: null, escortV: 0, own: [], doors: 0 });
+    this.paint = this.keep(game.lambert({ vertexColors: true, side: THREE.DoubleSide }));
+    this.glow = this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+    this.town();
+    this.room = new THREE.Group();
+    this.root.add(this.room);
+    this.hall(), this.wreck(), this.front(), this.tanks();
+    this.lights = [new THREE.PointLight(0xff9a4a, 0, 34, 1.4), new THREE.PointLight(0xffb070, 0, 26, 1.5), new THREE.PointLight(0xa8c4ff, 0, 30, 1.2), new THREE.DirectionalLight(0xffd9b0, 0)];
+    this.lights[0].position.set(0, 3, 8), this.lights[1].position.set(-9, 4, -6), this.lights[2].position.set(0, 7, 9), this.lights[3].position.set(-0.4, 1, -0.6);
+    this.root.add(...this.lights);
+    this.descent = new Descent(this);
+    this.guns = new HiveGuns(this);
+    this.show('hive');
+  }
+  keep(o) { this.own.push(o); return o; }
+
+  // --- Wellington: Codex's, turned and moved so the Beehive's where this room is ---
+  town() {
+    const at = frame(21);
+    const [cx, cy, cz] = at(-95, 0, 0), [ox, , oz] = at(0, 0, 0), [lx, , lz] = at(-94, 0, 0);
+    void ox, void oz;
+    // (out from the Beehive, towards the road and the harbour: that's -z, here)
+    const out = V(cx - lx, 0, cz - lz).normalize().negate();
+    const q = new THREE.Quaternion().setFromUnitVectors(out, V(0, 0, -1));
+    const g = (this.wellington = new THREE.Group());
+    makeHarbour(g, this.game.ps1);
+    g.quaternion.copy(q), g.position.copy(V(cx, cy, cz).applyQuaternion(q).negate()), g.updateMatrixWorld(true);
+    // (and a copy of it without what's in the way in the fight: its own Beehive, inside this one's walls; and in front of the doors, the steps and the lawn, where the forecourt and the tanks are)
+    this.whole = [], this.cut = [];
+    const p = V(), m = new THREE.Matrix4();
+    for (const o of [...g.children]) {
+      if (!o.isMesh || o.layers.mask !== 1) continue;
+      const a = o.geometry.attributes, pos = a.position.array, col = a.color?.array;
+      if (!col || o.geometry.index) continue;
+      m.copy(o.matrixWorld);
+      const [kp, kc] = [[], []];
+      for (let i = 0; i < pos.length; i += 9) {
+        let [x, y, z] = [0, 0, 0];
+        for (let j = 0; j < 9; j += 3) p.set(pos[i + j], pos[i + j + 1], pos[i + j + 2]).applyMatrix4(m), (x += p.x / 3), (y += p.y / 3), (z += p.z / 3);
+        const hive = Math.hypot(x, z) < CUT_R && y > -3.6 && y < 18.6;
+        const court = x > H.yard.x0 - 2 && x < H.yard.x1 + 2 && z > H.yard.z0 - 2 && z < -H.r + 1.5 && y > -0.6 && y < 14;
+        const doorway = Math.abs(x) < H.door + 3 && z > -28 && z < -H.r + 2 && y < 8;
+        if (hive || court || doorway) continue;
+        for (let j = 0; j < 9; j++) kp.push(pos[i + j]), kc.push(col[i + j]);
+      }
+      const c = new THREE.BufferGeometry();
+      c.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)), c.setAttribute('color', new THREE.Float32BufferAttribute(kc, 3));
+      const copy = new THREE.Mesh(this.keep(c), o.material);
+      copy.position.copy(o.position), copy.quaternion.copy(o.quaternion), copy.scale.copy(o.scale), g.add(copy);
+      this.whole.push(o), this.cut.push(copy);
+    }
+    this.root.add(g);
+  }
+  // Which Wellington: 'town', the way down's, all of it; 'hive', the Beehive's, round this room; or neither (up in the air)
+  show(which) {
+    for (const o of this.whole) o.visible = which === 'town';
+    for (const o of this.cut) o.visible = which === 'hive';
+    this.room.visible = which === 'hive';
+  }
+
+  // --- Its ground floor: round, and panelled ---
+  hall() {
+    const { r, high, thick } = H;
+    const wood = this.keep(pixelTexture(64, (c) => {
+      for (let x = 0; x < 64; x += 8) (c.fillStyle = WOOD[(x / 8) % 3]), c.fillRect(x, 0, 8, 64), (c.fillStyle = '#2f1d10'), c.fillRect(x, 0, 1, 64);
+      c.fillStyle = '#3a2413', c.fillRect(0, 30, 64, 3), (c.fillStyle = '#9b7040'), c.fillRect(0, 33, 64, 1);
+    }, true));
+    wood.repeat.set(26, 1);
+    const stone = this.keep(pixelTexture(64, (c) => {
+      c.fillStyle = '#b9ae98', c.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < 64; x += 16) (c.fillStyle = (x + y) % 32 ? '#a89d88' : '#c7bda8'), c.fillRect(x, y, 15, 15);
+    }, true));
+    stone.repeat.set(10, 10);
+    const panel = this.keep(this.game.lambert({ map: wood, side: THREE.DoubleSide }));
+    const floorM = this.keep(this.game.lambert({ map: stone }));
+    // the floor: the room, its corridors, and the forecourt
+    const floor = this.keep(new THREE.CircleGeometry(r + thick, 48).rotateX(-PI / 2));
+    const f = new THREE.Mesh(floor, floorM);
+    f.position.y = 0.01, this.room.add(f);
+    // a great round rug, where you come to
+    const rug = new Bits().add(new THREE.RingGeometry(3.5, 8.2, 40).rotateX(-PI / 2).translate(0, 0.02, -2), '#5a1f24').add(new THREE.RingGeometry(8.2, 8.6, 40).rotateX(-PI / 2).translate(0, 0.025, -2), '#c9a34c').add(new THREE.CircleGeometry(3.5, 40).rotateX(-PI / 2).translate(0, 0.02, -2), '#7a2a30');
+    this.room.add(rug.mesh(this.paint));
+    // the wall, all the way round but where the doors and the corridors are
+    const open = [[0, Math.asin((H.door + 0.6) / r)], [PI / 2, Math.asin((H.side + 0.6) / r)], [-PI / 2, Math.asin((H.side + 0.6) / r)]];
+    const arcs = [];
+    let from = open[0][1];
+    for (const [a, w] of [[PI / 2, open[1][1]], [PI, 0], [PI * 1.5, open[2][1]], [PI * 2, open[0][1]]]) arcs.push([from, a - w]), (from = a + w);
+    for (const [a0, a1] of arcs) {
+      if (a1 <= a0) continue;
+      // (three.js goes round from +z; this room's angles go round from -z)
+      const g = this.keep(new THREE.CylinderGeometry(r, r, high, Math.ceil((a1 - a0) * 10), 1, true, PI - a1, a1 - a0).translate(0, high / 2, 0));
+      this.room.add(new THREE.Mesh(g, panel));
+      const out = this.keep(new THREE.CylinderGeometry(r + thick, r + thick, high, Math.ceil((a1 - a0) * 10), 1, true, PI - a1, a1 - a0).translate(0, high / 2, 0));
+      this.room.add(new THREE.Mesh(out, this.keep(this.game.lambert({ color: 0xcabfa6, side: THREE.DoubleSide }))));
+    }
+    // the ceiling, and the hole the rocket made in it
+    const sky = new THREE.Shape();
+    sky.absarc(0, 0, r + thick, 0, PI * 2, false);
+    const hole = new THREE.Path();
+    for (let k = 0; k <= 18; k++) { const a = (k / 18) * PI * 2, j = H.hole.r * (0.82 + 0.3 * some(k, 3)); k ? hole.lineTo(H.hole.x + Math.cos(a) * j, H.hole.z + Math.sin(a) * j) : hole.moveTo(H.hole.x + j, H.hole.z); }
+    sky.holes.push(hole);
+    const lid = this.keep(new THREE.ShapeGeometry(sky, 48).rotateX(PI / 2).translate(0, high, 0));
+    this.room.add(new THREE.Mesh(lid, this.keep(this.game.lambert({ color: 0xe6dcc6, side: THREE.DoubleSide }))));
+    const b = new Bits();
+    // (the ring of lights in it, and what's over the doors)
+    for (let k = 0; k < 24; k++) { const a = (k / 24) * PI * 2; b.box(Math.sin(a) * 15 - 0.4, Math.sin(a) * 15 + 0.4, high - 0.06, high - 0.02, -Math.cos(a) * 15 - 0.4, -Math.cos(a) * 15 + 0.4, '#fff1d0'); }
+    const lit = new Bits();
+    for (let k = 0; k < 24; k++) { if (k % 5 === 2) continue; const a = (k / 24) * PI * 2; lit.box(Math.sin(a) * 15 - 0.32, Math.sin(a) * 15 + 0.32, high - 0.07, high - 0.05, -Math.cos(a) * 15 - 0.32, -Math.cos(a) * 15 + 0.32, '#ffe9b8'); }
+    this.room.add(lit.mesh(this.glow));
+    // the pillars, with the two the rocket took out lying about
+    for (let k = 0; k < H.pillars; k++) {
+      const a = (k / H.pillars) * PI * 2 + PI / H.pillars, [x, z] = [Math.sin(a) * H.ring, -Math.cos(a) * H.ring];
+      if (z > 3 && Math.abs(x) < 6) { b.add(new THREE.CylinderGeometry(H.pillar, H.pillar, 5, 10).rotateZ(PI / 2 - 0.2).rotateY(a).translate(x * 0.8, 0.7, z - 1.5), '#c8bfad'); continue; }
+      b.add(new THREE.CylinderGeometry(H.pillar, H.pillar * 1.1, high, 12).translate(x, high / 2, z), '#cfc6b2').add(new THREE.CylinderGeometry(H.pillar * 1.35, H.pillar * 1.35, 0.3, 12).translate(x, 0.15, z), '#9c917d').add(new THREE.CylinderGeometry(H.pillar * 1.3, H.pillar * 1.1, 0.35, 12).translate(x, high - 0.18, z), '#9c917d');
+    }
+    // the corridors: panelled, and what's come down at the end of each
+    for (const s of [-1, 1]) {
+      const [a, c] = s < 0 ? [-(r + H.hall), -(r - 0.5)] : [r - 0.5, r + H.hall];
+      b.box(a, c, 0, high, -H.side - 0.5, -H.side, '#6b4325').box(a, c, 0, high, H.side, H.side + 0.5, '#6b4325').box(a, c, high, high + 0.2, -H.side - 0.5, H.side + 0.5, '#d9cfb9').box(a, c, 0.01, 0.03, -H.side, H.side, '#5a1f24');
+      const end = s < 0 ? a : c;
+      for (let k = 0; k < 9; k++) b.box(end - s * (0.2 + 1.4 * some(k, 5)) - 0.7, end - s * (0.2 + 1.4 * some(k, 5)) + 0.7, 0, 0.6 + 2.6 * some(k, 6), -H.side + 0.5 * k - 0.6, -H.side + 0.5 * k + 0.2, k % 2 ? '#8d8370' : '#4a3020');
+    }
+    // between the pillars: benches, a desk on its side, papers everywhere
+    for (let k = 0; k < 7; k++) {
+      const a = -PI * 0.7 + (k / 6) * PI * 1.4, [x, z] = [Math.sin(a) * 16.6, -Math.cos(a) * 16.6];
+      if (Math.abs(a) < 0.3) continue;
+      b.add(new THREE.BoxGeometry(3.2, 0.5, 0.8).rotateY(-a).translate(x, 0.45, z), '#4a2c16').add(new THREE.BoxGeometry(3.2, 0.7, 0.12).rotateY(-a).translate(x + Math.sin(a) * 0.4, 0.9, z - Math.cos(a) * 0.4), '#4a2c16');
+    }
+    b.add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateZ(PI / 2).rotateY(0.6).translate(-6.5, 1.3, 2.5), '#5c3a20').add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateY(-0.3).translate(7.2, 0.55, -4), '#5c3a20');
+    for (let k = 0; k < 120; k++) { const [x, z] = [(some(k, 7) - 0.5) * 30, (some(k, 8) - 0.5) * 30]; if (Math.hypot(x, z) < r - 1) b.add(new THREE.PlaneGeometry(0.21, 0.3).rotateX(-PI / 2).rotateY(some(k, 9) * 6).translate(x, 0.03 + 0.002 * (k % 5), z), '#f1ece0'); }
+    // frames on the walls (nobody in them: they've come off, or they're black with smoke)
+    for (let k = 0; k < 10; k++) {
+      const a = PI * 0.22 + (k / 9) * PI * 1.56;
+      if (Math.abs(a - PI / 2) < 0.25 || Math.abs(a - PI * 1.5) < 0.25) continue;
+      const [x, z] = [Math.sin(a) * (r - 0.08), -Math.cos(a) * (r - 0.08)];
+      b.add(new THREE.BoxGeometry(1.5, 1.9, 0.08).rotateY(-a).translate(x, 3, z), '#c9a34c').add(new THREE.BoxGeometry(1.25, 1.6, 0.1).rotateY(-a).translate(x * 0.998, 3, z * 0.998), k % 3 ? '#20150f' : '#3b3430');
+    }
+    this.room.add(b.mesh(this.paint));
+    // up through the hole: the floors above, broken off, with the fire's smoke going up through them
+    const up = new Bits();
+    for (let j = 1; j <= 4; j++) for (let k = 0; k < 16; k++) { const a = (k / 16) * PI * 2, d = H.hole.r + 0.2 + 1.8 * some(j * 20 + k, 4); up.add(new THREE.BoxGeometry(2.4, 0.35, 1.6 + 2 * some(k, j)).rotateY(-a).translate(H.hole.x + Math.cos(a) * d, high + j * 3.6, H.hole.z + Math.sin(a) * d), j % 2 ? '#9d9282' : '#6e655a'); }
+    this.room.add(up.mesh(this.paint));
+    this.room.add(new THREE.Mesh(this.keep(new THREE.CylinderGeometry(H.hole.r + 2.6, H.hole.r + 2.6, 15, 24, 1, true).translate(H.hole.x, high + 7.5, H.hole.z)), this.keep(this.game.lambert({ color: 0x3a3430, side: THREE.DoubleSide }))));
+    this.u = { T: { value: 0 }, open: { value: 0 } };
+    this.column = new THREE.Mesh(this.keep(new THREE.CylinderGeometry(H.hole.r * 0.7, 2.6, 22, 16, 6, true).translate(H.hole.x, 11, H.hole.z)), this.keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: this.u,
+      vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float T; varying vec3 p; ${NOISE} void main() { float f = fbm(vec3(atan(p.z - ${H.hole.z.toFixed(1)}, p.x) * 1.8, p.y * .3 - T * .5, 2.)); float a = smoothstep(.35, .75, f) * smoothstep(0., 4., p.y) * .7; gl_FragColor = vec4(mix(vec3(.16, .13, .12), vec3(.5, .28, .14), smoothstep(14., 2., p.y)) , a); }` })));
+    this.room.add(this.column);
+  }
+  // The rocket, where it came in: nose first through the floor, tail up out of the hole, still burning
+  wreck() {
+    const game = this.game;
+    const lab = Object.assign(Object.create(Lab.prototype), { game, root: this.room, mats: new Map(), parts: new Map() });
+    const R = Object.assign(Object.create(Rocket.prototype), { game, lab, paint: this.paint, space: new THREE.Group() });
+    const body = R.build();
+    for (const b of R.boosters ?? []) b.visible = false;
+    const box = new THREE.Box3().setFromObject(body), size = box.getSize(V());
+    const ship = (this.ship = new THREE.Group());
+    body.position.set(0, -box.min.y, 0);
+    ship.add(body);
+    const k = 23 / size.y;
+    // (upside down: its engines are up out of the ceiling, and it's gone into the floor nose first, leaning back into the room)
+    ship.scale.setScalar(k), ship.rotation.set(PI - 0.62, 0.2, 0), ship.position.set(0.4, 18.2, 4.6);
+    this.room.add(ship);
+    // what it's torn up, round where it went in
+    const b = new Bits();
+    for (let n = 0; n < 40; n++) { const a = some(n, 11) * PI * 2, d = 3 + 4 * some(n, 12); b.add(new THREE.BoxGeometry(0.6 + 1.6 * some(n, 13), 0.2 + 0.5 * some(n, 14), 0.5 + 1.4 * some(n, 15)).rotateY(a * 3).rotateX(some(n, 16) - 0.5).translate(Math.cos(a) * d, 0.2, 13.5 + Math.sin(a) * d * 0.8), n % 3 ? '#8f8573' : '#3c3631'); }
+    b.add(new THREE.CylinderGeometry(4.6, 5.4, 0.5, 20).translate(0, 0.05, 13.5), '#2b2521');
+    this.room.add(b.mesh(this.paint));
+    // fire, round the front of it and in bits of it about the room
+    const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false };
+    const cone = this.keep(new THREE.ConeGeometry(1, 1, 8, 4, true).translate(0, 0.5, 0));
+    const fire = this.keep(new THREE.ShaderMaterial({ ...glow, uniforms: this.u, vertexShader: 'varying vec3 p; varying vec3 w; void main() { p = position; vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+      fragmentShader: `uniform float T; varying vec3 p; varying vec3 w; ${NOISE} void main() { float f = fbm(vec3(w.x * .9 + w.z * .4, p.y * 3. - T * 4., w.z * .7)); float a = (1. - p.y) * (.25 + f) * smoothstep(0., .12, p.y); a = floor(a * 7. + .5) / 7.; gl_FragColor = vec4(hot(a * 1.3) * a * 1.5, 1.); }` }));
+    this.flames = [[0, 0, 11.4, 3.2, 5], [-2.6, 0, 14.6, 2, 3.4], [2.8, 0, 13.2, 1.8, 3], [-8.2, 0, 9, 1.1, 1.9], [9.4, 1, 6, 0.9, 1.6], [-5.4, 0, -9.5, 0.8, 1.4], [0.4, 17, 4, 2.4, 5]].map(([x, y, z, w, h]) => {
+      const m = new THREE.Mesh(cone, fire);
+      m.position.set(x, y, z), m.scale.set(w, h, w), this.room.add(m);
+      return m;
+    });
+  }
+  // The front doors, and out the front: the forecourt, and the outside of this floor (Codex's is gone, in the fight)
+  front() {
+    const { r, door, high } = H;
+    const b = new Bits();
+    // (the frame the doors are in; they're separate, to open)
+    b.box(-door - 0.4, -door, 0, high - 0.6, -r - 0.9, -r + 0.2, '#3c2412').box(door, door + 0.4, 0, high - 0.6, -r - 0.9, -r + 0.2, '#3c2412').box(-door - 0.4, door + 0.4, high - 1, high - 0.6, -r - 0.9, -r + 0.2, '#3c2412');
+    // the forecourt, stone, with steps down to it from the doors, and the lawn round it
+    b.box(H.yard.x0 - 14, H.yard.x1 + 14, -0.3, 0.005, H.yard.z0 - 26, -r + 0.6, '#5c7a45');
+    b.box(H.yard.x0, H.yard.x1, -0.3, 0.012, H.yard.z0, -r + 0.2, '#b2a78f');
+    for (let x = H.yard.x0; x < H.yard.x1; x += 4) b.box(x, x + 0.08, 0.012, 0.016, H.yard.z0, -r - 0.4, '#8d836e');
+    for (let z = -r - 0.4; z > H.yard.z0; z -= 4) b.box(H.yard.x0, H.yard.x1, 0.012, 0.016, z - 0.08, z, '#8d836e');
+    // (low walls round it: what stops you going further)
+    for (const x of [H.yard.x0, H.yard.x1]) b.box(x - 0.5, x + 0.5, 0, 1.1, H.yard.z0, -r - 2, '#9a8f79');
+    b.box(H.yard.x0, H.yard.x1, 0, 1.1, H.yard.z0 - 0.5, H.yard.z0 + 0.5, '#9a8f79');
+    // the outside of the floor it's on: the podium, in the same stone as Codex's
+    this.room.add(new THREE.Mesh(this.keep(new THREE.CylinderGeometry(r + H.thick + 0.02, r + H.thick + 0.5, high + 0.2, 56, 1, true, PI + Math.asin((door + 0.6) / r), PI * 2 - 2 * Math.asin((door + 0.6) / r)).translate(0, (high + 0.2) / 2 - 0.2, 0)), this.keep(this.game.lambert({ color: 0xb6ab94, side: THREE.DoubleSide }))));
+    this.room.add(b.mesh(this.paint));
+    const glass = this.keep(new THREE.MeshBasicMaterial({ color: 0x7fa6b8, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const wood = this.keep(this.game.lambert({ color: 0x4b2c16 }));
+    this.leaves = [-1, 1].map((s) => {
+      const g = new THREE.Group();
+      const w = door - 0.05;
+      const frame_ = new Bits().box(-w / 2, w / 2, 0, 0.3, -0.06, 0.06, '#4b2c16').box(-w / 2, w / 2, high - 1.3, high - 1, -0.06, 0.06, '#4b2c16').box(-w / 2, -w / 2 + 0.2, 0, high - 1, -0.06, 0.06, '#4b2c16').box(w / 2 - 0.2, w / 2, 0, high - 1, -0.06, 0.06, '#4b2c16').box(-0.05, 0.05, 1.1, 1.2, -0.12, 0.12, '#c9a34c');
+      g.add(frame_.mesh(this.paint), new THREE.Mesh(this.keep(new THREE.PlaneGeometry(w - 0.4, high - 1.6).translate(0, (high - 1.3) / 2 + 0.15, 0)), glass));
+      g.position.set(s * w / 2, 0, -r - 0.35), (g.userData.s = s), this.room.add(g);
+      void wood;
+      return g;
+    });
+  }
+  // The eight of them, waiting on the forecourt: as they stand in the white room, unpainted, looking at the doors (hangar.js dresses them the same way)
+  tanks() {
+    const shapes = plainTanks();
+    const skin = this.keep(this.game.lambert(coat(null, false))), steel = this.keep(this.game.lambert(coat(null, true)));
+    this.parked = shapes.map((shape, seat) => {
+      const [x, z] = PARKED[seat];
+      const g = new THREE.Group(), hull = new THREE.Group(), parts = {};
+      const put = (to, geo, m = skin) => { const o = new THREE.Mesh(geo, m); return (o.frustumCulled = false), to.add(o), o; };
+      for (const q of [...shape.belts, ...shape.wheels]) put(g, q);
+      g.add(hull), put(hull, shape.body);
+      if (shape.steel) put(hull, shape.steel, steel);
+      for (const [name, { shape: q, at, lie }] of Object.entries(shape.parts)) {
+        const o = (parts[name] = new THREE.Group());
+        o.position.copy(at), hull.add(o);
+        const in_ = put(o, q);
+        (in_.matrixAutoUpdate = false), in_.matrix.copy(lie);
+      }
+      parts.Head.add(parts.Jaw), parts.Jaw.position.sub(parts.Head.position);
+      // (turned to look at the doors, a bit, from where they are)
+      g.position.set(x, 0, z), (g.rotation.y = Math.atan2(-x, -H.r - z)), this.room.add(g);
+      // a shadow under it
+      const size = shape.box.getSize(V());
+      const under = new THREE.Mesh(this.keep(new THREE.CircleGeometry(1, 14).rotateX(-PI / 2)), this.keep(new THREE.MeshBasicMaterial({ color: 0x3c3a38, transparent: true, opacity: 0.4, depthWrite: false })));
+      under.scale.set(size.x * 0.56, 1, size.z * 0.5), under.position.set(0, 0.03, 0), g.add(under);
+      return { g, parts, seat };
+    });
+  }
+
+  // --- Each frame ---
+  update(d, dt, time, posOf, dogs, gateOn) {
+    this.gateOn = gateOn;
+    this.descent.update(d, dt);
+    const inside = d.st !== 'descent';
+    if (inside) this.show('hive'), this.descent.backdrop(time); // (it's all still burning, out there)
+    this.room.visible = inside;
+    this.u.T.value = time;
+    for (const [n, m] of this.flames.entries()) m.scale.y = [5, 3.4, 3, 1.9, 1.6, 1.4, 5][n] * (0.85 + 0.15 * Math.sin(time * 5.3 + n * 2) + 0.08 * Math.sin(time * 13 + n));
+    const f = 0.85 + 0.15 * Math.sin(time * 9.1) * Math.sin(time * 3.3);
+    this.lights[0].intensity = inside ? 26 * f : 0, (this.lights[1].intensity = inside ? 6 * f : 0), (this.lights[2].intensity = inside ? 9 : 0), (this.lights[3].intensity = inside ? 0.7 : 0);
+    // (the doors: shut, and then they slide away either side)
+    const open = !this.gateOn?.(HIVE_GATE) && d.bh?.o > 0;
+    this.doors += ((open ? 1 : 0) - this.doors) * Math.min(1, dt * 1.6);
+    for (const g of this.leaves) g.position.x = g.userData.s * ((H.door - 0.05) / 2 + this.doors * (H.door - 0.3));
+    // (the tanks, getting on with it: looking about, and now and then a roar at the doors)
+    for (const t of this.parked) {
+      const { Head, Jaw, Tail } = t.parts, k = time * 0.7 + t.seat * 1.7;
+      const roar = Math.max(0, Math.sin(time * 0.31 + t.seat * 2.2)) ** 18;
+      Head.rotation.set(-0.08 - 0.3 * roar + 0.05 * Math.sin(k * 1.3), 0.35 * Math.sin(k * 0.6), 0, 'YXZ');
+      Jaw.rotation.set(0.05 + 0.6 * roar, 0, 0), (Tail.rotation.y = 0.15 * Math.sin(k));
+    }
+    this.arm(time, dt);
+    this.guns.update(dt);
+  }
+  film(d, dt) {
+    return this.descent.film(d, dt);
+  }
+  react(e) {
+    if (e.k !== 'deck') return;
+    const mine = e.p === this.game.net?.myId;
+    if (e.what === 'shot') this.guns.shot(e, mine);
+    else if (e.what === 'blast') this.guns.slam(e, mine);
+    else if (!mine) this.guns.other(e);
+    else if (e.what === 'cast' && this.game.net?.isHost) this.guns.mine('cast', e);
+  }
+  // Everybody else, in their armour, with their gun (as in level 3's last fight: decksview.js arm)
+  arm(time) {
+    const { game } = this;
+    for (const [id, o] of game.remote) {
+      const c = game.lastView?.['c:' + id];
+      if (!o.figure || !c?.gun) continue;
+      if (!o.hive) {
+        const who = ARMS[c.gun - 1].who;
+        const suit = suitUp(o.figure, game, who);
+        const cloth = [];
+        o.figure.root.traverse((m) => m.isSkinnedMesh && m.userData.suit && cloth.push(m));
+        const kit = suit && armour(o.figure, game, who);
+        if (!kit) continue;
+        for (const m of cloth) if (![kit.under, kit.over, kit.own].includes(m)) m.visible = false;
+        if (suit.hat) suit.hat.visible = false;
+        kit.show(true), kit.bare();
+        const gun = heldArm(game, c.gun - 1);
+        o.figure.root.add(gun);
+        o.hive = { kit, gun, shots: c.shots, at: -9 };
+      }
+      const { kit, gun } = o.hive;
+      if (c.shots !== o.hive.shots) (o.hive.shots = c.shots), (o.hive.at = time);
+      kit.move(time + id.length, 0.25);
+      if (!c.down) holdGun(o.figure, gun, game.lastView[id]?.pitch ?? 0, Math.exp(-20 * (time - o.hive.at)), c);
+    }
+  }
+  air() {
+    const D = this.descent;
+    if (D.on) return D.dome.visible ? [0x6a4a40, 500, 7000] : [0x000000, 90000, 140000];
+    return [0x3a2a24, 40, 420];
+  }
+  skyLight() {
+    return this.descent.on ? [0.9, 0.7] : [0.55, 0.62];
+  }
+  powerOut() { return false; }
+  powerOn() { return []; }
+  dispose() {
+    this.descent.dispose(), this.guns.dispose();
+    this.root.removeFromParent();
+    for (const o of this.own) o.dispose?.();
+  }
+}
+
+// What the guns look and sound like in here: a line of light to wherever it went, a spark where it hit, and the arsenal's own sounds (mix.js, as gunfire.js has them). And your own gun's kick (sidearm.js)
+const TRACERS = 90;
+class HiveGuns {
+  constructor(view) {
+    this.view = view;
+    this.t = 0;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(TRACERS * 6), 3)), g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(TRACERS * 6), 3));
+    this.lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    (this.lines.frustumCulled = false), view.root.add(this.lines);
+    this.sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.14), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), TRACERS);
+    (this.sparks.frustumCulled = false), (this.sparks.count = 0), view.root.add(this.sparks);
+    this.fx = [];
+  }
+  listen() {
+    const { sound } = this.view.game;
+    if (this.mix || this.asking || !sound?.ctx || sound.ctx.state !== 'running') return;
+    this.asking = true;
+    loadBank().then((bytes) => !this.gone && ((sound.arsenal ??= createMix(sound.ctx, sound.bed, bytes)), (this.mix = sound.arsenal))).catch((e) => console.warn('guns: no sound', e.message)).finally(() => (this.asking = false));
+  }
+  get gun() {
+    const g = this.view.game.sidearm;
+    if (g) g.guns = this;
+    return g;
+  }
+  add(from, to, color, hit) { this.fx.push({ from: from.clone(), to: to.clone(), color: new THREE.Color(color), at: this.t, hit }); if (this.fx.length > TRACERS) this.fx.shift(); }
+  // What you do, at once (sidearm.js calls it too, if you aren't the host)
+  mine(what, { g, am, b, n, ends }) {
+    const i = g - 1;
+    if (what === 'shot') {
+      this.mix?.shot(i, am, b);
+      this.gun?.fired(i);
+      const from = this.muzzle();
+      for (const e of ends ?? []) this.add(from, V(...e), ARMS[i].colours[4], false);
+    } else if (what === 'cast') this.mix?.cast(n), this.gun?.struck(n);
+  }
+  muzzle() {
+    const cam = this.view.game.camera;
+    return V(0.22, -0.18, -0.9).applyMatrix4(cam.matrixWorld);
+  }
+  // What the host says happened
+  shot(e, mine) {
+    const { game } = this.view;
+    const cam = game.camera, i = e.g - 1, color = ARMS[i].colours[4];
+    if (mine && game.net.isHost) this.mine('shot', { g: e.g, am: e.am, b: e.b, ends: [] });
+    const from = mine ? this.muzzle() : V(...e.from);
+    if (!mine) {
+      const held = game.remote.get(e.p)?.hive?.gun;
+      if (held) held.updateWorldMatrix(true, false), from.set(0, 0, held.userData.tip ?? 0).applyMatrix4(held.matrixWorld);
+      this.mix?.at('shot', i, e.b, from, cam);
+    }
+    for (const [x, y, z, what, , , crit] of e.to) {
+      const p = V(x, y, z);
+      if (!mine || what > 0) this.add(from, p, what > 0 ? (crit ? 0xffe36a : color) : color, what > 0);
+      if (what > 0) this.mix?.impact(p, cam, what === 2, Boolean(crit));
+      else if (what === 0) this.mix?.miss(p, cam);
+    }
+  }
+  slam(e, mine) {
+    const { game } = this.view;
+    if (mine) this.mix?.slam(e.n, e.to.length), this.gun && (this.gun.shake = 1);
+    else this.mix?.at('slam', 0, e.n, game.remote.get(e.p)?.group.position ?? V(), game.camera);
+    for (const [x, y, z] of e.to) this.add(V(x, y + 0.3, z), V(x, y, z), 0xbfeaff, true);
+  }
+  other(e) {
+    const at = this.view.game.remote.get(e.p)?.group.position;
+    if (!at) return;
+    this.mix?.at(e.what === 'cast' ? 'cast' : 'load', 0, e.what === 'cast' ? e.n : 0, at, this.view.game.camera);
+  }
+  update(dt) {
+    this.t += dt;
+    this.listen();
+    void this.gun;
+    const pos = this.lines.geometry.attributes.position, col = this.lines.geometry.attributes.color;
+    let n = 0, k = 0;
+    const m = new THREE.Matrix4(), c = new THREE.Color();
+    this.fx = this.fx.filter((f) => this.t - f.at < 0.3);
+    for (const f of this.fx) {
+      const age = (this.t - f.at) / 0.3, a = 1 - age;
+      const tail = f.from.clone().lerp(f.to, clamp(age * 2.2 - 0.2)), head = f.from.clone().lerp(f.to, clamp(age * 3 + 0.35));
+      pos.setXYZ(n * 2, tail.x, tail.y, tail.z), pos.setXYZ(n * 2 + 1, head.x, head.y, head.z);
+      c.copy(f.color).multiplyScalar(a * 0.8), col.setXYZ(n * 2, c.r * 0.3, c.g * 0.3, c.b * 0.3), col.setXYZ(n * 2 + 1, c.r, c.g, c.b), n++;
+      if (f.hit && age > 0.1) m.compose(f.to, new THREE.Quaternion(), V(1, 1, 1).multiplyScalar(mix(1.6, 0.2, age))), this.sparks.setMatrixAt(k, m), this.sparks.setColorAt(k, c.copy(f.color).multiplyScalar(a)), k++;
+    }
+    for (let j = n; j < TRACERS; j++) pos.setXYZ(j * 2, 0, -999, 0), pos.setXYZ(j * 2 + 1, 0, -999, 0);
+    (pos.needsUpdate = true), (col.needsUpdate = true), this.lines.geometry.setDrawRange(0, n * 2);
+    this.sparks.count = k, (this.sparks.instanceMatrix.needsUpdate = true);
+    if (this.sparks.instanceColor) this.sparks.instanceColor.needsUpdate = true;
+  }
+  dispose() {
+    this.gone = true;
+    this.lines.geometry.dispose(), this.lines.material.dispose(), this.sparks.dispose();
+  }
+}

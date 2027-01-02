@@ -30,6 +30,7 @@ import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
 import { STATION, layStation } from './level3.js';
+import { BEEHIVE, HIVE_BOUNDS, HIVE_GATE, HIVE_NAV, layBeehive } from './beehiveplan.js';
 import { DECK_BOUNDS, DECK_GATES, DECK_NAV, FIVE, STORY } from './deckplan.js';
 
 export const BOXES = [];
@@ -832,6 +833,8 @@ export const CHECKPOINTS = [
   { x: 0, y: 0, z: -157.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: FIVE ? 'ambush' : 'nearly' }, // 25: the altar
   { x: 0, y: 2, z: -210.6, yaw: 0, row: 1.2, stage: 'decks', room: 0, tier: 1 }, // 26: its last fight, from the middle tier: Fûtlong's (gunfight.js)
   { x: 0, y: 4, z: -232.4, yaw: 0, row: 1.2, stage: 'decks', room: 0, tier: 2 }, // 27: and from the top: the hill
+  { x: 0, y: 0, z: 2.5, yaw: 0, row: 1.2, stage: 'descent' }, // 28: level 4, the way down to Wellington (beehive.js DESCENT_CP)
+  { x: 0, y: 0, z: 2.5, yaw: 0, row: 1.2, stage: 'beehive' }, // 29: and inside the Beehive (beehive.js HIVE_CP)
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -857,7 +860,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'outA', 'outB', 'outC', 'outD', 'lockB', 'lockC', 'outE', 'outF', 'floorC', 'endA', 'endB', 'glass', 'floor', 'floorB', 'between', 'chemIn', 'chemOut', 'hallIn', 'pews', 'apse', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza', 'leafA', 'leafB', 'leafC', 'leafD', 'tableB', 'tableC', 'tableD', ...DECK_GATES])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'outA', 'outB', 'outC', 'outD', 'lockB', 'lockC', 'outE', 'outF', 'floorC', 'endA', 'endB', 'glass', 'floor', 'floorB', 'between', 'chemIn', 'chemOut', 'hallIn', 'pews', 'apse', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza', 'leafA', 'leafB', 'leafC', 'leafD', 'tableB', 'tableC', 'tableD', ...DECK_GATES, HIVE_GATE])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -1002,6 +1005,8 @@ STAGES.leaps = { objective: 'Get to the far side of the station', bounds: [-4, 4
 STAGES.ambush = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (ambush.js)
 STAGES.nearly = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (between the two: level3.js NEAR)
 STAGES.decks = { objective: STORY ? 'Bring the cake home' : '', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
+STAGES.descent = { objective: '', bounds: HIVE_BOUNDS, section: 7 }; // level 4 (beehive.js): the way down,
+STAGES.beehive = { objective: 'Get out of the Beehive', bounds: HIVE_BOUNDS, section: 7 }; // and the fight in there
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 
@@ -1052,6 +1057,7 @@ export function setMap(seed = 0) {
   setRoute([{ x: 0, z: CART_RUN.z0 }, { x: 0, z: CART_RUN.z1 }]);
   if (seed === LAB) growLab();
   else if (seed === STATION) growStation();
+  else if (seed === BEEHIVE) growHive();
   else if (seed) growCity(seed);
   setGeometry(BOXES, PITS);
 }
@@ -1063,6 +1069,13 @@ function growLab() {
   layLab({ box, ground, pit, steps });
   layWalls(box);
   PICKUPS.push(...AID);
+}
+
+// Level 4's start: the Beehive, and the forecourt in front of it (beehive.js)
+function growHive() {
+  for (const k in LISTS) LISTS[k].length = 0;
+  Object.assign(NAV_REGIONS[0], HIVE_NAV);
+  layBeehive({ box });
 }
 
 // Level 3: the same again, and there's hardly any of it yet

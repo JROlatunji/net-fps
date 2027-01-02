@@ -21,7 +21,7 @@ function sceneOf(w) {
   const d = w.dir;
   if (d?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(w.horde.mass?.ph)) return 'mass' + w.horde.mass.ph;
   if (d?.stage === 'leave' && d.go !== undefined) return 'train';
-  if (d?.stage === 'space' || d?.stage === 'ambush' || d?.stage === 'nearly') return d.stage;
+  if (d?.stage === 'space' || d?.stage === 'descent' || d?.stage === 'ambush' || d?.stage === 'nearly') return d.stage;
   if (d?.stage === 'leaps' && d.lv?.lock) return 'lock';
   if (d?.stage === 'spill') return 'spill';
   if (showing(w)) return 'bar';

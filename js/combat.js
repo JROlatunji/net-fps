@@ -220,7 +220,7 @@ export function stepCombat(world, p, input) {
   }
 
   // everybody's gun, in level 3's last fight (guns.js): instead of all the rest of this
-  if (c.gun && world.dir?.stage === 'decks') {
+  if (c.gun && (world.dir?.stage === 'decks' || world.dir?.stage === 'beehive')) {
     (c.act = NONE), (c.charge = 0), (c.queued = false), (c.atk = input.atk);
     return void stepGun(world, p, input);
   }
