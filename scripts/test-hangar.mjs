@@ -79,6 +79,9 @@ if (url) {
     });
     await p.keyboard.press('q'), await T(3, (t) => t.roar > 0.2 && t.roar < 1), await shot(p, 'roar');
     assert.ok(await H(p, (h) => h.sounds().roaring.has(3)));
+    // and what it looks like: rings of it, out of its own mouth, and then nothing left of them (js/roar-burst.js)
+    await p.waitForFunction(() => { const { roars: { rings }, tanks } = __game.level4.hangar, mine = rings.filter((r) => r.seat === 3); return mine.length > 1 && mine.every((r) => r.at.distanceTo(tanks[3].root.position) < 60); });
+    await T(3, (t) => t.roar > 6), await p.waitForFunction(() => !__game.level4.hangar.roars.rings.length);
     // out of that one, and into another
     await p.keyboard.press('e'), await p.waitForFunction(() => __game.level4.hangar.room.aboard === 0);
     await front(p, 7);

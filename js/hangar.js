@@ -24,6 +24,7 @@ import { HOG, Hog } from './hog.js';
 import { KINDS, Trigger, tankGuns } from './tank-guns.js';
 import { TankSounds } from './tank-sound.js';
 import { driveMusic } from './drive-music.js';
+import { roarBurst } from './roar-burst.js';
 import { THROATS, gape as mouth } from './tank-voices.js';
 import { seats } from './limbs.js';
 
@@ -183,6 +184,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
     const far = clamp(hog.speed * dt, -0.11, 0.11), turn = hog.spin.y * dt * 0.5;
     if (Math.abs(hog.speed) > 0.15) t.shape.roll(0, far - turn), t.shape.roll(1, far + turn);
   }
+  const roars = roarBurst({ scene, kept, flat }); // (what its roar looks like)
   // Its guns, its head and the rest, once it's been put there
   function work(t, dt, gape) {
     const { lean, aim: [yaw, pitch], gun } = t;
@@ -202,6 +204,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
       }
     }
   }
+  const shouting = (t, dt) => roars.from(t, (t.mine ?? t.plain).userData.parts.Jaw, mouth(t.seat, t.roar), dt);
   const muzzle = (t, i, out) => { const g = (t.mine ?? t.plain).userData.parts['Gun ' + i], { lie } = t.shape.parts['Gun ' + i]; g.updateWorldMatrix(true, false); return out.set(0, 0, 3.1).applyMatrix4(lie).applyMatrix4(g.matrixWorld); };
   // (and off they go: at whatever's in the middle of your screen)
   function fire(t, dt, at_, mine) {
@@ -609,6 +612,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
       t.root.position.y -= 0.14 * bump;
       work(t, dt, 0.34 * t.near + (t.k > 0.7 && t.k < 1 ? 0.6 * Math.sin(((t.k - 0.7) / 0.3) * Math.PI) : 0));
       if (was < 1 && t.k === 1) shoutOut(t);
+      shouting(t, dt);
       // what it sounds like
       const near_ = t.mine_ ? 1 : from_(t.root.position)[0]; // (a long way off, there's nothing to hear: and a phone can't do eight)
       if (landed && !t.motor && near_ > 0.3) t.motor = loudest()?.engine(t.seat) ?? null;
@@ -677,7 +681,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
       sight.dataset.kind = t.gun.kind, sight.classList.toggle('no', !can), sight.style.setProperty('--load', t.gun.loading.toFixed(2));
     }
     sight.classList.toggle('on', Boolean(mine?.tank) && blend > 0.5 && !off), ui.classList.toggle('in', Boolean(mine?.tank) && blend > 0.5), ui.classList.toggle('off', off);
-    guns.step(dt);
+    guns.step(dt), roars.step(dt);
     const hit_ = guns.landed();
     if (hit_) sight.classList.remove('hit', 'broke'), void sight.offsetWidth, sight.classList.add(hit_ > 1 ? 'broke' : 'hit');
     holdOut(mine, dt);
@@ -711,6 +715,6 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
     free(), camera.remove(fp, hands), camera.removeFromParent();
     ui.remove(), sound.close(), ps1.setFlash(0, 0, 0), (renderer.localClippingEnabled = localClipping);
   }
-  return { course, sharp: Boolean(world.fine), frame, leave, scene, room, walkers, tanks, guns, grip, sounds: () => tanksound, song: () => song, aimAt: (way, down) => ((turn = way + Math.PI), (tip = down)), // (the last four for scripts/test-hangar.mjs)
+  return { course, sharp: Boolean(world.fine), frame, leave, scene, room, walkers, tanks, guns, grip, roars, sounds: () => tanksound, song: () => song, aimAt: (way, down) => ((turn = way + Math.PI), (tip = down)), // (the last four for scripts/test-hangar.mjs)
     get on() { return on; }, name: () => seats[room.mine] };
 }
