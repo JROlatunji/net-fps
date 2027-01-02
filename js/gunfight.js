@@ -5,7 +5,7 @@
 import { KNEELER, WATCHER, damageHotdog, removeHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
 import { DECKS_CP as deckAt } from './deckplan.js';
-import { BURN_GATES, COLUMN_GATES, COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
+import { BURN_GATES, COLUMN_GATES, COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z } from './tiers.js';
 import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
@@ -17,7 +17,7 @@ import { comeOut, muster, trickle, waves } from './ranks.js';
 import { postFor, tied } from './gaze.js';
 import { explain, once } from './overheard.js';
 import { LENGTHS } from './voice-lengths.js';
-import { closeConcert, openConcert, stepConcert } from './concert.js';
+import { C, openConcert, stepConcert } from './concert.js';
 
 export const T = {
 clock: 300, // s you've got, from the way in
@@ -29,7 +29,7 @@ clock: 300, // s you've got, from the way in
   first: 1.4, // s till anybody moves
   chaps: [1, 1, 1, 2, 2, 2, 2, 2, 2], // Chaperones with Fûtlong, for so many of you
   won: W.end, // (and how long it takes to lose: doom.js)
-  hill: { long: 50, tug: 0.9, pulls: [0.345, 0.68, 0.96], stops: [1 / 3, 2 / 3, 0.95], last: 0.94, burst: [7, 41] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; what it's past when it pulls; where she's got hold of it, till she's lost a third, and then two, and then all of herself (ranks of her choir: concert.js), and how far on it is at least once she's gone; and s in that the first of the bubbles behind you goes by itself, and the last
+  hill: { long: 50, first: 0.34, grab: 5.2 }, // (the magnet. It's not for charging any more, his, Jan 2: it's how far she's let it pull the cake. long: all the way; first: how much of it there's been by the time she's got hold of it; and when that is, s in)
 };
 const AGAIN = 4; // goes between Grace telling you to get the magnet up there: your first, and then only every fourth after that (the Groom, Jan 1: “the first time and every 3-4 wipes”)
 const ON = { bottom: 0, vurst: 0, middle: 1, futlong: 1, plug: 2, hill: 2 }; // (which tier it is)
@@ -45,7 +45,7 @@ export function layFive(world, V, d) {
   if (d.goes && d.on !== undefined) d.by[d.on]++;
   V.eases = d.by.map(easeOf), (V.ease = V.eases[0]), (d.on = 0);
   const k = (d.tier ??= 0);
-  Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), from: k, clock: T.clocks[k], leg: ['bottom', 'middle', 'plug'][k], legT: 0, spent: T.from[k], started: false, rest: T.breathe[k], charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
+  Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), from: k, clock: T.clocks[k], leg: ['bottom', 'middle', 'plug'][k], legT: 0, spent: T.from[k], started: false, rest: T.breathe[k], charge: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
   for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES, ...COLUMN_GATES, ...BURN_GATES]) world.gates[g] = 1;
   // (what's been won already: the way up's open, and what Vurst came down on has gone)
   for (let n = 0; n < k; n++) world.gates[VEIL_GATES[n]] = 0;
@@ -65,7 +65,7 @@ export function stepFive(world, V, dt, many, up, d) {
     return;
   }
   (d.on = ON[V.leg]), (V.ease = V.eases[d.on]);
-  V.clock -= dt, (V.spent += dt), (V.legT += dt);
+  (V.freed ? 0 : (V.clock -= dt)), (V.spent += dt), (V.legT += dt); // (not while she's dying: you've done it)
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
     V.late = d.late = (d.late ?? 0) + 1;
@@ -181,46 +181,29 @@ function futlong(world, V, dt, { many, next }) {
 function plug(world, V, dt, { up, next }) {
   const by = up.find((p) => p.m.y > HILL.y && Math.hypot(p.m.x - PLUG.x, p.m.z - PLUG.z) < 3.2);
   if (!by) return;
-  (V.plug = PLUG), (V.charge = 0), (V.pulled = 0);
+  (V.plug = PLUG), (V.charge = 0);
   say(world, 'plug', { p: by.id }), says(world, 'five4');
   next('hill');
 }
-// And hold it. Her and her choir in front of you, and everybody she's got left behind them, coming up from both the tiers you've been through; some of them out, and the rest in bubbles, that go one at a time, the nearest first.
-// “This final part with Ghrill is about survival and we can win without killing everyone or even Ghrill”
+// It's in, and the cake's on its way; and then up she comes, and she's got hold of it, and that's as far as it goes till she's dead (the Groom, Jan 2: “No more stand on the platform to charge up the magnet. The win condition is only Ghrill
+// dying”). Nothing touches her while there's one of her choir left, and they're all hiding in bubbles, both sides of you and back down the way you came: none of those goes till you go in and pop it. concert.js
 function hill(world, V, dt, { many, up }) {
   const H = T.hill;
   if (!V.started) {
     V.started = true;
-    openConcert(world, V, many), wakeBoss(world, V, 'ghrill', many);
     const all = muster(world, V, 2, troops(V, 2, many), many);
-    const [a, b] = H.burst;
-    all.sort((p, q) => p.at[2] - q.at[2]).forEach((f, k) => { f.due = all.length > 1 ? a + ((b - a) * k) / (all.length - 1) : a + 12; });
+    for (const f of all) f.due = 1e9;
+    openConcert(world, V, all);
   }
-  const on = up.some((p) => inRing(p.m));
-  // (somebody at the plug: it goes back a bit. Nobody in the ring: it waits. And it never gives back a quarter it's had)
-  const floor = V.pulled ? H.pulls[V.pulled - 1] * V.long : 0;
-  V.tugged = Math.max(0, (V.tugged ?? 0) - dt);
-  V.back = V.tugged > 0 ? 1 : 0;
-  V.on = on ? 1 : 0;
-  // (she's jamming it: and it goes no further, till you've hurt her)
-  const her = V.boss?.what === 'ghrill' && !V.boss.dead ? V.boss : null;
-  if (her?.do === 'dying' && !V.freed) (V.freed = 1), (V.charge = Math.max(V.charge, H.last * V.long));
-  const stop = her && her.do !== 'dying' ? H.stops[Math.min(2, her.stage)] * V.long : V.long;
-  V.charge = clamp(V.charge + (on ? dt : 0) - (V.undo ?? 0), Math.min(floor, stop), stop), (V.undo = 0);
-  V.stuck = her && V.charge >= stop - (V.stuck ? 3 : 0.01) ? 1 : 0; // (and a Kneeler at the plug doesn't make her let go)
-  explain(world, V, dt, on);
-  if (V.charge >= V.long) return win(world, V);
-  if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * V.long) {
-    V.pulled++;
-    pull(world, V, ['hats', 'lids', 'franks'][V.pulled - 1]);
-  }
-  // (half way: as soon as she's not in the middle of saying something else)
-  if (V.charge >= V.long / 2 && !V.halfway && (V.saidT ?? 0) <= world.time) (V.halfway = 1), says(world, 'five5');
-  stepConcert(world, V, dt, up, many);
-  if (V.boss?.dead) closeConcert(world, V), bossGone(world, V);
+  if (!V.boss && !V.freed && V.legT > C.her_) wakeBoss(world, V, 'ghrill', many);
+  const her = V.boss?.what === 'ghrill' ? V.boss : null;
+  V.stuck = her && !her.dead && !['come', 'dying'].includes(her.do) ? 1 : 0;
+  if (her && (her.do === 'dying' || her.dead)) (V.freed = 1), (V.charge = Math.min(V.long, V.charge + (dt * V.long) / 3)); // (she's let go, and it comes all the rest of the way at once)
+  else if (!V.stuck) V.charge = H.first * V.long * clamp(V.legT / H.grab, 0, 1);
+  explain(world, V);
+  stepConcert(world, V, dt, up);
+  if (her?.dead) win(world, V);
 }
-// What some of the Kneelers are after, once it's in: the plug (it was the Franks: his, no Franks). horde.js asks, by way of sim.js
-export const plugged = (world, V) => (V?.leg === 'hill' && V.act === 'fight' ? { x: PLUG.x, y: PLUG.y, z: PLUG.z + 0.7, id: 'cart', hurt: () => { (V.undo = (V.undo ?? 0) + T.hill.tug), (V.tugged = 0.7), say(world, 'tug', {}); return true; } } : null);
 // Who's not moving: everybody, for the first couple of seconds; and whoever's in a bubble, till one of you is
 export const stillAt = (V) => (x, z) => {
   if (V.act !== 'fight') return false;
@@ -256,6 +239,6 @@ export const startAt = (V, k) => {
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({
   cl: r1(V.clock), lg: LEGS.indexOf(V.leg), ...(V.act === 'late' ? { lt: Math.min(2, V.late ?? 1) } : {}),
-  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled, ...(V.stuck ? { st: 1 } : {}) } : {}),
+  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: 1, ch: V.con?.n ?? 0, ...(V.stuck ? { st: 1 } : {}) } : {}),
   ...(V.rites?.() ?? {}), ...packFoes(V), ...packBoss(V, DOING),
 });

@@ -26,8 +26,8 @@ export function wakeBoss(world, V, what, many) {
   const i = spawnHotdog(h, KIND[what], { kind: 'walk', x: at[0], y: at[1], z: at[2], yaw: Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   (h.y[i] = at[1]), (h.state[i] = CHASING);
-  const part = Math.round((B[what].third ?? B[what].all / 3) * (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[BOSSES.indexOf(what)] * (V.ease ?? 1));
-  const parts = 3;
+  const parts = what === 'ghrill' ? 1 : 3; // (there's no stopping half way with her)
+  const part = Math.round((B[what].third ?? B[what].all / parts) * (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[BOSSES.indexOf(what)] * (V.ease ?? 1));
   const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: what === 'futlong' ? B.futlong.come[4] : what === 'ghrill' ? B.ghrill.come : 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
   h.hp[i] = 1e6; // (how much it's got left is ours to say: guardBoss)
   V.boss = now = L;
@@ -52,10 +52,10 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   if (L.do === 'come' || L.do === 'emerge') return (V.f.nope = id), 0;
   if (L.what === 'vurst') return guardVurst(world, V, L, cause !== 'gun' && cause !== 'cast' ? dmg * 0.35 : dmg, cause === 'gun' && V.f.last?.by === by && V.f.last?.crit);
   // (with one of his Chaperones left, there's no hurting him at all: the Groom, Dec 29, “he could benefit from chaperones”)
-  if (looked(V, L)) { V.f.nope = id; if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
+  if (looked(V, L)) { V.f.nope = id, (V.vain = (V.vain ?? 0) + 1); // (and if that goes on, she'll say so: overheard.js)
+    if ((L.rang ?? -9) < world.time - 0.16) (L.rang = world.time), say(world, 'ward', { id }); return 0; }
   const crit = cause === 'gun' && V.f.last?.by === by && V.f.last?.crit;
   if (cause !== 'gun' && cause !== 'cast') dmg *= 0.35;
-  if (L.what === 'ghrill' && L.do === 'shut') return 0.001; // (that's one third, and no more, each time)
   const open = L.what === 'futlong' ? ['wind', 'lock', 'stare'].includes(L.do) : true; // (whenever his eye is)
   if (!open) dmg *= 0.12;
   else if (!crit) dmg *= 0.55;
@@ -66,7 +66,6 @@ export function guardBoss(world, V, id, dmg, by, cause) {
   L.stage++;
   say(world, 'third', { id, who: L.what, n: L.stage });
   if (L.stage >= L.parts) { (L.hp = 0), doing(L, 'dying', B[L.what].dying), say(world, 'dying', { id }); return 0.001; }
-  if (L.what === 'ghrill') return doing(L, 'shut', 2), 0.001; // (and there's more of them: concert.js)
   doing(L, 'shut', B.futlong.shut);
   return 0.001;
 }
@@ -126,14 +125,14 @@ function futlong(world, V, L, i, dt, q, up) {
   if (L.cd <= 0) doing(L, 'wind', G.track[s]), say(world, 'windup', { id: L.id });
 }
 
-// Up over the steps with her arms out, keeping time. Nothing touches her while there's one of her choir left (concert.js); and then she's all in, for a bit
+// Up over the steps with her arms out, keeping time. Nothing touches her while there's one of her choir left (concert.js); and then she's all in, for a bit, and has to do without
 function ghrill(world, V, L, i, dt, q) {
   const h = world.horde;
   const [x, y, z] = B.ghrill.at;
   const up = L.do === 'come' ? Math.max(0, L.t / B.ghrill.come) : 0;
   (h.x[i] = x + 1.6 * Math.sin(world.time * Math.PI / 2)), (h.z[i] = Z(z)), (h.y[i] = y - 9 * up * up + 0.25 * Math.sin(world.time * Math.PI));
   if (q) face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 1.6, dt);
-  if (L.do === 'come') { if (L.t <= 0) doing(L, 'sing'); return; }
+  if (L.do === 'come' || L.do === 'stun') { if (L.t <= 0) doing(L, 'sing'); return; }
   if (L.do === 'dying' && L.t <= 0) (L.dead = true), (h.hp[i] = 1), damageHotdog(h, i, 1e9, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'spent', world.time);
 }
 export function bossGone(world, V) {

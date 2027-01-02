@@ -37,7 +37,9 @@ function plan(world, V) {
   const n = up.length || 1;
   const x = up.reduce((a, p) => a + p.m.x, 0) / n, z = up.reduce((a, p) => a + p.m.z, 0) / n;
   const due = { bottom: 50, middle: 120 }[V.leg] ?? 0;
-  const left = due - V.spent;
+  const top = V.leg === 'hill';
+  const left = top ? V.clock : due - V.spent;
+  const late = top && left < 22 + 13 * orbs.length; // (no time to be choosy: her choir's in there)
   const well = up.length === all.length && up.every((p) => p.c.hp > p.c.maxHp * 0.6);
   const worth = (f) => {
     const cover = SPOTS.filter((s) => { const d = Math.hypot(s[0] - f.at[0], s[2] - f.at[2]); return Math.abs(s[1] - f.at[1]) < 1 && d > f.R + 1 && d < f.R + 6; }).length;
@@ -50,8 +52,8 @@ function plan(world, V) {
   const going = Boolean(was && V.plan_.go); // (having started: see it through, unless it's gone wrong)
   const orb = in_ ?? (going ? was : best);
   const time = LONG + (orb ? Math.hypot(orb.at[0] - x, orb.at[2] - z) / 7 : 0);
-  const can = Boolean(orb) && ['bottom', 'middle'].includes(V.leg) && !V.boss;
-  const go = can && (going ? up.length > all.length / 2 && left > 2 : well && open <= 0.8 + 0.8 * n && left > time);
+  const can = Boolean(orb) && (top || (['bottom', 'middle'].includes(V.leg) && !V.boss));
+  const go = can && (going ? up.length > all.length / 2 && left > 2 : top ? late || (well && open <= 0.8 + 0.8 * n) : well && open <= 0.8 + 0.8 * n && left > time);
   return (V.plan_ = { at: world.time, open, orb, go, in_, left });
 }
 // Which way to go, [x, z], when it's (x, z) they want to go and `to` is where they'll end up: round any bubble that isn't where they're off to, and straight out of one they've no business in
@@ -104,7 +106,7 @@ export function target(world, V, p, how = 'smart') {
     if (how === 'smart') {
       if (f && (warded(V, f) || tied(V, f))) continue; // (no use)
       if (L?.what === 'futlong' && [...V.f.all.values()].some((q) => q.kind === CHAPERONE && q.ward === L.id)) continue;
-      if (k === SINGER) { if (f?.still) continue; score = V.leg === 'hill' ? d - 30 : d + 3; }
+      if (k === SINGER) score = V.leg === 'hill' ? d - 12 : d + 3;
       else if (k === USHER) score -= f?.led ? 9 : 3;
       else if (k === CHAPERONE) score -= 26;
       else if (k === CANDLE) score -= 6;
@@ -149,18 +151,8 @@ export function place(world, V, p, mine, of, how = 'smart') {
   if (V.leg === 'plug') return { job: 'plug', at: [PLUG.x + ((mine % 5) - 2) * 1.2, 4, PLUG.z + 1.4], exact: true };
   const sway = Math.sin(world.time * 0.9 + mine * 2.1);
   const L = V.boss && !V.boss.dead ? V.boss : null;
-  if (V.leg === 'hill') {
-    if (how !== 'smart' && mine % 2 && c.hp > 30) return near(world, V, p, mine, how);
-    // (one or two of you by the magnet, never still; and the rest after the choir, wherever you can see one of them from, and two of you not after the same one. On your own it's by turns. Once there are none, she's open: and from anywhere)
-    const alive = [...world.players.values()].filter((o) => !o.c.down);
-    const n = Math.max(0, alive.indexOf(p)); // (down: nobody's)
-    const choir = [...V.f.all.values()].filter((f) => f.stall !== undefined).sort((a, b) => a.stall - b.stall);
-    const stay = alive.length > 1 ? n < (alive.length > 4 ? 2 : 1) && !V.stuck : !V.stuck && (!choir.length || Math.floor(V.legT / 5) % 2 === 0);
-    if (how !== 'smart' || stay || !choir.length) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.2 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
-    const f = choir[n % choir.length], e = Math.sign(h.x[slot(h, f.id)]) || 1;
-    const [x, z] = [[10.6, 52], [5.6, 51], [10.4, 53.4], [5.6, 51], [10.4, 53.4], [10.6, 52]][f.stall];
-    return { job: 'hunt', at: [x * e + 0.7 * sway, 4, Z(z)], exact: true };
-  }
+  // (her choir's gone: all of you, at her)
+  if (V.leg === 'hill' && L && !['come', 'dying'].includes(L.do) && ![...V.f.all.values()].some((f) => f.stall !== undefined) && (how !== 'smart' || c.hp > c.maxHp * 0.45)) return { job: 'boss', at: [((mine % 5) - 2) * 2.6 + 1.5 * sway, 4, Z(56.6 + 2.4 * (mine % 2))], exact: true };
   // (stood in it: out of it)
   if (how === 'smart' && inFire(V, m.x, m.y, m.z, 0.4)) for (let k = 0; k < 7; k++) { const a = mine * 2.4 + k * 0.9; const at = [m.x + Math.sin(a) * 5.5, m.y, m.z + Math.cos(a) * 5.5]; if (!edge(...at) && !inFire(V, ...at, 0.4)) return { job: 'dodge', at, exact: true, run: true }; }
   // (hurt: out of sight for a bit)
@@ -234,8 +226,8 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const led = p.bot && [...world.players.values()].some((o) => !o.bot);
     const mineIn = domeOver(V, m.x, m.y + 0.6, m.z);
     const to = mineIn && (led ? in_ === mineIn : now || mineIn.awake) ? mineIn : (led ? in_ : now && orb) || null;
-    if (to && c.hp > c.maxHp * (mineIn ? 0.3 : 0.5)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 2.6 * Math.sin(a), to.at[1], to.at[2] + 2.6 * Math.cos(a)], exact: true, run: true }; }
-    if (orb && !V.boss && open < 1) { const s = watchIt(world, V, p, orb, mine); if (s) return s; }
+    if (to && c.hp > c.maxHp * (mineIn ? 0.3 : 0.5)) { const a = mine * 2.4, r = V.leg === 'hill' ? Math.min(2.6, to.R - 1.5) : 2.6; return { job: 'dome', at: [to.at[0] + r * Math.sin(a), to.at[1], to.at[2] + r * Math.cos(a)], exact: true, run: true }; }
+    if (orb && (!V.boss || V.leg === 'hill') && open < 1) { const s = watchIt(world, V, p, orb, mine); if (s) return s; }
   }
   return near(world, V, p, mine, how);
 }
@@ -243,7 +235,7 @@ function near(world, V, p, mine, how) {
   const h = world.horde;
   let best = null;
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.side[i] || h.y[i] < -1 || h.kind[i] === SINGER || h.kind[i] === WATCHER || V.f.all.get(h.id[i])?.isle || V.f.all.get(h.id[i])?.perch || V.f.all.get(h.id[i])?.hid || KINDS[h.kind[i]].hp > 700) continue;
+    if (!h.on[i] || h.side[i] || h.y[i] < -1 || (h.kind[i] === SINGER && V.f.all.get(h.id[i])?.stall === undefined) || h.kind[i] === WATCHER || V.f.all.get(h.id[i])?.isle || V.f.all.get(h.id[i])?.perch || V.f.all.get(h.id[i])?.hid || KINDS[h.kind[i]].hp > 700) continue;
     if (h.kind[i] === KNEELER && domeOver(V, h.x[i], h.y[i], h.z[i])) continue;
     const d = flat(p, h.x[i], h.z[i]) + Math.abs(h.y[i] - p.m.y) * 2;
     if (!best || d < best.d) best = { d, i };
@@ -256,7 +248,7 @@ function near(world, V, p, mine, how) {
   const lid = how === 'smart' && h.kind[i] === PALLBEARER;
   const turn = lid ? (mine % 2 ? 1 : -1) * 0.9 : 0.35 * Math.sin(world.time * 0.8 + mine * 1.7);
   const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
-  const at = [Math.max(-29.5, Math.min(29.5, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(64), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
+  const at = [Math.max(-29.5, Math.min(29.5, h.x[i] + Math.sin(a + turn) * off)), V.f.all.get(h.id[i])?.base ?? h.y[i], Math.max(Z(64), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
   // (it's up there, and you can't be: as near as you'll get)
   const shut = sealed(V);
   if (shut >= 0 && Z(shut ? 54 : 25.6) > at[2]) return { job: 'fight', at: [Math.max(-14, Math.min(14, at[0])), shut * 4, Z(shut ? 50.6 : 19)] };
