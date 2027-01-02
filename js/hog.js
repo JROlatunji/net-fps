@@ -42,7 +42,8 @@ export class Hog {
   }
 
   step(dt, { throttle = 0, look = null, brake = false } = {}) {
-    const { p, v, q, spin, I } = this, { height, shove, bounds: ROOM } = this.course;
+    const { p, v, q, spin, I } = this;
+    const { height, shove, bounds } = this.course;
     up.set(0, 1, 0).applyQuaternion(q), fw.set(0, 0, 1).applyQuaternion(q);
     const going = v.dot(fw), fast = clamp(Math.abs(going) / HOG.top, 0, 1);
     // round to where you're looking
@@ -111,10 +112,10 @@ export class Hog {
       if (o) this.bump(...o), (spin.y += clamp((az * o[0] - ax * o[1]) * 0.35, -0.5, 0.5));
     }
     const m = this.hw + 1.6;
-    if (p.x < ROOM.x0 + m) this.bump(ROOM.x0 + m - p.x, 0);
-    if (p.x > ROOM.x1 - m) this.bump(ROOM.x1 - m - p.x, 0);
-    if (p.z < ROOM.z0 + m) this.bump(0, ROOM.z0 + m - p.z);
-    if (p.z > ROOM.z1 - m) this.bump(0, ROOM.z1 - m - p.z);
+    if (p.x < bounds.x0 + m) this.bump(bounds.x0 + m - p.x, 0);
+    if (p.x > bounds.x1 - m) this.bump(bounds.x1 - m - p.x, 0);
+    if (p.z < bounds.z0 + m) this.bump(0, bounds.z0 + m - p.z);
+    if (p.z > bounds.z1 - m) this.bump(0, bounds.z1 - m - p.z);
     const low = height(p.x, p.z, p.y) + 0.3;
     if (p.y < low) (p.y = low), (v.y = Math.max(0, v.y));
     // what it looks like it's doing
