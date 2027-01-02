@@ -15,6 +15,7 @@ import { U as VURST } from './vurst.js';
 import { POSES } from './foeposes.js';
 import { groundUnder, rayWall } from './geo.js';
 import { SINGER, WISHER, CARVER, CHAPERONE, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
+import { carry } from './shotgunwedding.js';
 import { SpaceFranks } from './spacefranks.js';
 import { PLUG } from './tiers.js';
 import { Pose, Troupe } from './troupe.js';
@@ -25,7 +26,7 @@ const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const some = (n) => (((Math.sin(n * 127.1) * 43758.5453) % 1) + 1) % 1;
 export const HOT = 0x55c4ff; // what's coming at you: the same light as they've got (the Groom, Dec 29: “Instead of orange bullets they need to be the same ethereal color we've been using this whole time”)
 export const YELLOW = 0xffd21e; // mustard
-const MANY = { usher: 84, pallbearer: 36, lid: 48, glutton: 16, soloist: 9, watcher: 9, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 5, candle: 20, wisher: 34 };
+const MANY = { usher: 84, shotgun: 84, pallbearer: 36, lid: 48, glutton: 16, soloist: 9, watcher: 9, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 5, candle: 20, wisher: 34 };
 const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
 const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
 const PALE = 0x7fd2ff; // (their fire, and what a Chaperone's got hold of them with)
@@ -229,8 +230,9 @@ export class FoesView {
       const eyeK = isBoss && name === 'carver' && !(boss.shield > 0) && !['eat', 'stun', 'emerge', 'dying'].includes(what) ? 0.3 + 0.25 * Math.sin(o.t * 23) * Math.sin(o.t * 7) : name === 'starer' && what === 'come' ? (o.t < 1.7 ? 0 : 2.6 - 1.2 * clamp((o.t - 3) / 2)) : name === 'starer' && what === 'dying' ? (o.t < 2.4 ? 3 + 0.5 * Math.sin(o.t * 40) : Math.max(0, 1 - 2 * (o.t - 2.6))) : what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'stun' ? 3 + 0.6 * Math.sin(o.t * 11) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
       // (Vurst's got next to no light of his own: it's all out of the bubbles, vurstarmour.js)
       const dim = isBoss && name === 'carver' ? (this.vurst.dim = (this.vurst.dim ?? 0) + ((boss.shield > 0 ? 0 : what === 'eat' ? 0.85 * (1 - clamp(o.t / VURST.eat.gulp)) : 0.85) - (this.vurst.dim ?? 0)) * (1 - Math.exp(-6 * dt))) : 0;
+      if (name === 'usher') carry(this.troupes.shotgun, _m, o, T.rig, { ...pose, time: this.t }, 1 - Math.exp(-(what === 'fire' ? 40 : 17) * dt), { seed: o.some, flash: g.flash * 0.7, tint });
       T.put(_m, o.now, { seed: o.some, flash: g.flash * (isBoss ? 0.12 : 0.7), eye: eyeK, tint: dim > 0.02 ? [0.015, 0.06, 0.1, dim] : tint });
-      view.poses.set(id, { kind: name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
+      view.poses.set(id, { kind: name === 'usher' ? 'armed' : name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
       if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
       if (was & FLAG.lid && !(flags & FLAG.lid)) this.lids.push({ p: V(g.x - Math.sin(g.yaw) * 0.7, g.y + 0.6, g.z - Math.cos(g.yaw) * 0.7), v: V(0, 5, 0), q: _q.clone(), t: 0, to: this.up(3 + 7 * o.some, true) }), this.hear('clang', 1, 0, 0.6, g);
       if (flags & FLAG.ward && wards < 64) this.ward.setMatrixAt(wards++, _m.compose(_p.set(g.x, g.y + 1.15, g.z), _q2.identity(), _s.set(0.78, 1.15, 0.78)));
@@ -374,6 +376,7 @@ export class FoesView {
       case 'bolt': {
         this.sung.set(e.b, { p: V(...e.from), v: V(...e.v) });
         const f = { x: e.from[0], z: e.from[2] };
+        const by = this.all.get(e.by); if (by) by.shot = this.t; // (his gun kicks: shotgunwedding.js)
         if (e.n < 2) this.hear('grenade', 0.4, 0, e.n ? 1.5 : 1.9, f), this.hear('sdLand', 0.35, 0, 1.7, f);
         else if (e.n === 6) this.hear('bell', 0.55, 0, 1.6 + 0.25 * (e.b % 3), f), this.hear('ready', 0.35, 0, 1.6, f);
         else if (e.n === 7) this.hear('throw', 0.7, 0, 0.7, f), this.hear('burn', 0.4, 0, 1.6, f);
