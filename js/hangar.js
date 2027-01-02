@@ -17,7 +17,7 @@ import { plainTanks } from './plain-tanks.js';
 import { aim, SEATED } from './pilot-cockpits.js';
 import { footfalls } from './footfalls.js';
 import { pixelTexture } from './ps1.js';
-import { TouchControls, IS_TOUCH, stickPoint } from './touch.js';
+import { TouchControls, IS_TOUCH } from './touch.js';
 import { berth, unberth } from './berths.js';
 import { CELL, COLS, PROVING, RAMPS, ROOM as HALL, ROWS, grid } from './proving.js';
 import { HOG, Hog } from './hog.js';
@@ -274,11 +274,11 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   ui.id = 'hangar';
   ui.innerHTML = `<div class="touch-look"></div><div class="touch-move"></div><div class="stick-base"><div class="stick-knob"></div></div>
     <div class="sight"><i></i></div>
-    ${IS_TOUCH ? '<button data-jump>Jump</button><button data-hold="fire">Fire</button><button data-hold="brake">Brake</button><button data-roar>Roar</button><button data-out>Out</button>' : ''}
+    ${IS_TOUCH ? '<button class="touch-btn touch-jump" data-jump>Jump</button><button class="touch-btn touch-attack" data-hold="fire">Fire</button><button class="touch-btn touch-jump" data-hold="brake">Brake</button><button class="touch-btn touch-use" data-roar>Roar</button><button class="touch-btn touch-swap" data-out>Out</button>' : ''}
     ${alone || IS_TOUCH ? `<button data-leave${alone ? '' : ' class="low"'}>‹ Menu</button>` : ''}${alone && !course.along ? '<button data-go>Play</button>' : ''}
     <div class="esc" hidden><h2>Paused</h2><button data-back>Resume</button><button data-quit>Quit to main menu</button>${course.credit ? `<small>${course.credit}</small>` : ''}</div>`;
   document.body.append(ui);
-  const stick = Object.assign(Object.create(TouchControls.prototype), { el: ui, base: ui.querySelector('.stick-base'), knob: ui.querySelector('.stick-knob'), move: { x: 0, y: 0 }, stickId: null, lookIds: new Map(), held: {} });
+  const stick = Object.assign(Object.create(TouchControls.prototype), { el: ui, base: ui.querySelector('.stick-base'), knob: ui.querySelector('.stick-knob'), move: { x: 0, y: 0 }, stickId: null, lookIds: new Map(), held: {}, look: (dx, dy) => gaze(dx, dy) });
   if (IS_TOUCH) stick.bindStick(ui.querySelector('.touch-move'));
   else ui.querySelector('.touch-move').remove();
   const keys = new Set();
@@ -311,25 +311,25 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
    ui.querySelector('[data-go]')?.addEventListener('click', () => play());
   for (const [q, fn] of [['[data-out]', () => (out = true)], ['[data-roar]', () => (shout = true)]]) ui.querySelector(q)?.addEventListener('pointerdown', (e) => (e.preventDefault(), fn()));
   for (const b of ui.querySelectorAll('[data-hold]')) {
-    const set = (v) => (e) => { (grip[b.dataset.hold] = v), b.classList.toggle('down', v); if (v) e.preventDefault(), b.setPointerCapture(e.pointerId), (held = b.dataset.hold === 'fire' ? [e.pointerId, ...stickPoint(e)] : held); else if (held?.[0] === e.pointerId) held = null; };
-    b.addEventListener('pointerdown', set(true)), b.addEventListener('pointerup', set(false)), b.addEventListener('pointercancel', set(false)), b.addEventListener('pointermove', (e) => drag(e));
+    const set = (v) => (e) => { (grip[b.dataset.hold] = v), b.classList.toggle('down', v); if (v) e.preventDefault(), b.setPointerCapture(e.pointerId); };
+    b.addEventListener('pointerdown', set(true)), b.addEventListener('pointerup', set(false)), b.addEventListener('pointercancel', set(false));
+    if (b.dataset.hold === 'fire') stick.dragLook(b); // (as Attack does: touch.js)
   }
   const look = ui.querySelector('.touch-look');
-  let held = null;
-  // (a mouse: click, and it's yours to look about with. A thumb: drag)
+  // (a mouse: click, and it's yours to look about with. A thumb: drag, as in the rest of the game: touch.js, every finger on its own)
   const fine = settings.sensitivity ?? 1, tilt = (v) => (tip = clamp(tip + v, -1.3, 1.3));
   const grab = () => { try { look.requestPointerLock()?.catch?.(() => {}); } catch { /* (dragging does it too) */ } };
   const free = () => document.pointerLockElement === look && document.exitPointerLock();
-  look.addEventListener('pointerdown', (e) => { if (!esc.hidden) pause(false); if (e.pointerType === 'mouse') grab(); look.setPointerCapture(e.pointerId), (held = [e.pointerId, ...stickPoint(e)]); });
+  look.addEventListener('pointerdown', (e) => { if (!esc.hidden) pause(false); if (e.pointerType === 'mouse') grab(); });
+  stick.bindLook(look);
   listen('mousemove', (e) => { if (on && document.pointerLockElement === look && Math.abs(e.movementX) < 400) (turn -= e.movementX * 0.0022 * fine), tilt(e.movementY * 0.0022 * fine); });
-  const drag = (e) => {
-    if (held?.[0] !== e.pointerId || document.pointerLockElement === look) return;
-    const [x, y] = stickPoint(e);
+  function gaze(dx, dy) {
+    if (document.pointerLockElement === look) return;
+    // (held upright, the page is on its side)
+    if (document.body.classList.contains('boss-game') && innerHeight > innerWidth) [dx, dy] = [dy, -dx];
     const rate = (Math.PI / Math.max(innerWidth, innerHeight, 1)) * fine;
-    (turn -= (x - held[1]) * rate), tilt((y - held[2]) * rate), (held = [e.pointerId, x, y]);
-  };
-  look.addEventListener('pointermove', drag);
-  for (const type of ['pointerup', 'pointercancel']) look.addEventListener(type, () => (held = null));
+    (turn -= dx * rate), tilt(dy * rate);
+  }
   if (alone && !IS_TOUCH) grab();
   const press = (a, b) => Number(keys.has('Key' + a) || keys.has('Arrow' + b));
 
@@ -436,11 +436,12 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
     const { hog } = t, on_ = w.t > HOP + 0.2 && !off;
     if (!on_) return (out = shout = false), (t.press = 0), roll(t, dt, { brake: true });
     // (A and D swing you round as well, for anybody with no mouse hand free)
-    turn -= (stick.move.x * 1.5 + press('D', 'Right') * 1.7 - press('A', 'Left') * 1.7 + pad.x * 0.7) * dt;
+    turn -= (press('D', 'Right') - press('A', 'Left')) * 1.7 * dt;
     if (shout) shoutOut(t);
     // (you can't get out of it while it's going: it pulls up first)
     if (out) leaving = true;
     out = shout = false;
+    // (a Halo 3 Warthog's: the left stick's the throttle and nothing else, on a phone or a pad; where you look's where it goes. His, Jan 2)
     const throttle = clamp(stick.move.y * 1.15 + pad.y + press('W', 'Up') - press('S', 'Down'), -1, 1);
     if (leaving && Math.abs(throttle) > 0.5 && Math.abs(hog.speed) < 1) leaving = false;
     const brake = leaving || grip.brake || pad.brake || keys.has('Space');

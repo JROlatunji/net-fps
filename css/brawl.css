@@ -190,26 +190,18 @@ body.boss-game {position:fixed;inset:0;overflow:hidden;touch-action:none}
 #bride-modes .lesson {position:absolute;top:2.5%;left:50%;transform:translateX(-50%);padding:.65em 1em;border-bottom:3px solid #ffc341;background:#0a1935ed;white-space:pre;font-size:clamp(10px,2.3vmin,20px)}
 
 /* Level 4's white room (js/hangar.js) */
-#hangar {position:absolute;inset:0;user-select:none;touch-action:none}
-#hangar .touch-look {position:absolute;inset:0;touch-action:none}
+#hangar {position:absolute;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+/* (all of it, under the stick's half: style.css has a .touch-look too, and its 55% left you a strip up the middle to look with) */
+#hangar .touch-look {position:absolute;inset:0;width:100%;touch-action:none}
 #hangar .touch-move {position:absolute;inset:0 55% 0 0;touch-action:none}
-#hangar .stick-base,#hangar .stick-knob {position:absolute;border:2px solid #5a6a8acc;border-radius:50%;background:#5a6a8a25;pointer-events:none}
-#hangar .stick-base {top:-58px;left:-58px;width:112px;height:112px;opacity:0}
-#hangar .stick-base.on {opacity:1}
-#hangar .stick-knob {inset:35px}
-#hangar button {position:absolute;font:bold 14px monospace;text-transform:uppercase;color:#fff3d0;background:#161732e0;border:2px solid #777595;border-radius:3px;min-height:36px;padding:0 1em;cursor:pointer}
+#hangar button:not(.touch-btn) {position:absolute;font:bold 14px monospace;text-transform:uppercase;color:#fff3d0;background:#161732e0;border:2px solid #777595;border-radius:3px;min-height:36px;padding:0 1em;cursor:pointer}
 #hangar [data-leave] {top:14px;left:14px}
-#hangar [data-jump] {right:4vw;bottom:15vh;width:92px;height:92px;border-radius:50%;padding:0;touch-action:none}
 #hangar [data-go] {right:14px;top:14px;color:#171326;background:#ffcc50;border-color:#fff0a6;display:none}
 #hangar.in:not(.off) [data-go] {display:block}
-#hangar :is([data-hold],[data-roar],[data-out]) {display:none;border-radius:50%;padding:0;touch-action:none}
+/* (the thumbs' buttons are the rest of the game's, and where they are there: style.css .touch-btn) */
+#hangar :is([data-hold],[data-roar],[data-out]) {display:none}
 #hangar.in [data-jump] {display:none}
-#hangar.in:not(.off) :is([data-hold],[data-roar],[data-out]) {display:block}
-#hangar [data-hold="fire"] {right:4vw;bottom:15vh;width:96px;height:96px}
-#hangar [data-hold="brake"] {right:calc(4vw + 108px);bottom:12vh;width:76px;height:76px}
-#hangar [data-roar] {right:calc(4vw + 96px);bottom:calc(12vh + 88px);width:62px;height:62px}
-#hangar [data-out] {right:4vw;bottom:calc(15vh + 112px);width:54px;height:54px}
-#hangar .down {background:#4a4d86}
+#hangar.in:not(.off) :is([data-hold],[data-roar],[data-out]) {display:flex}
 /* what's in the middle: a ring for the chaingun, a dot for the gauss, corners for the rockets; and it goes round as they load */
 #hangar .sight {position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;pointer-events:none;opacity:0;color:#2b8cff}
 #hangar .sight.on {opacity:1}
