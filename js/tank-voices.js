@@ -146,7 +146,7 @@ export function* motor(seat, hard) {
     ring.forEach((f, k) => (y += f.run(x).band * [1.3, 1.7, 1 + 1.4 * e.bright][k]));
     return top.run(Math.tanh(y * (hard ? 3.4 : 2.2)) + (hard ? 0.05 * noise[i] * e.bright : 0)).low;
   });
-  return { pcm: trim(lift(out, 0.88, 2), hard ? 0.21 : 0.23), fires };
+  return { pcm: trim(lift(out, 0.88, 2), 0.24), fires };
 }
 // (the same loudness, and nothing at the join)
 function trim(pcm, want) { let m = 0, e = 0; for (const v of pcm) m += v; m /= pcm.length; for (let i = 0; i < pcm.length; i++) (pcm[i] -= m), (e += pcm[i] ** 2); const k = want / (Math.sqrt(e / pcm.length) || 1); for (let i = 0; i < pcm.length; i++) pcm[i] = Math.tanh(pcm[i] * k * 1.1) / 1.1; return pcm; }
