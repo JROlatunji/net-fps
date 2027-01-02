@@ -8,7 +8,7 @@ import { WATCHER, WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGE
 import { P, burst, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T, layFive, packFive } from '../js/gunfight.js';
 import { BOOM, D, DARK, SAYS, SHORT, lasts } from '../js/doomed.js';
-import { W, going } from '../js/homeward.js';
+import { SAYS as HOME, W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { NOPE } from '../js/guns.js';
 import { once } from '../js/overheard.js';
@@ -282,6 +282,7 @@ const TESTS = {
     for (const f of [...V.f.all.values()]) if (f.stall !== undefined) V.f.all.delete(f.id), (g.h.on[g.i(f)] = 0), g.h.alive--;
     damageHotdog(g.h, slot(g.h, V.boss.id), 1e6, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time), g.run(3.2), assert.equal(V.act, 'clear'), assert.equal(g.h.alive, 0);
     g.run(T.won + 0.5), assert.notEqual(g.w.dir.stage, 'decks');
+    assert.deepEqual(g.seen.filter((e) => /^won\d/.test(e.id)).map((e) => e.id), HOME.map(([, id]) => id), 'Grace, all the way home, and once each'), HOME.forEach(([t, id], i) => assert.ok(LINES[id] && t + lineTime(id) < (HOME[i + 1]?.[0] ?? W.loom), `${id} fits`));
   },
   // everybody on a tier's there at once: as many as it says, none of them a Frank, no Gluttons in a bubble; and nobody stood in anything, or on top of you
   ranks() {

@@ -3194,6 +3194,36 @@
   1.12,
   ""
  ],
+ "won1": [
+  "You’ve got it! Oh, it’s beautiful! Please, nobody drop it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "won2": [
+  "Why are they still coming? You won!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "won3": [
+  "They’re kneeling to my wedding cake. Run, before one of them wants a slice!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "won4": [
+  "You’re off! I’ll let Liberty Island know we’re running a bit late.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "won5": [
+  "It’s been eaten, burped into space and set on fire. I’m still having the first slice.",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

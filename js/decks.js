@@ -2,7 +2,7 @@
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { breathing } from './overheard.js';
 import { ALTAR, DECKS, DECKS_CP, FIVE, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
-import { T as FIVES, fiveEvent, guardFive, layFive, packFive, startAt, stepFive, stillAt } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
+import { T as FIVES, fiveEvent, guardFive, homeward, layFive, packFive, startAt, stepFive, stillAt } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
 import { inside as onTier } from './tiers.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
 import { G, GUNS, gunOf } from './guns.js';
@@ -137,7 +137,7 @@ export function stepDecks(world, d, dt, talk) {
     if (V.first >= 0 && (V.hit || (all && V.t - V.first > 1.5) || V.t - V.first > D.gather)) begin(world, V, talk);
     return;
   }
-  if (V.act === 'clear') return void (V.t > (FIVE ? FIVES.won : D.won) && over());
+  if (V.act === 'clear') return FIVE && homeward(world, V), void (V.t > (FIVE ? FIVES.won : D.won) && over());
   if (FIVE) return void (edges(world, V), stepFive(world, V, dt, many, up, d));
   if (V.act === 'hold') {
     edges(world, V);
