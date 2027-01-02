@@ -392,8 +392,8 @@ Object.assign(LINES, {
   five1: ['Grace', 'Quick, use the light of the cake to get the magnet up to the module!', 'panicked'],
   five2: ['Grace', 'That was horrible! Do it again!', 'relieved'], // Vurst's dead
   five3: ['Grace', 'That’s two! The magnet is almost there!', 'relieved'], // and Fûtlong
-  five4: ['Grace', 'You did it! The magnet is plugged in and is pulling the cake up! Stay close, and don’t let anyone touch that plug!', 'relieved'],
-  five5: ['Grace', 'You’re halfway there! Defend that magnet!', 'determined'], // (Ghrill)
+  five4: ['Grace', 'You did it! The magnet is plugged in and is pulling the cake up!', 'relieved'], // (it went on: “Stay close, and don’t let anyone touch that plug!” There's no more of that: his, Jan 2)
+  five5: ['Grace', 'You’re halfway there! Defend that magnet!', 'determined'], // (Ghrill. Nobody says it now: there's nothing to charge)
 });
 
 // How long a line's given if nobody's timed it (s): her high-stress voice is slower. (What a placeholder's read to fit: scripts/placeholder-voices.py)
@@ -750,12 +750,12 @@ Object.assign(LINES, {
 // The hill: Ghrill's choir, and what they do for her (overheard.js explain has when). That she explains it is the Groom's (Jan 2: “create explainer dialogue from grace”); the words are Claude's, NOT approved, and go by how he wrote
 // look1, look2 and look4: the big one and the smaller ones, what's happening, and then something to try
 Object.assign(LINES, {
-  choir1: ['Grace', 'The big one’s jamming the magnet, so you’ve got to kill her! But that choir’s shielding her! Break all six connections!', 'panicked'],
-  choir2: ['Grace', 'They’re shielded while they’re quiet, but not while they’re singing! Wait for one to light up and sing, then shoot it!', 'determined'], // (a bit later, and every time till they've got it)
-  choir3: ['Grace', 'The magnet stops if nobody’s next to it! Try splitting up, so some of you stay with it and the rest go after the choir!', 'determined'],
-  choir4: ['Grace', 'The magnet’s jammed! That’s the big one’s doing, and it won’t pull the cake any closer till you’ve hurt her!', 'panicked'],
-  choir5: ['Grace', 'That’s all six connections broken! Nothing’s shielding the big one now, so shoot her, quick!', 'relieved'],
-  choir6: ['Grace', 'That hurt her, and the cake’s moving again! But there’s another six, so break those connections too!', 'determined'],
-  choir7: ['Grace', 'She’s nearly finished! Break these last six connections and kill her, and nothing can stop that magnet!', 'determined'],
-  choir8: ['Grace', 'The magnet stops if you’re not next to it! Go and break a connection or two, and then get back to it!', 'determined'], // (choir3, on your own)
+  choir1: ['Grace', 'Oh no, the big one’s jammed the magnet! The cake’s stuck up there, and the only way to free it is to kill her!', 'panicked'],
+  choir2: ['Grace', 'Her choir’s shielding her, and they’re hiding in those bubbles! Follow the golden lines and you’ll find them!', 'determined'],
+  choir3: ['Grace', 'Try popping one bubble at a time! Or pop a few together, if you think you can handle everyone inside!', 'determined'], // (you've been up there a while, and they're all still shut)
+  choir4: ['Grace', 'There’s one of the choir! It’s got nothing protecting it now, so shoot it!', 'determined'],
+  choir5: ['Grace', 'That’s one connection broken! Break the rest, and there’ll be nothing left shielding the big one!', 'relieved'],
+  choir6: ['Grace', 'You can’t hurt the big one while she’s shielded! Pop those bubbles, and get her choir first!', 'panicked'],
+  choir7: ['Grace', 'That’s all of the choir! Nothing’s shielding the big one now, so kill her and free that cake!', 'relieved'],
+  choir8: ['Grace', 'The cake’s running out of time! Try popping two bubbles at once!', 'panicked'],
 });

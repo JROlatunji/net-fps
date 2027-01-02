@@ -351,7 +351,7 @@ export class TiersView {
     const to = (o, key, v, rate = 6) => (o[key].value += (v - o[key].value) * (1 - Math.exp(-rate * dt)));
     this.k = hill ? k.hd : won ? 1 : 0;
     const jam = hill && k.st ? 1 : 0; // (Ghrill's got it: haul.js)
-    to(this.u, 'k', this.k, 9), to(this.u, 'on', hill && k.in ? 1 : 0), to(this.u, 'back', hill && (k.bk || jam) ? 1 : 0, 10), to(this.u, 'show', hill || waiting ? 1 : won ? Math.max(0, 1 - this.since) : 0.12, 3);
+    to(this.u, 'k', this.k, 9), to(this.u, 'on', hill && k.in ? 1 : 0), to(this.u, 'back', hill && (k.bk || jam) ? 1 : 0, 10), to(this.u, 'show', waiting ? 1 : won ? Math.max(0, 1 - this.since) : 0.12, 3);
     this.arcs.forEach((m, n) => { const u = clamp(this.k * 4 - n); const beat = hill && !k.bk ? 0.12 * Math.sin(time * (6 + 10 * this.k)) : 0; m.material.opacity = (waiting ? 0.35 + 0.35 * Math.sin(time * 5 - n * 0.9) : 0.1) + 0.75 * (u >= 1 ? 1 : u * (0.6 + 0.4 * Math.sin(time * 18))) + beat, m.material.color.set(hill && jam && u > 0 ? FIRE : hill && k.bk && u > 0 && u < 1 ? 0x3c9cff : VIOLET); });
     const plugged = hill || won;
     this.module.update(this.k, { on: plugged, back: hill && k.bk, jam, ready: waiting }, time);

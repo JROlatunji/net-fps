@@ -13,6 +13,7 @@ export const R = 5; // m, a big one
 export const SPOT = {
   A: [-17, 5, 3, ''], F: [17, 5, 3, ''], B: [-25.4, 13, 4, ''], E: [25.4, 13, 4, ''], C: [-16, 21, R, ''], D: [16, 21, R, ''],
   G: [-9.6, 36.6, 4, ''], H: [-19.4, 44, 4, 'kneeler'], I: [9.4, 39, 4, 'usher'], J: [18.4, 40.6, 4, ''],
+  K: [-9, 61, 3, ''], L: [9, 61, 3, ''], // (up by the module: the hill's)
 };
 // Who's in which, for 1, 2, 4 and 8 of you. All of them die in a second once you can hit them: it's getting to where you can. A: runners, so you know what a bubble is. F: they shoot, so keep moving. B: lids, that want one of you in
 // front and one behind. E: fire and Gluttons, so don't stop. C: what he comes down on: lids and runners at once. D: a Chaperone, and nothing hurts the rest till she's gone. What he gets if you're not there first
@@ -48,11 +49,13 @@ export const FAR = 14; // m from where you start, on the bottom, before there's 
 const KIND = { usher: USHER, wisher: WISHER, pall: PALLBEARER, candle: CANDLE, glutton: GLUTTON, chap: CHAPERONE };
 export const HOLD = [8, 5, 5]; // (the bottom, the middle, and behind you) s before any of the ones who shoot does (“at least a few seconds of reprieve for players before flak starts flying”)
 
+// How many of Ghrill's choir there are, for so many of you, and that's how many bubbles: one of them in each, and everybody else who's in there with it (the Groom, Jan 2: “Number of bubbles to pop and choir to kill changes with number of players”)
+export const CHOIR = [3, 3, 4, 4, 5, 5, 6, 6, 6];
 // Which there are, for so many of you. The first of the bottom ones is where Vurst comes down (vurst.js). Behind you, at the end: what's up there, and a couple from the bottom
 export function keysFor(n, hid, many = 4) {
   if (!hid) return [];
   const k = many < 2 ? 0 : many < 4 ? 1 : 2;
-  return n === 0 ? (k ? ['C', 'D', 'B', 'E', 'A', 'F'] : ['C', 'E', 'A']) : n === 1 ? ['G', 'J', 'H', 'I'].slice(0, [2, 3, 4][k]) : ['H', 'J', 'G', 'I', 'C', 'E'].slice(0, [2, 4, 6][k]);
+  return n === 0 ? (k ? ['C', 'D', 'B', 'E', 'A', 'F'] : ['C', 'E', 'A']) : n === 1 ? ['G', 'J', 'H', 'I'].slice(0, [2, 3, 4][k]) : ['I', 'K', 'H', 'L', 'G', 'J'].slice(0, CHOIR[Math.min(8, many)]);
 }
 // So many of each, that add up
 export function sorts(n, many) {
@@ -69,7 +72,7 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const h = world.horde;
   const orbs = keysFor(n, hid, many).map((key) => {
     const [x, z, r] = SPOT[key];
-    const f = dropDome(world, V, [x, z > TIERS[1][2] ? 2 : 0, Z(z)], r, 1.7);
+    const f = dropDome(world, V, [x, z > TIERS[2][2] ? 4 : z > TIERS[1][2] ? 2 : 0, Z(z)], r, 1.7);
     if (f) (f.key = key), there && (doing(f, 'go'), (f.dome = 1));
     return f;
   }).filter(Boolean);
@@ -111,7 +114,7 @@ export function muster(world, V, n, [open, hid], many, there = false) {
   const put = (what, x, y, z, more = {}) => {
     if (what === 'kneeler') {
       const i = spawnHotdog(h, KNEELER, { kind: 'walk', x, y, z: Z(z), yaw: Math.PI, spread: 0 }, true, rand);
-      if (i >= 0) (h.y[i] = y), n === 2 && !more.hid && h.id[i] % 3 === 0 && (h.tgt[i] = 1); // (some of them are after the plug: gunfight.js plugged)
+      if (i >= 0) (h.y[i] = y);
       return;
     }
     const f = add(world, V, KIND[what], x, y, Z(z), more);
