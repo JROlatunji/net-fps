@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { CHECKPOINTS, MAP, setMap } from '../js/level1.js';
 import { BEEHIVE, DESCENT_CP, HIVE, HIVE_CP, HIVE_GATE, PARKED, WAVES } from '../js/beehive.js';
 import { SHIELD, spawnHotdog } from '../js/horde.js';
-import { DOWN } from '../js/beehiveplan.js';
+import { DESKS, DESK_HEIGHT, DOWN, HIVE_NAV } from '../js/beehiveplan.js';
 import { STATION } from '../js/level3.js';
 import { localSession, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
@@ -26,6 +26,12 @@ const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: DT };
   for (let t = 0; t < 1.5; t += DT) s.input(idle);
   assert.equal(w.dir.stage, 'beehive');
   assert.equal(w.checkpoint, HIVE_CP);
+  assert(Object.values(HIVE_NAV).every(Number.isInteger), 'whole cells for the navigation grid');
+  for (const [x, z] of DESKS) {
+    assert(solidAt(x, DESK_HEIGHT - 0.05, z), 'the writing shelf stops shots');
+    assert(!solidAt(x, 1.5, z), 'clear above the shelf');
+  }
+  for (let z = 2; z > -18; z--) assert(!solidAt(0, 0.5, z), 'clear centre aisle');
   assert(w.gates[HIVE_GATE], 'the doors are shut');
   assert(me.c.gun > 0, 'Jamal has his rifle');
   // (the doors are solid, and the wall round them)
@@ -34,7 +40,7 @@ const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: DT };
 }
 
 { // four of you, all bots but one: they shoot them all, it opens, and out you all go
-  const s = localSession({ map: BEEHIVE, char: 'groom', startCp: HIVE_CP });
+  const s = localSession({ seed: Number(process.env.HIVE_SEED ?? 1), map: BEEHIVE, char: 'groom', startCp: HIVE_CP });
   const w = s.world;
   assert.equal(w.dir.stage, 'beehive');
   const bots = new BotTeam(s);

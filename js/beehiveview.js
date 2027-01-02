@@ -19,7 +19,7 @@ import { holdGun } from './party-view.js';
 import { createMix, loadBank } from './mix.js';
 import { V, clamp, mix, some } from './doomkit.js';
 import { TankSounds } from './tank-sound.js';
-import { BENCHES, HIVE, HIVE_GATE, PARKED } from './beehiveplan.js';
+import { DESKS, DESK_WIDTH, DESK_HEIGHT, BENCHES, HIVE, HIVE_GATE, PARKED } from './beehiveplan.js';
 
 const { PI } = Math;
 const H = HIVE;
@@ -114,6 +114,100 @@ export class Hive {
     this.room.visible = this.bay.visible = which === 'hive';
   }
 
+  // Beehive marble, pendant lights and hanging textiles around a fictional
+  // debating floor. Batch the small fittings with the same PS1 materials.
+  fittings() {
+    const b = new Bits(), lit = new Bits(), gold = '#dfa753', oak = '#a06032', dark = '#38221d';
+    const ring = (a, r, y, c) => b.add(new THREE.RingGeometry(a, r, 64, 2).rotateX(-PI / 2).translate(0, y, -2), c);
+    ring(0, 8.8, 0.04, '#16423a');
+    ring(8.8, 9, 0.04, gold);
+    ring(8.35, 8.45, 0.05, '#b6944d');
+    ring(2.5, 2.58, 0.05, gold);
+    ring(2.58, 2.8, 0.05, '#0c2925');
+    // A silver fern woven down the centre.
+    for (let k = 0; k < 12; k++) {
+      const z = -0.24 - k * 0.31, width = 1.2 - 0.8 * (k / 11) ** 3;
+      for (const s of [-1, 1]) b.add(new THREE.PlaneGeometry(width, 0.18).rotateX(-PI / 2)
+        .rotateY(s * 0.48).translate(s * width * 0.46, 0.06, z), '#a0b59a');
+    }
+    for (const [x, z, length] of DESKS) {
+      const s = Math.sign(x), h = DESK_HEIGHT;
+      const part = (u, w, y, top, v, d, color) => b.box(x + s * u - w/2, x + s * u + w/2, y, top, z + v - d/2, z + v + d/2, color);
+      part(-0.42, 0.66, 0, h - 0.1, 0, length, oak);
+      part(-0.42, 0.81, h - 0.1, h, 0, length, '#e2ad68');
+      part(0, DESK_WIDTH, 0.07, 0.18, 0, length, dark);
+      const n = Math.round(length);
+      for (let j = 0; j < n; j++) {
+        const v = length * ((j + 0.5) / n - 0.5);
+        part(-0.76, 0.04, 0.28, 0.86, v, 0.79, '#70391e');
+        part(-0.79, 0.04, 0.33, 0.81, v, 0.69, '#965328');
+        part(0.37, 0.7, 0.18, 0.46, v, 0.76, '#123434');
+        part(0.37, 0.7, 0.46, 0.54, v, 0.74, '#267975');
+        part(0.73, 0.16, 0.48, h, v, 0.74, '#206460');
+        part(0.73, 0.18, h, h+0.035, v, 0.76, gold);
+        part(-0.36, 0.34, h, h+0.018, v, 0.26, '#fff1ce');
+        part(-0.75, 0.1, h, h+0.12, v-0.29, 0.12, dark);
+        b.bar(V(x-s*0.75,h+0.12,z+v-0.29), V(x-s*0.5,h+0.31,z+v-0.29), 0.023, dark);
+      }
+    }
+    // Faceted landscape tapestry, with light and shade on alternating pleats.
+    const tapestry = this.keep(pixelTexture(128, c => {
+      for (let x = 0; x < 128; x++) {
+        const hill = Math.sin(x/15)*18 + Math.abs(x-64)*0.27;
+        for (const [y, color] of [[0,'#183843'],[17+hill,'#33767c'],[44-hill/2,'#edac50'],
+          [50-hill/2,'#c46437'],[71+hill,'#204859'],[99+Math.cos(x/9)*14,'#0b292f']]) {
+          c.fillStyle = color; c.fillRect(x,Math.floor(y),1,128);
+        }
+        c.fillStyle = x%4 ? '#fff2' : '#0007'; c.fillRect(x,0,1,128);
+      }
+    }));
+    const cloth = this.keep(this.game.lambert({map:tapestry, side:THREE.DoubleSide}));
+    for (const side of [-1,1]) {
+      for (const a of [0.84, 2.36]) {
+        const g = new THREE.CylinderGeometry(18.7,18.7,4.4,28,1,true,PI-side*a-0.52,1.04).translate(0,3.4,0);
+        this.room.add(new THREE.Mesh(this.keep(g), cloth));
+      }
+    }
+    for (let k=0;k<32;k++) {
+      const a=k*PI/16, sin=Math.sin(a), cos=-Math.cos(a);
+      if (Math.abs(sin)<0.21 || Math.abs(cos)<0.15) continue;
+      const block = (r,y,w,h,d,c) => b.add(new THREE.BoxGeometry(w,h,d).rotateY(-a).translate(sin*r,y,cos*r),c);
+      block(18.45,3.2,0.42,6.4,0.56,'#ddd0ad');
+      for (const y of [0.3,1.12,5.73,6.22]) block(18.43,y,3.66,0.13,0.38,gold);
+    }
+    // A luminous segmented glass ceiling, shattered over the impact.
+    for (let k=0;k<40;k++) {
+      const a=k*PI/20, sin=Math.sin(a), cos=-Math.cos(a);
+      const radius = cos>0.75 ? 16 : 0.5;
+      b.bar(V(sin*radius,6.28,cos*radius), V(sin*19,6.28,cos*19),0.075,'#604934');
+      for (const r of [5,10,15]) {
+        const x=sin*r,z=cos*r;
+        if (Math.hypot(x,z-9)<7.4) continue;
+        if (r===15 && k%4===2) {
+          b.bar(V(x,4.4,z),V(x,6.4,z),0.048,dark);
+          for (const y of [4.42,4.84,5.26]) {
+            lit.add(new THREE.CylinderGeometry(0.48,0.35,0.23,12).translate(x,y,z),'#ffe3a0');
+            b.add(new THREE.CylinderGeometry(0.36,0.37,0.17,12).translate(x,y+0.2,z),dark);
+          }
+        }
+        lit.add(new THREE.RingGeometry(r-1.05,r+1.05,3,1,a+0.012,PI/20-0.024)
+          .rotateX(-PI/2).rotateY(PI/2).translate(0,6.35,0),r===10?'#948271':'#c8b59b');
+      }
+    }
+    b.box(-3.7,3.7,4.34,6.39,-18.98,-18.44,dark);
+    for (const y of [4.4,6.24]) b.box(-3.75,3.75,y,y+0.1,-18.5,-18.35,gold);
+    const sign = this.keep(pixelTexture(128,c=>{
+      c.fillStyle='#ffedbd'; c.font='bold 19px sans-serif'; c.textAlign='center';
+      c.fillText('PĀREMATA',64,68);
+    }));
+    this.room.add(new THREE.Mesh(this.keep(new THREE.PlaneGeometry(6,6).translate(0,5.42,-18.3)),
+      this.keep(new THREE.MeshBasicMaterial({map:sign,alphaTest:0.5}))));
+    this.signal = this.keep(new THREE.MeshBasicMaterial());
+    const bars = new Bits();
+    for (const s of [-1,1]) bars.box(s*3.4-0.06,s*3.4+0.06,0.3,4.3,-18.8,-18.67,'#ffffff');
+    this.room.add(bars.mesh(this.signal),b.mesh(this.paint),lit.mesh(this.glow));
+  }
+
   // --- Its ground floor: round, and panelled ---
   hall() {
     const { r, high, thick } = H;
@@ -133,9 +227,7 @@ export class Hive {
     const floor = this.keep(new THREE.RingGeometry(0, r + thick, 48, 9).rotateX(-PI / 2));
     const f = new THREE.Mesh(floor, floorM);
     f.position.y = 0.01, this.room.add(f);
-    // a great round rug, where you come to
-    const rug = new Bits().add(new THREE.RingGeometry(3.5, 8.2, 40, 3).rotateX(-PI / 2).translate(0, 0.05, -2), '#5a1f24').add(new THREE.RingGeometry(8.2, 8.6, 40).rotateX(-PI / 2).translate(0, 0.05, -2), '#c9a34c').add(new THREE.RingGeometry(0, 3.5, 40, 2).rotateX(-PI / 2).translate(0, 0.05, -2), '#7a2a30');
-    this.room.add(rug.mesh(this.paint));
+    this.fittings();
     // the wall, all the way round but where the doors and the corridors are
     const open = [[0, Math.asin((H.door + 0.6) / r)], [PI / 2, Math.asin((H.side + 0.6) / r)], [-PI / 2, Math.asin((H.side + 0.6) / r)]];
     const arcs = [];
@@ -158,15 +250,10 @@ export class Hive {
     const lid = this.keep(new THREE.ShapeGeometry(sky, 48).rotateX(PI / 2).translate(0, high, 0));
     this.room.add(new THREE.Mesh(lid, this.keep(this.game.lambert({ color: 0xe6dcc6, side: THREE.DoubleSide }))));
     const b = new Bits();
-    // (the ring of lights in it, and what's over the doors)
-    for (let k = 0; k < 24; k++) { const a = (k / 24) * PI * 2; b.box(Math.sin(a) * 15 - 0.4, Math.sin(a) * 15 + 0.4, high - 0.06, high - 0.02, -Math.cos(a) * 15 - 0.4, -Math.cos(a) * 15 + 0.4, '#fff1d0'); }
-    const lit = new Bits();
-    for (let k = 0; k < 24; k++) { if (k % 5 === 2) continue; const a = (k / 24) * PI * 2; lit.box(Math.sin(a) * 15 - 0.32, Math.sin(a) * 15 + 0.32, high - 0.07, high - 0.05, -Math.cos(a) * 15 - 0.32, -Math.cos(a) * 15 + 0.32, '#ffe9b8'); }
-    this.room.add(lit.mesh(this.glow));
     // the pillars, with the two the rocket took out lying about
     for (let k = 0; k < H.pillars; k++) {
       const a = (k / H.pillars) * PI * 2 + PI / H.pillars, [x, z] = [Math.sin(a) * H.ring, -Math.cos(a) * H.ring];
-      if (z > 3 && Math.abs(x) < 6) { b.add(new THREE.CylinderGeometry(H.pillar, H.pillar, 5, 10).rotateZ(PI / 2 - 0.2).rotateY(a).translate(x * 0.8, 0.7, z - 1.5), '#c8bfad'); continue; }
+      if (z > 3 && Math.abs(x) < 6) { b.add(new THREE.CylinderGeometry(H.pillar, H.pillar, 5, 10).rotateZ(PI / 2 - 0.2).rotateY(a).translate(x * 1.46, 0.45, z + 0.4), '#c8bfad'); continue; }
       b.add(new THREE.CylinderGeometry(H.pillar, H.pillar * 1.1, high, 12).translate(x, high / 2, z), '#cfc6b2').add(new THREE.CylinderGeometry(H.pillar * 1.35, H.pillar * 1.35, 0.3, 12).translate(x, 0.15, z), '#9c917d').add(new THREE.CylinderGeometry(H.pillar * 1.3, H.pillar * 1.1, 0.35, 12).translate(x, high - 0.18, z), '#9c917d');
     }
     // the corridors: panelled, and what's come down at the end of each
@@ -181,15 +268,8 @@ export class Hive {
       const [x, z] = [Math.sin(a) * 16.6, -Math.cos(a) * 16.6];
       b.add(new THREE.BoxGeometry(3.2, 0.5, 0.8).rotateY(-a).translate(x, 0.45, z), '#4a2c16').add(new THREE.BoxGeometry(3.2, 0.7, 0.12).rotateY(-a).translate(x + Math.sin(a) * 0.4, 0.9, z - Math.cos(a) * 0.4), '#4a2c16');
     }
-    b.add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateZ(PI / 2).rotateY(0.6).translate(-6.5, 1.3, 2.5), '#5c3a20').add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateY(-0.3).translate(7.2, 0.55, -4), '#5c3a20');
+    b.add(new THREE.BoxGeometry(2.6, 1.1, 1.2).rotateZ(PI / 2).rotateY(0.6).translate(-6.5, 1.3, 2.5), '#5c3a20');
     for (let k = 0; k < 120; k++) { const [x, z] = [(some(k, 7) - 0.5) * 30, (some(k, 8) - 0.5) * 30]; if (Math.hypot(x, z) < r - 1) b.add(new THREE.PlaneGeometry(0.21, 0.3).rotateX(-PI / 2).rotateY(some(k, 9) * 6).translate(x, 0.08 + 0.004 * (k % 5), z), '#f1ece0'); }
-    // frames on the walls (nobody in them: they've come off, or they're black with smoke)
-    for (let k = 0; k < 10; k++) {
-      const a = PI * 0.22 + (k / 9) * PI * 1.56;
-      if (Math.abs(a - PI / 2) < 0.25 || Math.abs(a - PI * 1.5) < 0.25) continue;
-      const [x, z] = [Math.sin(a) * (r - 0.08), -Math.cos(a) * (r - 0.08)];
-      b.add(new THREE.BoxGeometry(1.5, 1.9, 0.08).rotateY(-a).translate(x, 3, z), '#c9a34c').add(new THREE.BoxGeometry(1.25, 1.6, 0.1).rotateY(-a).translate(x * 0.998, 3, z * 0.998), k % 3 ? '#20150f' : '#3b3430');
-    }
     this.room.add(b.mesh(this.paint));
     // up through the hole: the floors above, broken off, with the fire's smoke going up through them
     const up = new Bits();
@@ -215,15 +295,57 @@ export class Hive {
     ship.add(body);
     const k = 23 / size.y;
     // (upside down: its engines are up out of the ceiling, and it's gone into the floor nose first, leaning back into the room)
-    ship.scale.setScalar(k), ship.rotation.set(PI - 0.62, 0.2, 0), ship.position.set(0.4, 18.2, 4.6);
+    ship.scale.setScalar(k), ship.rotation.set(PI - 0.44, 0.2, 0), ship.position.set(0.4, 18.2, 4.6);
     this.room.add(ship);
     // what it's torn up, round where it went in
     const b = new Bits();
+    // Buckled skin and exposed, glowing seams, in the rocket's own coordinates.
+    const skin = new Bits(), heat = new Bits();
+    for (let k = 0; k < 14; k++) {
+      const a = k * PI / 7, length = 1 + some(k, 21) * 3;
+      const patch = (bits, radius, y, w, h, tilt, color) => bits.add(
+        new THREE.BoxGeometry(w,h,0.18).rotateX(tilt).translate(0,y,radius).rotateY(a),color);
+      patch(skin, 2.89, 28, 1.24, 2.9, 0, '#282329');
+      patch(heat, 3.02, 27.4, 0.91, 0.14, 0, '#ff641c');
+      patch(skin, 3.1, 28.4, 1.06, length, 0.4, k%3 ? '#81736a' : '#ad4031');
+      patch(skin, 3.34, 25.1, 0.34, 2.3, -0.29, '#545055');
+    }
+    ship.add(skin.mesh(this.paint),heat.mesh(this.glow));
+    // Torn ceiling slab, reinforcement and hanging wires around the breach.
+    const edge = (n, dy, offset=0) => {
+      const a = n * PI / 9, r = H.hole.r * (0.82 + 0.3 * some(n%18,3)) + offset;
+      return V(Math.cos(a)*r,H.high+dy,H.hole.z+Math.sin(a)*r);
+    };
+    const sparks = new Bits();
+    for (let k = 0; k < 18; k++) {
+      const p = edge(k,0), q = edge(k+1,0);
+      b.bar(p,q,0.34,k%2 ? '#615044' : '#423636');
+      b.bar(edge(k,0,0.6),edge(k,-0.45,-0.9),0.065,'#41332d');
+      if (k%3 !== 1) continue;
+      const bend = edge(k,-1.15,-0.55), end = edge(k,-1.6-some(k,23),-0.4);
+      b.bar(p,bend,0.046,'#161519').bar(bend,end,0.046,'#161519');
+      for (let j=0;j<7;j++) {
+        const tip = end.clone().add(V(some(j,12)-0.5,-some(j,k),some(j,13)-0.5));
+        sparks.bar(tip,tip.clone().add(V(0.03,-0.1,0)),0.017,j%2?'#ff7323':'#ffec99');
+      }
+    }
+    this.room.add(sparks.mesh(this.glow));
+    // Cracks run beyond the slabs but stay flush with the floor.
+    for (let i=0;i<13;i++) {
+      const angle = PI + i*PI/12;
+      let p = V(3*Math.cos(angle),0.07,13.5+3*Math.sin(angle));
+      for (let j=0;j<5;j++) {
+        const a = angle + some(i,j)-0.5;
+        const q = p.clone().add(V(1.26*Math.cos(a),0,1.26*Math.sin(a)));
+        b.bar(p,q,0.085-j*0.016,'#30241f');
+        p=q;
+      }
+    }
     for (let n = 0; n < 40; n++) { const a = some(n, 11) * PI * 2, d = 3 + 4 * some(n, 12); b.add(new THREE.BoxGeometry(0.6 + 1.6 * some(n, 13), 0.2 + 0.5 * some(n, 14), 0.5 + 1.4 * some(n, 15)).rotateY(a * 3).rotateX(some(n, 16) - 0.5).translate(Math.cos(a) * d, 0.2, 13.5 + Math.sin(a) * d * 0.8), n % 3 ? '#8f8573' : '#3c3631'); }
     b.add(new THREE.CylinderGeometry(4.6, 5.4, 0.5, 20).translate(0, 0.05, 13.5), '#2b2521');
     this.room.add(b.mesh(this.paint));
     // fire, round the front of it and in bits of it about the room
-    this.flames = [[0, 0, 11.4, 3.2, 5], [-2.6, 0, 14.6, 2, 3.4], [2.8, 0, 13.2, 1.8, 3], [-8.2, 0, 9, 1.1, 1.9], [9.4, 1, 6, 0.9, 1.6], [-5.4, 0, -9.5, 0.8, 1.4], [0.4, 17, 4, 2.4, 5]].map(([x, y, z, w, h], k) => {
+    this.flames = [[-1.4, 0, 10.2, 2.2, 3.4], [-2.6, 0, 14.6, 2, 3.4], [2.8, 0, 13.2, 1.8, 3], [-8.2, 0, 9, 1.1, 1.9], [9.4, 1, 6, 0.9, 1.6], [-5.4, 0, -9.5, 0.8, 1.4], [0.4, 17, 4, 2.4, 5]].map(([x, y, z, w, h], k) => {
       const m = new THREE.Mesh(CARD, this.keep(new THREE.ShaderMaterial({ ...FLAME, fog: false, uniforms: { T: this.u.T, burn: { value: 1 }, id: { value: some(k, 17) } } })));
       m.position.set(x, y, z), m.scale.set(w * 0.8, h, 1), (m.frustumCulled = false), this.room.add(m);
       return m;
@@ -295,11 +417,12 @@ export class Hive {
     if (inside) this.show('hive'), this.descent.backdrop(time); // (it's all still burning, out there)
     this.room.visible = inside;
     this.u.T.value = time;
-    for (const [n, m] of this.flames.entries()) m.scale.y = [5, 3.4, 3, 1.9, 1.6, 1.4, 5][n] * (0.85 + 0.15 * Math.sin(time * 5.3 + n * 2) + 0.08 * Math.sin(time * 13 + n));
+    for (const [n, m] of this.flames.entries()) m.scale.y = [3.4, 3.4, 3, 1.9, 1.6, 1.4, 5][n] * (0.85 + 0.15 * Math.sin(time * 5.3 + n * 2) + 0.08 * Math.sin(time * 13 + n));
     const f = 0.85 + 0.15 * Math.sin(time * 9.1) * Math.sin(time * 3.3);
     this.lights[0].intensity = inside ? 26 * f : 0, (this.lights[1].intensity = inside ? 6 * f : 0), (this.lights[2].intensity = inside ? 9 : 0), (this.lights[3].intensity = inside ? 0.7 : 0);
     // (the doors: shut, and then they slide away either side)
     const open = !this.gateOn?.(HIVE_GATE) && d.bh?.o > 0;
+    this.signal.color.set(open ? 0x54ffb2 : 0xff5327);
     this.doors += ((open ? 1 : 0) - this.doors) * Math.min(1, dt * 1.6);
     for (const g of this.leaves) g.position.x = g.userData.s * ((H.door - 0.05) / 2 + this.doors * (H.door - 0.3));
     // (the tanks, getting on with it: looking about, and now and then a roar at the doors)

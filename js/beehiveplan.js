@@ -18,15 +18,24 @@ export const HIVE = {
   pillars: 10, // in a ring,
   ring: 11.5, // this far out,
   pillar: 0.8, // this thick (half)
-  wreck: { x0: -3.6, x1: 3.6, z0: 5.5, z1: 19, high: 4.2 }, // what's solid of the rocket, where it lies
+  wreck: { x0: -3.6, x1: 3.6, z0: 8.4, z1: 19, high: 4.2 }, // what's solid of the rocket, where it lies
   hole: { x: 0, z: 9, r: 5.5 }, // where it came through the ceiling
   // outside: the forecourt, down to where the tanks are, and no further
   yard: { x0: -13, x1: 24, z0: -64, z1: -19 }, // (between Codex's railway station and the offices)
   tanks: -43, // the line they're in
 };
 export const HIVE_BOUNDS = [HIVE.yard.x0 - 2, HIVE.yard.x1 + 2, HIVE.yard.z0 - 2, HIVE.r + HIVE.thick + 3];
-export const HIVE_NAV = { minX: -(HIVE.r + HIVE.hall + 2), maxX: HIVE.r + HIVE.hall + 2, minZ: HIVE.yard.z0 - 2, maxZ: HIVE.r + HIVE.thick + 2 };
+// nav.js indexes one-metre cells by row. Fractional widths strand enemies behind furniture.
+const navRadius = Math.ceil(HIVE.r + HIVE.hall + 2);
+export const HIVE_NAV = { minX: -navRadius, maxX: navRadius, minZ: HIVE.yard.z0 - 2, maxZ: Math.ceil(HIVE.r + HIVE.thick + 2) };
 export const HIVE_GATE = 'hiveDoor'; // (the front doors, shut till it's over: level1.js GATE_NAMES)
+
+// Split banks leave a clear run down the carpet and cross aisles on both sides.
+// [centre x, centre z, length along z]. The seats and writing shelf share a footprint.
+export const DESKS = [[-5, -6, 4], [-5, 0, 3], [5, -8, 3], [5, -3, 3],
+  [-9, -3, 4], [9, -4, 4]];
+export const DESK_WIDTH = 1.65;
+export const DESK_HEIGHT = 1.08;
 
 // Everything solid: the wall round it, in blocks (the round one you see's beehiveview.js's); its pillars; the rocket; the corridors; the front doors; and round the forecourt
 export function layBeehive({ box }) {
@@ -48,7 +57,9 @@ export function layBeehive({ box }) {
   }
   box('hive', wreck.x0, wreck.x1, 0, wreck.high, wreck.z0, wreck.z1);
   // the desks (one on its end), the benches, and the tanks outside
-  box('hive', -7.2, -5.8, 0, 2.6, 1.8, 3.2), box('hive', 5.9, 8.5, 0, 1.1, -4.8, -3.2);
+  box('hive', -7.2, -5.8, 0, 2.6, 1.8, 3.2);
+  for (const [x, z, length] of DESKS)
+    box('hive', x - DESK_WIDTH / 2, x + DESK_WIDTH / 2, 0, DESK_HEIGHT, z - length / 2, z + length / 2);
   for (const a of BENCHES) { const [x, z] = [Math.sin(a) * 16.6, -Math.cos(a) * 16.6]; box('hive', x - 1.2, x + 1.2, 0, 0.8, z - 1.2, z + 1.2); }
   for (const [x, z] of PARKED) box('yard', x - 1.4, x + 1.4, 0, 3, z - 2.4, z + 2.4);
   // the corridors, either side: walls, and what's come down at the end of each
