@@ -11,7 +11,7 @@ import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
 import { balanceFor, easeOf } from './cakebalance.js';
 import { DARK, SAYS, lasts } from './doomed.js';
-import { W } from './homeward.js';
+import { SAYS as HOME, W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 import { comeOut, muster, trickle, waves } from './ranks.js';
 import { postFor, tied } from './gaze.js';
@@ -224,6 +224,8 @@ function win(world, V) {
   V.f.all.clear();
   for (const p of world.players.values()) if (p.c.down) world.events.push({ k: 'heal', p: p.id, up: 1 }), Object.assign(p.c, { down: 0, held: null, hp: p.c.maxHp }), (p.revive = 0);
 }
+// (and Grace, all the way home: decks.js, every tick of it)
+export const homeward = (world, V) => { while (HOME[V.home ?? 0]?.[0] <= V.t) says(world, HOME[V.home ?? 0][1]), (V.home = (V.home ?? 0) + 1); };
 
 export { guard as guardFive };
 export function fiveEvent(world, V, e) {
