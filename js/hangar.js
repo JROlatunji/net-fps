@@ -269,8 +269,7 @@ export function hangar({ course = PROVING, game, renderer, ps1, camera, signal, 
   ui.innerHTML = `<div class="touch-look"></div><div class="touch-move"></div><div class="stick-base"><div class="stick-knob"></div></div>
     <div class="sight"><i></i></div>
     ${IS_TOUCH ? '<button data-jump>Jump</button><button data-hold="fire">Fire</button><button data-hold="brake">Brake</button><button data-roar>Roar</button><button data-out>Out</button>' : ''}
-    ${alone ? `<button data-leave>‹ Menu</button>${course.along ? '' : '<button data-go>Play</button>'}` : ''}
-    ${course.credit ? `<small class="credit">${course.credit}</small>` : ''}`;
+    ${alone ? `<button data-leave>‹ Menu</button>${course.along ? '' : '<button data-go>Play</button>'}` : ''}`;
   document.body.append(ui);
   const stick = Object.assign(Object.create(TouchControls.prototype), { el: ui, base: ui.querySelector('.stick-base'), knob: ui.querySelector('.stick-knob'), move: { x: 0, y: 0 }, stickId: null, lookIds: new Map(), held: {} });
   if (IS_TOUCH) stick.bindStick(ui.querySelector('.touch-move'));

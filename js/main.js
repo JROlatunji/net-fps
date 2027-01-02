@@ -201,6 +201,8 @@ function showStarts() {
     if (level.level4) {
       const notes = Object.assign(document.createElement('p'), { className: 'field-hint',
         textContent: 'Draft playtest · Solo starts at your selection. Co-op starts in the white room, or on the road from Wellington if that’s picked. Bots fill empty seats.' });
+      // (the harbour road's adapted from theirs, and has to say so somewhere: not on the screen while you're driving, his)
+      notes.append(' Harbour road adapted from ', Object.assign(document.createElement('a'), { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener', textContent: '© OpenStreetMap contributors' }), '.');
       return [h, row, notes];
     }
     return [h, row];

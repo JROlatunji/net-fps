@@ -119,5 +119,4 @@ export const HARBOUR = {
     for (const m of scene.children) if (!had.has(m)) kept(m.geometry), kept(m.material), m.material.map && kept(m.material.map);
     return { near: 0.24, far: 4200, fine: true, sun: [-0.65, 0.5, -0.8], frame: (camera) => sky.position.copy(camera.position) };
   },
-  credit: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Road © OpenStreetMap contributors</a>',
 };
