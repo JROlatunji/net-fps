@@ -5,7 +5,7 @@
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { flying } from './feral.js';
 import { rayWall } from './geo.js';
-import { ELEMENT, element, footOf, lidded, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, where their light is, and what three of the guns do)
+import { footOf, lidded, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, and where their light is)
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
 export const ARMING = 6; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
@@ -122,10 +122,7 @@ function shoot(world, p, input) {
     const dmg = KINDS[h.kind[i]].hp > 500 ? heavy(a) : G.hp[a.pellets > 1 ? 2 : a.rate < 5 ? 1 : 0] * (crit ? G.crit : 1);
     // (once it's leapt there's no stopping it, short of killing it)
     const [halt, shove] = h.kind[i] !== KNEELER ? [G.stagger, G.knock] : flying(h, id) ? [0, 0] : [G.reel, G.knock];
-    const what = V && ELEMENT[a.who];
-    if (V) V.f.last = { by: p.id, crit, gun: what };
-    // (killed by its light, with one of those: it happens to it. Mustard, and it's not dead at all: it's yours)
-    if (what && crit && dmg >= h.hp[i] && !(V.f.all.get(id)?.shell > 0) && KINDS[h.kind[i]].hp < 500 && element(world, V, i, p.id, what)) { to.push([...at, 2, id, Math.round(dmg), 1]); c.kills++, world.kills++; continue; }
+    if (V) V.f.last = { by: p.id, crit };
     if (V) V.f.nope = 0;
     const dead = damageHotdog(h, i, dmg, m.x, m.z, halt, shove, world.events, p.id, 'gun', world.time);
     if (dead) c.kills++, world.kills++;

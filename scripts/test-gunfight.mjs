@@ -200,19 +200,15 @@ const TESTS = {
     g.V.f.last = { by: 'p0', crit: true }, damageHotdog(g.h, g.i(f), 20, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0);
     assert.equal(f.do, 'reel'), g.run(2.2), assert.equal(g.P(0).c.hp, hp);
   },
-  // mustard, and it's yours; the concoction, and whoever's stood in it melts; pink champagne, and it takes its friends with it. None of them does anything to you
+  // nobody's gun does anything but shoot (his, Jan 2): kill one by its light, and it's dead, whoever you are, and that's all; nobody changes sides, and it's nothing to whoever's next to it
   elements() {
-    for (const [who, check] of [['caterer', (g, f) => (assert.ok(f.ally > 0 && g.i(f) >= 0), g.run(P.mustard + 0.5), assert.equal(g.i(f), -1))], ['bartender', (g, f, o) => (assert.equal(g.V.f.goo.length, 1), g.run(1.5), assert.equal(g.i(o), -1))], ['bestman', (g, f, o) => assert.equal(g.i(o), -1)]]) {
+    for (const who of ['groom', 'caterer', 'bartender', 'bestman']) {
       const g = game([who], 'bottom');
       g.at(0, 0, 0, 3);
-      const f = g.put(SPACER, 0, 0, 10, { hat: 0 });
-      const o = g.put(SPACER, 1, 0, 10.6, { hat: 0 });
+      const f = g.put(USHER, 0, 0, 10), o = g.put(USHER, 1, 0, 10.6);
       hold(g, f), hold(g, o), (g.h.hp[g.i(f)] = 5), g.run(0.05);
-      const { hp } = g.P(0).c;
-      const l = g.light(f);
-      g.shoot(0, l.slice(0, 3), 0.1);
-      assert.ok(g.what(who === 'caterer' ? 'mustard' : who === 'bartender' ? 'goo' : 'cork').length, who);
-      check(g, f, o), assert.equal(g.P(0).c.hp, hp, who + ': not you');
+      const was = g.h.hp[g.i(o)];
+      g.shoot(0, g.light(f).slice(0, 3), 0.1), g.run(0.3), assert.equal(g.i(f), -1, who), assert.ok(!g.h.side.some(Boolean)), assert.ok(g.h.hp[g.i(o)] >= was - 34 * 1.65 * 3, `${who}: nor to the next one`);
     }
   },
   // kill one of the Couple, and the other's lost it

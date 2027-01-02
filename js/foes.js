@@ -8,7 +8,7 @@
 //   Watcher     the heart of a bubble (veilorb.js). Nothing gets in, or out, but you do
 //   the Couple  hand in hand. Kill one, and the other snaps
 // All of the numbers are Claude's, NOT approved.
-import { CANDLE, CHAPERONE, CHASING, COUPLE, GLUTTON, KINDS, WISHER, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER, damageHotdog, removeHotdog, spawnHotdog, turnHotdog } from './horde.js';
+import { CANDLE, CHAPERONE, CHASING, COUPLE, GLUTTON, KINDS, WISHER, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
 import { clearLine, groundUnder, rayWall, solidAt } from './geo.js';
 import { nextStep } from './nav.js';
 import { ISLES, SPOTS, WRECKS, Z, edge, settle, shift } from './tiers.js';
@@ -27,14 +27,12 @@ export const P = {
   bud: { fuse: 0.95, r: 2.9, dmg: 55 },
   ball: { r: 2.4 },
   reel: 1.15,
-  mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
 export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again', 'eat', 'lock'];
 export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048, hid: 4096, tied: 16384 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple', [CHAPERONE]: 'chaperone', [CANDLE]: 'candle', [WISHER]: 'wisher' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
-export const ELEMENT = { caterer: 'mustard', bartender: 'goo', bestman: 'cork' };
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -56,7 +54,7 @@ const SOFT = [0.48, 0.48, 0.75, 0.82, 0.85];
 export const ouch = (world, p, dmg, x, z, sure = true) => world.hurt(p, Math.max(1, Math.round(dmg * SOFT[Math.min(4, world.players.size)])), x, z, sure);
 
 const TOUGH = (n) => 0.85 + 0.25 * Math.max(1, n);
-export const newFoes = () => ({ all: new Map(), shots: [], n: 0, goo: [], booms: [], last: null });
+export const newFoes = () => ({ all: new Map(), shots: [], n: 0, booms: [], last: null });
 
 // One more of them
 export function add(world, V, kind, x, y, z, more = {}) {
@@ -168,7 +166,7 @@ export function guard(world, V, id, dmg, by, cause) {
   if (f.shell > 0) {
     f.shell -= dmg;
     if (f.shell > 0) return say(world, 'crack', { id }), 0;
-    burstShell(world, V, f, i, by, last?.gun);
+    burstShell(world, V, f, i, by);
     return 0;
   }
   if (f.kind === SPACER && crit && f.hat && h.hp[i] > dmg * 0.5) return offHat(world, V, f), dmg * 0.5;
@@ -178,45 +176,18 @@ export function guard(world, V, id, dmg, by, cause) {
   f.sore = world.time;
   return dmg;
 }
-export function burstShell(world, V, f, i, by, gun) {
+export function burstShell(world, V, f, i, by) {
   const h = world.horde;
   f.shell = 0;
   doing(f, 'reel', P.reel);
   say(world, 'shell', { id: f.id, x: r1(h.x[i]), y: r1(h.y[i]), z: r1(h.z[i]) });
   boom(world, V, h.x[i], h.y[i], h.z[i], 2.6, { them: 40, by, cause: 'boom', not: f.id });
-  if (gun) element(world, V, i, by, gun, true);
 }
 export function offHat(world, V, f) {
   if (!f.hat || f.do === 'stuck') return;
   f.hat = 0;
   if (f.do !== 'out') doing(f, 'grope', P.frank.grope * (0.8 + 0.5 * world.rand()));
   say(world, 'hat', { id: f.id });
-}
-
-// --- Mustard, the concoction and pink champagne. shell: it was a shell that went, and not one of them. True if that's instead of dying ---
-export function element(world, V, i, by, what, shell = false) {
-  const h = world.horde;
-  const kind = h.kind[i];
-  const f = V.f.all.get(h.id[i]);
-  const at = { id: h.id[i], x: r1(h.x[i]), y: r1(h.y[i]), z: r1(h.z[i]) };
-  if (what === 'mustard') {
-    if (!f) return kind === KNEELER && turnHotdog(h, [i], by, world.events, world.time, P.mustard) >= 0;
-    if (kind === COUPLE) return (f.row = 4), say(world, 'mustard', at), true;
-    if (![SPACER, USHER, PALLBEARER].includes(kind)) return false;
-    (f.ally = P.mustard), (h.side[i] = by), (h.soak[i] = 2), (h.pois[i] = 1), (h.hp[i] = KINDS[kind].hp), (f.shell = 0), doing(f, 'go');
-    say(world, 'mustard', at);
-    return true;
-  }
-  if (what === 'goo') {
-    if (V.f.goo.length > 7) V.f.goo.shift();
-    V.f.goo.push({ id: ++V.f.n, x: h.x[i], y: groundUnder(h.x[i], h.z[i], h.y[i] + 0.6), z: h.z[i], t: P.goo.t, by });
-    say(world, 'goo', at);
-  } else {
-    say(world, 'cork', at);
-    boom(world, V, h.x[i], h.y[i], h.z[i], P.cork.r, { them: P.cork.dmg, by, cause: 'boom', not: h.id[i], throw: 7 });
-  }
-  void shell;
-  return false;
 }
 
 // Something's gone off. you, them: what it does to each in the middle of it
@@ -284,7 +255,7 @@ export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {
 }
 
 // --- Getting about ---
-// Who it's after: the nearest of you; or, once it's got mustard on it, the nearest of them
+// Who it's after: the nearest of you. (ally: one that's on your side, and it's after the nearest of them. Nobody is, now: it was mustard did that, and it went on Jan 2)
 export function prey(world, V, f, i, up) {
   const h = world.horde;
   if (f.ally) {
@@ -449,14 +420,6 @@ export function stepFoes(world, V, dt, up) {
   stepRites(world, V, dt);
   for (const b of F.booms) if ((b.t -= dt) <= 0) (b.done = true), say(world, 'gluttonous', { id: b.id, x: r1(b.x), y: r1(b.y), z: r1(b.z) }), boom(world, V, b.x, b.y, b.z, P.glut.r, { them: P.glut.them, by: b.by }), boom(world, V, b.x, b.y, b.z, P.glut.near2, { you: P.glut.you });
   F.booms = F.booms.filter((b) => !b.done);
-  for (const g of F.goo) {
-    g.t -= dt;
-    for (let i = 0; i < h.used; i++) if (h.on[i] && !h.side[i] && Math.hypot(h.x[i] - g.x, h.z[i] - g.z) < P.goo.r && Math.abs(h.y[i] - g.y) < 1.2) {
-      const boss = KINDS[h.kind[i]].hp > 500;
-      if (damageHotdog(h, i, P.goo.dps * (boss ? 0.3 : 1) * dt, h.x[i], h.z[i] + 0.01, 0, 0, world.events, g.by, 'goo', world.time)) say(world, 'melt', { id: h.id[i] });
-    }
-  }
-  F.goo = F.goo.filter((g) => g.t > 0);
 }
 
 // Who's in a bubble with them: and once there's been somebody for a moment, they know about it
@@ -793,6 +756,5 @@ export function packFoes(V) {
   return {
     fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (tied(V, f) ? FLAG.tied : 0) + (warded(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
     sh: F.shots.map((b) => [b.id, b.k, ...b.p.map(r1), b.land ? 1 : 0]),
-    ...(F.goo.length ? { go: F.goo.map((g) => [g.id, r1(g.x), r1(g.y), r1(g.z), r1(g.t)]) } : {}),
   };
 }

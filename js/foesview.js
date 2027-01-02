@@ -1,5 +1,5 @@
 // Everybody in level 3's last fight as a gunfight, drawn (docs/level-3-gunfight.md). foes.js and bosses.js have what they do; this has what you see and hear of it: them, moving (troupe.js, foeposes.js; the Franks are spacefranks.js),
-// what they throw, the bubbles (veilorb.js), the icing shells, and mustard, the concoction and pink champagne. decksview.js has it, and still draws the crowd on all fours. One colour each: pale blue and white's them, and
+// what they throw, the bubbles (veilorb.js), and the icing shells. decksview.js has it, and still draws the crowd on all fours. One colour each: pale blue and white's them, and
 // so's what's coming at you (it was orange till Dec 29); orange is only what's marked on the deck. The look and the sounds are Claude's, NOT approved.
 import * as THREE from 'three';
 import { B, BOSSES } from './bosses.js';
@@ -24,9 +24,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const some = (n) => (((Math.sin(n * 127.1) * 43758.5453) % 1) + 1) % 1;
 export const HOT = 0x55c4ff; // what's coming at you: the same light as they've got (the Groom, Dec 29: “Instead of orange bullets they need to be the same ethereal color we've been using this whole time”)
-export const PINK = 0xff5fb4; // champagne
 export const YELLOW = 0xffd21e; // mustard
-export const GREEN = 0x9dff3a; // the concoction (goo.js)
 const MANY = { usher: 84, pallbearer: 36, lid: 48, glutton: 16, soloist: 9, watcher: 9, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 5, candle: 20, wisher: 34 };
 const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
 const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
@@ -153,14 +151,6 @@ export class FoesView {
     for (let i = 0; i < 260; i++) this.crumbs.setMatrixAt(i, _m.makeScale(0, 0, 0)), this.crumbs.setColorAt(i, _c.set(0));
     this.root.add(this.crumbs);
     this.next = 0;
-    this.goo = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(this.gooGeo ??= this.keep(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2)), this.keep(new THREE.ShaderMaterial({ uniforms: { time: this.view.L.clock, k: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vL; void main() { vL = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time; uniform float k; varying vec2 vL;
-      void main() {
-        float a = atan(vL.x, vL.y), r = length(vL) / k;
-        float e = .8 + .1 * sin(a * 5. + time) + .08 * sin(a * 9. - time * 1.7);
-        if (r > e) discard;
-        float b = step(.86, sin(vL.x * 13. + time * 2.) * sin(vL.y * 11. - time * 1.6));
-        gl_FragColor = vec4(mix(vec3(.12, .42, .04), vec3(.62, 1., .23), step(e - .16, r) + b), .88);
-      }` }))); (m.visible = false), (m.renderOrder = 1); this.root.add(m); return m; });
   }
   crumble(p, color, n, v = 5, s = 0.13, up = 1) {
     for (let k = 0; k < n; k++) {
@@ -366,8 +356,6 @@ export class FoesView {
       this.crumbs.setMatrixAt(i, _m2.compose(o.p, _q2.setFromEuler(_e.set(o.t * 9 + i, o.t * 7, i)), _s.set(s, s, s)));
     }
     for (const m of this.rings) { m.t += dt; const u = m.t / m.long; m.visible = u < 1; if (m.visible) m.scale.setScalar(m.big * (0.15 + 0.85 * Math.sqrt(u))), m.material.opacity = 1 - u; }
-    const goo = k.go ?? [];
-    this.goo.forEach((m, i) => { const g = goo[i]; m.visible = Boolean(g); if (!g) return; const [, x, y, z, t] = g; m.position.set(x, y + 0.03 + i * 0.002, z), m.scale.setScalar(2.25), (m.material.uniforms.k.value = clamp((5 - t) * 3, 0.05, 1) * clamp(t * 1.5, 0.05, 1)); });
   }
   hear(...a) {
     const e = a[4];
@@ -455,10 +443,6 @@ export class FoesView {
       case 'glass': { this.hear('sdRumble', 1.2, 0, 1.5, e), this.hear('shieldBreak', 1.2, 0.3, 0.5, e), this.hear('bell', 0.9, 0.3, 0.45, e); const R = 3; for (let n = 0; n < 9; n++) { const a = n * 0.7; this.crumble(V(e.x + Math.sin(a) * R * 0.8, e.y + 0.6 + (n % 3) * 0.9, e.z + Math.cos(a) * R * 0.8), [0x0a1a28, 0xbfeaff, 0x7fc8e8], 9, 4, 0.2, 1.4); } shake(0.6); return true; }
       case 'crack': this.hear('boxBreak', 0.4, 0, 1.5, at); return true;
       case 'shell': this.hear('shieldBreak', 1.1, 0, 0.9, e), this.hear('boxBreak', 1, 0.02, 0.8, e), this.crumble(at.setY(at.y + 1.4), [0xffffff, 0xe6f2f8, 0xbfd6e2], 40, 6, 0.2), this.ring(at.setY(at.y - 1.3), 0xffffff, 2.6), shake(0.25); return true;
-      case 'mustard': this.hear('squirt', 1.3, 0, 0.8, e), this.hear('turned', 0.9, 0.05, 1, e), this.crumble(at.setY(at.y + 1.3), [YELLOW, 0xffe88a, 0xd89a00], 30, 5, 0.17); if (e.id && g?.kind === COUPLE) (this.rows ??= new Map()).set(e.id, this.t + 4), this.partner(e.id); return true;
-      case 'goo': this.hear('squirt', 1, 0, 0.5, e), this.hear('acid', 1, 0.05, 0.8, e), this.crumble(at.setY(at.y + 0.9), [GREEN, 0x5fae1c, 0xd8ffa0], 26, 4, 0.18); return true;
-      case 'melt': this.hear('acid', 0.5, 0, 1.4, at); return true;
-      case 'cork': this.hear('popBig', 1.6, 0, 0.8, e), this.hear('fizzing', 0.8, 0, 1.2, e), this.hear('grenade', 0.6, 0, 1.5, e), this.crumble(at.setY(at.y + 1), [PINK, 0xffc4e4, 0xffffff], 50, 8, 0.17, 1.5), this.ring(at.setY(at.y - 0.9), PINK, 3.4, 0.5), shake(0.3); (this.corked ??= new Set()).add(e.id); return true;
       case 'slap': this.hear('hurt', 0.7, 0, 0.6, at), at && this.crumble(at.setY(at.y + 2.3), [YELLOW, 0xffffff], 8, 3, 0.1); return true;
       case 'widow': this.hear('scream', 1.4, 0, 0.5, at), this.hear('sdRoar', 1, 0.1, 1.3, at), shake(0.5); return true;
       case 'couple': this.hear('organ', 0.6, 0, 0.8), this.hear('sdRumble', 0.8, 0, 0.8, at); return true;
@@ -484,10 +468,6 @@ export class FoesView {
       case 'lost': if (e.kind === SPACER) { this.lost.add(e.id), this.hear('scream', 0.8, 0, 1.5, e); return true; } return false;
     }
     return false;
-  }
-  partner(id) {
-    const me = this.game.dogs.get(id);
-    for (const [k, g] of this.game.dogs) if (k !== id && g.kind === COUPLE && Math.hypot(g.x - me.x, g.z - me.z) < 4) this.rows.set(k, this.t + 1.6);
   }
   // One of a Well-wisher's, where it's got to: light, and glass, and a ring as far as it reaches
   party(at, r, e) {
