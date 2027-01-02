@@ -416,6 +416,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 | `js/foes.js`, `js/bosses.js` | What each of them does, domes, lids, shells, mustard, concoction and champagne (`P`); and the three (`B`) |
 | `js/tiers.js`, `js/tiersview.js` | Where it all is, as plain numbers; and what it looks like: the module, the cake, and the street it lands on |
 | `js/foeshapes.js`, `js/troupe.js`, `js/foeposes.js` | What the cult look like, how a crowd of them can each have elbows and knees, and how each moves |
+| `js/shotgunwedding.js` | The Ushers' shotgun (his, Jan 2: they'd nothing in their hands), and how they hold it, aim it and reload it. Only what you see |
 | `js/spacefranks.js`, `js/frankclips.js` | The Franks, their suits, and what they get up to |
 | `js/rites.js`, `js/lidwall.js` | The Chaperone, the Candlelighter and the Well-wisher; and the walls of lids |
 | `js/vurst.js`, `js/vurstpose.js`, `js/vurstview.js` | Vurst: what he does, how he moves, and what's round him. `js/warnings.js` draws where it'll land, and `js/strands.js` what ties one thing to another |

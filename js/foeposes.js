@@ -47,12 +47,11 @@ function usher(P, R, o) {
       return;
     }
     case 'aim': case 'fire': {
-      // (stood up straight, one arm behind its back, and pointing at you)
+      // (side on, one foot forward, and his cheek down to it. His arms go where the gun is: shotgunwedding.js)
       const k = o.do === 'aim' ? ramp(o.t, 0, 0.22) : 1;
-      const kick = o.do === 'fire' ? max(0, 1 - ((o.t % 0.2) / 0.13)) : 0;
-      P.turn(HIPS, 0, 0.5 * k), P.turn(CHEST, -0.06 - 0.12 * kick, -0.12 * k), P.turn(HEAD, 0.03, -0.38 * k, 0.06);
-      arm(P, R, RIGHT, (1.3 + (o.pitch ?? 0)) * k + 0.28 * kick, -0.12 * k, -0.42 * k + 0.5 * kick, -0.4 * k), arm(P, R, LEFT, -0.55 * k, 0.25, 1.25 * k);
-      R.legs.forEach(([up, low, s]) => (P.turn(up, (s > 0 ? -0.28 : 0.2) * k), P.turn(low, 0.12)));
+      const kick = o.do === 'fire' ? max(0, 1 - ((o.t % 0.17) / 0.13)) : 0;
+      P.turn(HIPS, 0, -0.45 * k), P.turn(CHEST, 0.06 * k - 0.1 * kick, 0.1 * k), P.turn(HEAD, 0.03, 0.35 * k, 0.1 * k);
+      R.legs.forEach(([up, low, s]) => (P.turn(up, (s > 0 ? -0.34 : 0.26) * k), P.turn(low, s > 0 ? 0.24 * k : 0.1)));
       return;
     }
     case 'hold': {
